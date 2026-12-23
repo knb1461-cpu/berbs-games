@@ -9,8 +9,11 @@ const {randomBytes,randomInt}=require('node:crypto')
 const phrases39=['','On my way','Ready?','Nice landing!','Meet at Mission Garage','Follow me','Need a hand?','Good game!','Photo stop','Wait up!'];
 function validPose39(s){
  if(!s||typeof s!=='object')return false;
+ const numbers=(a,n,limit)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<limit);
+ if(s.kit&&(!numbers(s.kit,8,16777216)||!numbers(s.outfit,13,16777216)||!numbers(s.motion,25,1e9)||!s.kit.concat(s.outfit).every(k=>Number.isInteger(k)&&k>=0)||s.motion.slice(2).some(v=>Math.abs(v)>1000)||s.motion.slice(8).some(v=>Math.abs(v)>1.1)))return false;
+ if(s.park&&!numbers(s.park,4,4000))return false;
  if(![s.x,s.y,s.z,s.h,s.a,s.v,s.sag,s.bar,s.gas,s.brake,s.lean,s.spin,s.air,s.best,s.seconds,s.score,s.trick,s.vote,s.say,s.job,s.n,s.id,s.diff,s.paint,s.shirt,s.rim,s.helmet,s.tag,s.stop].every(Number.isFinite))return false;
- return Math.abs(s.x)<=2700&&Math.abs(s.z)<=2700&&Math.abs(s.y)<600&&Math.abs(s.v)<404&&Math.abs(s.a)<=120&&Math.abs(s.h)<1e6&&s.sag>=0&&s.sag<1&&s.seconds>=0&&s.seconds<86400&&s.best>=0&&s.best<=86400&&s.score>=0&&s.score<1e9&&[s.paint,s.rim,s.shirt,s.helmet].every(v=>Number.isInteger(v)&&v>=0&&v<=0xffffff)&&[s.n,s.id,s.trick,s.diff,s.say,s.vote,s.job,s.stop].every((v,i)=>Number.isInteger(v)&&v>=0&&v<[1000000,36,19,5,phrases39.length,1000000,16,5][i])&&(!s.rag||Array.isArray(s.rag)&&s.rag.length===15&&s.rag.every(b=>Array.isArray(b)&&b.length===3&&b.every(v=>Number.isFinite(v)&&Math.abs(v)<4000)))
+ return Math.abs(s.bar)<1&&Math.abs(s.air)<7&&Math.abs(s.lean)<1&&Math.abs(s.spin)<1e9&&Math.abs(s.x)<=2700&&Math.abs(s.z)<=2700&&Math.abs(s.y)<600&&Math.abs(s.v)<404&&Math.abs(s.a)<=120&&Math.abs(s.h)<1e6&&s.sag>=0&&s.sag<1&&s.seconds>=0&&s.seconds<86400&&s.best>=0&&s.best<=86400&&s.score>=0&&s.score<1e9&&[s.paint,s.rim,s.shirt,s.helmet].every(v=>Number.isInteger(v)&&v>=0&&v<=0xffffff)&&[s.n,s.id,s.trick,s.diff,s.say,s.vote,s.job,s.stop].every((v,i)=>Number.isInteger(v)&&v>=0&&v<[1000000,36,19,5,phrases39.length,1000000,16,5][i])&&(!s.rag||Array.isArray(s.rag)&&s.rag.length===15&&s.rag.every(b=>Array.isArray(b)&&b.length===3&&b.every(v=>Number.isFinite(v)&&Math.abs(v)<4000)))
 }
 
 function makeLobby(){
