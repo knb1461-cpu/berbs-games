@@ -83,6 +83,17 @@ run("manual wheelie","cfg.pc='School';cfg.gfx=0;cfg.empty=true;expand();applyCit
 "}\n"+
 "return maxLift>=60&&!hit")
 
+run("nearby rider and spawn separation","cfg.pc='School';cfg.gfx=0;cfg.empty=true;expand();applyCity();sizeScreen();buildBike(0);buildStage();buildRider();buildCity();stream(0,0);ready=true;startRide('Roam');let p=lobby39('Direct host',11111),self=g,model39=rig,look39=M;let s=state39(g,p);receive39(p,{...s,n:12345});renderFrame();\n"+
+"if(nearby39.size)throw Error('unseparated spawn');\n"+
+"for(let d of defs){\n"+
+" let o=state39({...g,d,id:d.id,m:mods(d.id)},p);o.n=12345;o.x=4;o.a=21;o.seconds=3;\n"+
+" p.peers.clear();discard39(o.n);receive39(p,o);renderFrame();\n"+
+" if(!nearby39.has(o.n)||nearby39.get(o.n).bike.d.id!==d.id||rig!==model39||M!==look39||g!==self)throw Error('Kit '+d.name);\n"+
+" let snap={...o,stop:1,park:[4,0,1,0]};receive39(p,snap);renderFrame();\n"+
+"}\n"+
+"crash('Bail');const q=state39(g,p);q.x=4;q.n=12345;\n"+
+"if(!validPose39(q))throw Error('Ragdoll snapshot');receive39(p,q);renderFrame();leave39();return !nearby39.size")
+
 // Room validation is tested separately from the rendering client.
 const {dispatch,expire}=makeLobby();
 const a=dispatch({op:'create',name:'Bay',diff:1,ranked:true,pass:'123'},0);
