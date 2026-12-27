@@ -1,0 +1,101 @@
+/* Resets, the sky behind everything, and the small shared pieces. The mini games rely on the resets too. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{margin:0;min-height:100%;background:var(--bg);scrollbar-color:var(--rim-2) transparent}
+/* Keeps the page from jumping sideways when a short page has no scroll bar. */
+html:not([data-mode=game]){scrollbar-gutter:stable}
+body{margin:0;color:var(--ink);min-height:100vh;min-height:100dvh;font:16px/1.5 var(--comic);isolation:isolate}
+button{font:inherit;color:inherit;padding:0;margin:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+a{color:inherit;touch-action:manipulation}
+input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff27d;outline-offset:4px}
+html[data-theme=light] #launcher :focus-visible,html[data-theme=light] dialog :focus-visible{outline-color:#7a1fd1}
+::selection{background:#ac64e3;color:#fff}
+img{display:block;user-select:none;-webkit-user-drag:none}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul,ol,fieldset{margin:0}
+ul,ol{padding:0;list-style:none}
+fieldset{border:0;padding:0;min-width:0}
+svg{width:1.33em;height:1.33em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+.defs{position:absolute;overflow:hidden;width:0;height:0;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.noscript{position:fixed;inset:auto 0 0;z-index:300;padding:16px;text-align:center;background:var(--yellow);color:#20052f;font-weight:700}
+
+/* ---- sky */
+.sky{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg)}
+.sky::before{content:"";position:absolute;inset:0;background:radial-gradient(58% 46% at 84% 4%,#7d27e33d,transparent 72%),radial-gradient(48% 44% at 8% 74%,#c4208b26,transparent 70%),radial-gradient(70% 60% at 50% 112%,#6a1fd45c,transparent 72%)}
+.sky-art{position:absolute;inset:0;background:var(--sky,none) 50% 100%/cover no-repeat;opacity:.36;-webkit-mask-image:linear-gradient(transparent 34%,#000 92%);mask-image:linear-gradient(transparent 34%,#000 92%)}
+.pig-paper{position:absolute;inset:-40%;transform:rotate(-17deg);background:var(--pig,none) center/clamp(105px,11vw,171px) auto;opacity:.035;filter:grayscale(1)}
+html[data-theme=classic] .sky::before,html[data-mode=game] .sky::before{background:linear-gradient(180deg,#10012480 0%,#22044b33 53%,#15033261),radial-gradient(ellipse at center 42%,#a223ff5c 0%,transparent 65%)}
+html[data-theme=classic] .sky-art,html[data-mode=game] .sky-art{opacity:1;background-size:100% 100%;-webkit-mask-image:none;mask-image:none}
+html[data-theme=classic] .pig-paper,html[data-mode=game] .pig-paper{opacity:.13;mix-blend-mode:luminosity;filter:contrast(1.15)}
+html[data-mode=game] .sky{background:#260951}
+html[data-theme=light] .sky::before{background:radial-gradient(60% 50% at 86% 0%,#ffc9f0b0,transparent 72%),radial-gradient(52% 48% at 4% 60%,#bfe9ffa3,transparent 70%),linear-gradient(#f3eaff,#d9c3ff)}
+html[data-theme=light] .sky-art{opacity:.2}
+html[data-theme=light] .pig-paper{opacity:.06}
+/* Three star layers. They only move and fade, so the browser never has to redraw them. */
+.stars{position:absolute;inset:0}
+.stars i{position:absolute;inset:0 -520px -520px 0;background-repeat:repeat;background-size:520px 520px;will-change:transform,opacity}
+.stars i:nth-child(1){animation:drift 210s linear infinite}
+.stars i:nth-child(2){animation:drift 130s linear infinite,twinkle 4.3s ease-in-out infinite alternate}
+.stars i:nth-child(3){animation:drift 84s linear infinite,twinkle 2.9s -1.7s ease-in-out infinite alternate-reverse}
+html[data-fx=lite] .stars i{inset:0;will-change:auto;animation:none}
+html[data-fx=lite] .stars i:nth-child(3){animation:twinkle 3.4s ease-in-out infinite alternate}
+html[data-theme=light] .stars{opacity:.75}
+html[data-mode=game] .stars{opacity:.8}
+.stars b{position:absolute;top:0;left:0;width:150px;height:3px;border-radius:3px;opacity:0;background:linear-gradient(90deg,transparent,#c790ff 55%,#fff);animation:comet 17s 6s linear infinite}
+html[data-fx=lite] .stars b{display:none}
+@keyframes drift{to{transform:translate3d(-520px,-520px,0)}}
+@keyframes twinkle{from{opacity:.22}to{opacity:1}}
+@keyframes comet{0%{opacity:0;transform:translate(22vw,-4vh) rotate(24deg)}.6%{opacity:1}5%{opacity:0;transform:translate(72vw,38vh) rotate(24deg)}100%{opacity:0;transform:translate(72vw,38vh) rotate(24deg)}}
+
+/* ---- the duck */
+.duck{display:block;stroke:#211029;fill:none;stroke-width:2.8;width:40px;height:40px;overflow:visible}
+.duck .wing{transform-origin:52px 52px;animation:hello 2.7s ease-in-out infinite}
+.duck .blink{transform-origin:40px 30px;animation:duckblink 3.2s linear infinite}
+.duck .quack{transform-origin:35px 69px;animation:bounce 2.7s ease-in-out infinite}
+@keyframes hello{0%,42%,100%{transform:rotate(11deg)}10%,29%{transform:rotate(-26deg)}19%,38%{transform:rotate(15deg)}}
+@keyframes duckblink{0%,92%,97%,100%{transform:scaleY(1)}94%,95%{transform:scaleY(.06)}}
+@keyframes bounce{0%,45%,100%{transform:rotate(0)}20%{transform:rotate(-6deg) translateY(-2px)}}
+/* Small ducks and ducks on covers hold still: only the big ones wave. */
+.card .duck *,.thumb .duck *,.brand .duck *,.who .duck *,.faces .duck *,.spot .duck *{animation:none}
+.brand:hover .duck .wing{animation:hello .8s linear infinite}
+
+/* ---- the big title */
+.wordmark{display:block;position:relative;font-family:var(--pixel);font-weight:400;font-synthesis:none;text-transform:uppercase;line-height:1.04;color:#fff9eb;white-space:nowrap;letter-spacing:-.023em;filter:drop-shadow(-3px 6px 0 #100523) drop-shadow(3px 3px 0 #100523) drop-shadow(0 5px 18px #3e146b99);text-shadow:0 .055em #bf91ff,0 .105em #9c49fa,0 .15em #8334df,.052em .15em #ff2e9e,-.04em .17em #381466;-webkit-font-smoothing:antialiased}
+.wordmark span{position:relative;z-index:1;display:inline-block}
+.wordmark span::before{content:attr(data-label);position:absolute;inset:0;color:#15052c;-webkit-text-stroke:.12em #19022e;text-shadow:0 .13em #15032b;z-index:-1}
+.wordmark span:last-child{color:#ffe64e;text-shadow:0 .055em #ffa736,0 .105em #fb5c38,0 .15em #ea255f,.052em .15em #ff30b5,-.04em .17em #421858}
+
+/* ---- buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:45px;padding:0 18px;border-radius:12px;border:2px solid;font:400 1.08rem/1.1 var(--pixel);font-synthesis:none;text-transform:uppercase;text-decoration:none;text-align:center;cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s,background-color .16s}
+.btn svg{width:20px;height:20px}
+.btn.go{color:#1a0529;background:linear-gradient(#ffffff5c,#ffffff00 55%),var(--btn,var(--yellow));border-color:#ffffffa8;box-shadow:0 4px #d97518,0 6px var(--hard),0 0 22px -2px #ffd84a59}
+.btn.go svg{fill:currentColor;stroke-width:1.8}
+.btn.ghost{color:var(--ink);background:var(--glass-2);border-color:var(--rim-2);box-shadow:0 4px var(--hard)}
+.btn:active{transform:translateY(3px)}
+.btn.go:active{box-shadow:0 1px #d97518,0 3px var(--hard)}
+.btn:disabled,.btn:disabled:active{transform:none;color:#e7d7ff;background:#472672;border-color:#8958bc;box-shadow:0 4px var(--hard),inset 0 2px #995dd655;cursor:not-allowed}
+.btn:disabled svg{fill:none;width:18px;height:18px;stroke-width:2.3}
+html[data-theme=light] .btn:disabled{color:#4c2f78;background:#dccbf7;border-color:#a983dc;box-shadow:0 4px #b79be0}
+.knob{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:12px;color:var(--ink);background:var(--glass-2);border:2px solid var(--rim);box-shadow:inset 0 1px var(--shine);transition:transform .18s,background-color .18s,border-color .18s}
+.knob svg{width:20px;height:20px;stroke-width:2.3}
+.knob:active{transform:scale(.92)}
+
+/* ---- things that float over the page */
+.particle{position:fixed;width:15px;height:15px;fill:currentColor;color:#ffe054;stroke:none;z-index:120;pointer-events:none;animation:particle .62s cubic-bezier(.05,.59,.49,1) forwards}
+@keyframes particle{0%{transform:translate(-50%,-50%) scale(.7)}50%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(100deg) scale(.3)}}
+.notice{position:fixed;z-index:130;bottom:24px;left:50%;transform:translateX(-50%);color:#fff;background:#250e47;font-weight:700;padding:10px 20px;border-radius:14px;border:2px solid #936ce1;box-shadow:0 5px 20px #14063299;text-align:center;width:max-content;max-width:min(92vw,560px)}
+#stampede{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:110}
+.flying{position:absolute;top:0;left:0;background:var(--pig) center/contain no-repeat;aspect-ratio:1;filter:drop-shadow(0 4px 0 #16022c90);will-change:transform}
+
+@media(hover:hover){
+ .btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}
+ .btn.go:hover:not(:disabled){box-shadow:0 6px #d97518,0 8px var(--hard),0 0 30px #ffd84a8c}
+ .btn.ghost:hover{background:var(--hover)}
+ .knob:hover{border-color:var(--rim-2);background:var(--hover);transform:translateY(-2px)}
+}
+@media(max-width:760px){.notice{bottom:calc(84px + env(safe-area-inset-bottom))}html[data-mode=game] .notice{bottom:24px}}
+/* Motion off, from this site's setting or from the computer's own setting. */
+html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-motion=off] .flying,html[data-motion=off] .stars b{display:none}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0417">
+<meta name="description" content="Berb's Games: SF Wheelie Life, Drift RNG, Roll a Username and ten mini games, all in your browser.">
+<title>Berb's Games Home Page</title>
+<link rel="icon" href="%%FAVICON%%">
+<!--
+  This file is built. Edit the sources in src/, games/ and content/, then run: node tools/build.cjs
+  Everything the site needs is inside this one page, so uploading only this file still works.
+-->
+<script>
+/* Runs before the first paint: picks the theme and decides whether the boot screen shows. */
+(function(){
+  var root=document.documentElement,get=function(k){try{return JSON.parse(localStorage.getItem('berbs.games.setting.'+k))}catch(e){return null}};
+  var theme=get('theme');if(theme==='light'||theme==='classic')root.dataset.theme=theme;
+  var hash=location.hash.slice(1),boot=get('boot'),seen=false;
+  try{seen=sessionStorage.getItem('berbs.games.booted')==='1'}catch(e){}
+  if(hash&&hash.charAt(0)!=='/')root.dataset.mode='game';
+  if(get('motion')==='off'||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))root.dataset.motion='off';
+  if(root.dataset.mode==='game'||root.dataset.motion==='off'||boot==='never'||(seen&&boot!=='always'))root.dataset.boot='skip';
+})();
+</script>
+<style>
+%%CSS%%
+</style>
+</head>
+<body>
+%%ICONS%%
+<div id="boot" aria-hidden="true">
+ <div class="boot-stars"></div>
+ <div class="boot-box">
+  <div class="boot-logo wordmark"><span data-label="Berb's">Berb's</span> <span data-label="Games">Games</span></div>
+  <div class="boot-track"><i class="boot-fill"></i><i class="boot-duck">%%DUCK%%</i></div>
+  <p class="boot-line" id="bootLine">Waking up the duck...</p>
+ </div>
+ <p class="boot-skip">Tap or press any key to skip</p>
+</div>
+
+<div class="sky" aria-hidden="true"><div class="sky-art"></div><div class="pig-paper"></div><div class="stars" id="stars"></div></div>
+
+<div id="launcher">
+ <a class="skip" href="#view" id="skip">Skip to the games</a>
+ <section class="news" id="news" aria-label="Berb's Games announcements" hidden></section>
+
+ <aside class="side">
+  <a class="brand" href="#/home" aria-label="Berb's Games, go to Home"><span class="brand-duck">%%DUCK%%</span><span class="brand-word"><b>Berb's</b> <b>Games</b></span></a>
+  <nav class="menu" id="menu" aria-label="Main menu"></nav>
+  <div class="side-foot">
+   <button type="button" class="chaos" data-chaos aria-label="Do not press" aria-pressed="false"><span>DO NOT PRESS</span>%%ARROW%%<i class="big-red" aria-hidden="true"></i></button>
+   <a class="build" href="#/whats-new/launcher" id="buildTag"></a>
+  </div>
+ </aside>
+
+ <div class="deck">
+  <header class="bar">
+   <a class="brand brand-small" href="#/home" aria-label="Berb's Games, go to Home"><span class="brand-duck">%%DUCK%%</span><span class="brand-word"><b>Berb's</b> <b>Games</b></span></a>
+   <form class="find" id="find" role="search">
+    <svg aria-hidden="true"><use href="#i-find"/></svg>
+    <input id="search" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" spellcheck="false" maxlength="40" enterkeyhint="search">
+    <kbd aria-hidden="true">/</kbd>
+    <button type="button" class="find-clear" id="searchClear" aria-label="Clear search" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+   </form>
+   <div class="clock" id="clock" role="img" aria-label="Clock"><div class="clock-time" id="clockTime"></div><div class="clock-date" id="clockDate"></div></div>
+   <div class="knobs">
+    <button type="button" class="knob" id="themeKnob" aria-label="Change theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button type="button" class="knob" id="sound" aria-label="Menu sounds" aria-pressed="true"><svg aria-hidden="true"><use href="#volume"/></svg></button>
+    <button type="button" class="knob expand" aria-label="Enter full screen" title="Enter full screen"><svg aria-hidden="true"><use href="#full"/></svg></button>
+   </div>
+   <a class="who" href="#/profile" id="who" aria-label="Your profile"></a>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <footer class="foot">
+   <button type="button" class="chaos" data-chaos aria-label="Do not press" aria-pressed="false"><span>DO NOT PRESS</span>%%ARROW%%<i class="big-red" aria-hidden="true"></i></button>
+   <p>Made with code, chaos, and questionable amounts of free time.</p>
+  </footer>
+ </div>
+
+ <nav class="dock" id="dock" aria-label="Quick menu"></nav>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+ <div class="sheet-top"><h2 id="sheetTitle">More</h2><button type="button" class="knob" id="sheetClose" aria-label="Close menu"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+ <nav class="menu" id="sheetMenu" aria-label="More pages"></nav>
+</dialog>
+
+<dialog class="ask" id="ask" aria-labelledby="askTitle"><h2 id="askTitle"></h2><div id="askBody"></div><div class="ask-row"><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="button" class="btn go" id="askYes">OK</button></div></dialog>
+
+<section class="hold" id="hold" aria-labelledby="holdTitle" hidden></section>
+
+<section id="player" aria-labelledby="playerTitle" hidden>
+ <header class="playbar">
+  <button id="goHome" type="button">%%DUCK%%Home</button>
+  <strong id="playerTitle"></strong>
+  <button type="button" class="expand" title="Enter full screen" aria-label="Enter full screen"><svg aria-hidden="true"><use href="#full"/></svg></button>
+ </header>
+ <div id="screen"></div>
+</section>
+<section id="arcade" aria-labelledby="gameName" hidden>
+ <header class="arc-bar">
+  <button type="button" class="tab" id="leaveGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Mini Games</span></button>
+  <h2 id="gameName" tabindex="-1"></h2>
+  <div class="controls">
+   <button class="control" id="arcSound" aria-label="Game sounds" aria-pressed="true" type="button"><svg aria-hidden="true"><use href="#volume"/></svg></button>
+   <button class="control expand" type="button" title="Enter full screen" aria-label="Enter full screen"><svg aria-hidden="true"><use href="#full"/></svg></button>
+  </div>
+ </header>
+ <div id="stage"></div>
+</section>
+
+<div id="stampede" aria-hidden="true"></div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<div class="notice" role="status" hidden id="notice"></div>
+<noscript><p class="noscript">Berb's Games needs JavaScript. Turn it on and reload the page.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+%%JS%%
+})();
+</script>
+%%ART%%
+%%PAYLOADS%%
+</body>
+</html>

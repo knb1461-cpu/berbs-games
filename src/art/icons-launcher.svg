@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <defs>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7.4" height="7.4" rx="2"/><rect x="13.4" y="3.2" width="7.4" height="7.4" rx="2"/><rect x="3.2" y="13.4" width="7.4" height="7.4" rx="2"/><rect x="13.4" y="13.4" width="7.4" height="7.4" rx="2"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 5l1 7q-1 4-5 1l-2-3H9l-2 3q-4 3-5-1l1-7q1-5 5-5zM6 10h4M8 8v4M16 9h.2M18 11h.2"/></symbol>
+  <symbol id="i-recent" viewBox="0 0 24 24"><path d="M3.6 12a8.6 8.6 0 1 0 2.7-6.2M3.4 3.4v4.8h4.8M12 7.4V12l3.3 2.3"/></symbol>
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10.3v3.4a1.5 1.5 0 0 0 1.5 1.5H7L16.6 20V4L7 8.8H4.5A1.5 1.5 0 0 0 3 10.3ZM7.6 15.4 9 20.6h2.8l-1.1-3.9M19.8 9.2a4.2 4.2 0 0 1 0 5.6"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2.6" y="3.8" width="18.8" height="12.8" rx="2.5"/><path d="M8.3 20.4h7.4M12 16.6v3.8M12 7l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2L8.800 9.400l2.200-.3Z"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.300"/><path d="M3.800 20.600a8.200 8.200 0 0 1 16.400 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.4 5.1L10.6 2.4L13.4 2.4L13.6 5.1L15.8 6.0L17.8 4.2L19.8 6.2L18.0 8.2L18.9 10.4L21.6 10.6L21.6 13.4L18.9 13.6L18.0 15.8L19.8 17.8L17.8 19.8L15.8 18.0L13.6 18.9L13.4 21.6L10.6 21.6L10.4 18.9L8.2 18.0L6.2 19.8L4.2 17.8L6.0 15.8L5.1 13.6L2.4 13.4L2.4 10.6L5.1 10.4L6.0 8.2L4.2 6.2L6.2 4.2L8.2 6.0Z"/><circle cx="12" cy="12" r="2.900"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.900"/><path d="m15.700 15.700 5 5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.600v2.200M12 19.200v2.200M2.600 12h2.200M19.200 12h2.200M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M18.700 5.300l-1.600 1.600M6.900 17.100l-1.600 1.600"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.300 14.500A8.700 8.700 0 1 1 9.500 3.700a7 7 0 0 0 10.800 10.800Z"/></symbol>
+  <symbol id="i-grape" viewBox="0 0 24 24"><circle cx="8" cy="10.500" r="2.900"/><circle cx="14.600" cy="10.500" r="2.900"/><circle cx="11.300" cy="15.300" r="2.900"/><path d="M11.300 7.600V3.200q3.400-.8 5.400 1.300"/><circle cx="11.300" cy="20.400" r="1.500"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.500v11.200M7.400 10.200l4.600 4.500 4.600-4.500M4 17v2.200A1.800 1.800 0 0 0 5.800 21h12.400a1.800 1.800 0 0 0 1.800-1.800V17"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 14.700V3.500M7.400 8 12 3.500 16.600 8M4 17v2.200A1.800 1.800 0 0 0 5.800 21h12.400a1.800 1.800 0 0 0 1.800-1.800V17"/></symbol>
+  <symbol id="i-cone" viewBox="0 0 24 24"><path d="M10.300 3.300h3.400l4.300 14.200H6zM3 20.600h18M8.500 10h7M7.200 14h9.600"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.200" y="4.800" width="17.600" height="16" rx="2.600"/><path d="M3.200 9.800h17.600M8 2.800v4M16 2.800v4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.400 22 20.300H2ZM12 9.600v4.800M12 17.300v.1"/></symbol>
+  <symbol id="i-party" viewBox="0 0 24 24"><path d="M3.400 20.600 8.200 8l7.800 7.800ZM13.500 6.500q.6-2.600 3-3M17.500 10.500q2.600-.6 3-3M15.500 8.500l3.400-3.400M20.500 12.800h.1M11.300 3.700h.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.500 12.800 5 5L19.500 6.800"/></symbol>
+
+  <symbol id="flag-jp" viewBox="0 0 24 18"><g stroke="none"><rect y="1" width="24" height="16" rx="2" fill="#fff"/><circle cx="12" cy="9" r="5" fill="#e31648"/></g></symbol>
+  <symbol id="d-skate" viewBox="0 0 48 30"><path d="M3 6q3 6 9 6h24q6 0 9-6"/><circle cx="14" cy="21" r="4.600"/><circle cx="34" cy="21" r="4.600"/><path d="M14 12v4.400M34 12v4.400"/></symbol>
+  <symbol id="d-plane" viewBox="0 0 48 48"><path d="M5 25.500 14 27l7.500 14.500h5L23.500 28 37 26.500q7-1 7-3t-7-3L23.500 19l3-13.500h-5L14 20l-5 .8-3.500-6H2.800L5 23.500Z"/></symbol>
+  <symbol id="d-rook" viewBox="0 0 48 48"><path d="M13 7v9l4 4-2.500 16h19L31 20l4-4V7h-5.500v4h-3V7h-5v4h-3V7ZM10.500 42h27v-6h-27Z"/></symbol>
+  <symbol id="d-aim" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="3"/><path d="M24 4v11M24 33v11M4 24h11M33 24h11"/></symbol>
+  <symbol id="d-burger" viewBox="0 0 48 44"><path d="M5 18Q5 5 24 5t19 13ZM4 24q5 5 10 0t10 0 10 0 10 0M6 30h36v3q0 6-6 6H12q-6 0-6-6ZM16 11h.1M24 9h.1M31 12h.1"/></symbol>
+  <symbol id="d-window" viewBox="0 0 48 40"><rect x="3" y="4" width="42" height="32" rx="5"/><path d="M3 13h42M9 8.600h.1M15 8.600h.1M21 8.600h.1M12 21h11M12 28h18"/></symbol>
+ </defs>
+</svg>

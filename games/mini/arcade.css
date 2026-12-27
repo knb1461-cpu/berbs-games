@@ -283,4 +283,3 @@ body.gaming {overflow:hidden}
 @media(orientation:landscape) and (max-height:550px){
  .is-patrol .playfield,.is-blitz .playfield,.is-lander .playfield{width:min(55vw,max(255px,calc(var(--maxboard)*var(--w)/var(--h))))}
 }
-

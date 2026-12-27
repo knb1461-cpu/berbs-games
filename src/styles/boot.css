@@ -1,0 +1,19 @@
+/* The loading screen. If a script ever fails, the last animation still takes it away after 7 seconds. */
+#boot{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 58%,#5a1cb8 0%,#260a56 40%,#07020f 78%);cursor:pointer;animation:bootfail .4s 7s forwards}
+html[data-boot=skip] #boot{display:none}
+#boot.bye{pointer-events:none;animation:bootbye .5s cubic-bezier(.6,0,.8,.3) forwards}
+@keyframes bootfail{to{opacity:0;visibility:hidden}}
+@keyframes bootbye{40%{opacity:1}to{opacity:0;transform:scale(1.5);visibility:hidden}}
+.boot-stars{position:absolute;inset:-60px;background:radial-gradient(#fff 1.2px,transparent 2px) 0 0/84px 78px,radial-gradient(#d9a6ff 1.6px,transparent 2.4px) 31px 44px/132px 121px,radial-gradient(#ffe48a 1.2px,transparent 2px) 63px 17px/171px 164px;opacity:.75;animation:bootstars 9s linear infinite}
+@keyframes bootstars{to{transform:translate(-40px,-55px)}}
+.boot-box{position:relative;display:flex;flex-direction:column;align-items:center;width:min(86vw,620px)}
+.boot-logo{font-size:min(12.4vw,88px);animation:logoin .7s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes logoin{from{opacity:0;transform:translateY(-70px) rotate(-9deg) scale(.7)}}
+.boot-logo span:last-child{animation:logoin .7s .13s cubic-bezier(.2,1.5,.4,1) backwards}
+.boot-track{position:relative;width:min(78%,410px);height:22px;margin-top:86px;border-radius:14px;background:#12032c;border:3px solid #c48bff;box-shadow:0 0 0 4px #0b0118,0 0 30px #a24bff66}
+.boot-fill{position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)*var(--p,0));border-radius:9px;background:repeating-linear-gradient(115deg,#ffe451 0 12px,#ffc92e 12px 24px);transition:width .35s ease-out}
+.boot-duck{position:absolute;bottom:13px;left:calc((100% - 30px)*var(--p,0) - 14px);transition:left .35s ease-out}
+.boot-duck .duck{width:58px;height:58px;filter:drop-shadow(0 3px 0 #150525);animation:waddle .42s ease-in-out infinite alternate}
+@keyframes waddle{from{transform:rotate(-8deg)}to{transform:rotate(8deg) translateY(-5px)}}
+.boot-line{margin-top:20px;min-height:1.5em;font-weight:700;font-size:1.08rem;text-align:center}
+.boot-skip{position:absolute;bottom:22px;font-size:.88rem;color:#d4bdf5}

@@ -1,3 +1,9 @@
+// The ten mini games and Roll a Username, moved here from index.html.
+// Game rules, scoring and save keys are unchanged. Two lines differ from the original page:
+// the duck comes from duckNode() and the Match Mix pictures come from posterSVG(), because the
+// old versions copied them out of menu cards that no longer exist inside a game tab.
+// Uses the helpers in src/js/core.js.
+
 function startCasual(key,on){
   const config={
     lander:[620,478,'Moon Lander','Land on the green pad. Keep both speed readings green at touchdown.','Steer with ← →. Hold ↑ or Space for thrust. Land softly on three moons before your fuel runs out.',[['left','←','Steer left'],['up','Thrust','Thrust upward'],['right','→','Steer right']]],
@@ -168,7 +174,7 @@ function startCasual(key,on){
     };
   }
   function dash(){
-    const duck=new Image();const svg=$('#all .duck').cloneNode(true);svg.setAttribute('xmlns',ns);
+    const duck=new Image();const svg=duckNode();svg.setAttribute('xmlns',ns);
     duck.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
     let y,vy,jumps,distance,cones,prizes,delay,starsCaught,speed,ground=338;
     const front=96;
@@ -889,11 +895,7 @@ function startRoll(key,on){
 // Additional mini games
 function startPairs(key,on){
  const art=['lander','blitz','snake','chess','stack','patrol','four','memory'];
- const faces=art.map(id=>{
-   const card=$('[data-game="'+id+'"]'),svg=card.querySelector('.poster-graphic').cloneNode(true);
-   svg.removeAttribute('class');
-   return {svg:svg.outerHTML,label:card.querySelector('h2').textContent}
- });
+ const faces=art.map(id=>({svg:posterSVG(id),label:gameById(id).title}));
  const storeKey='fewestTurns.memory';
  let best=Number(read(storeKey,0))||0,deck=[],first=-1,busy=false,pairs=0,turns=0,timer=0;
  stage.innerHTML='<div class="table-game memory"><div class="board-wing"><div class="score-strip"><div>Pairs <b id="pairsDone"></b></div><div>Turns <b id="tries"></b></div><div>Best <b id="bestTries"></b></div></div><div id="pairGrid" class="arc-panel"></div></div>'+
@@ -1030,4 +1032,3 @@ function startFour(key,on){
  $('#fourBot').onclick=()=>mode(true);$('#fourFriend').onclick=()=>mode(false);
  reset();return ()=>clearTimeout(timer)
 }
-

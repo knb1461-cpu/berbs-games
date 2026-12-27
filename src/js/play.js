@@ -1,0 +1,169 @@
+// Starting and leaving games. A game normally runs in its own tab; that tab is this same page with the
+// game's name after the # sign, so links like index.html#drift-rng keep working.
+const launcher=$('#launcher'),player=$('#player'),screenBox=$('#screen'),arcade=$('#arcade'),hold=$('#hold');
+const stage=$('#stage');   // games/mini/arcade.js draws in here
+const openedByLauncher=root.dataset.mode==='game'&&!!window.opener;
+const pageReady=new Promise(done=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',done,{once:true}):done());
+let visit=0;               // goes up on every page change, so late answers can be ignored
+
+// ---- from the launcher: open a game's tab, or bring it to the front if it is already open
+function openGame(g){
+  tone(g.launch.type==='frame'?[523,659,784,1047]:[494,659,988],.082);
+  const address=location.href.split('#')[0]+'#'+g.launch.route;
+  let tab=null;
+  try{tab=window.open(address,tabName(g.id))}catch{}
+  if(tab){try{tab.focus()}catch{}return}
+  tell('Your browser blocked the new tab, so the game opens here.',4200);
+  try{history.pushState({berb:'game'},'','#'+g.launch.route)}catch{location.hash=g.launch.route;return}
+  go();
+}
+
+// ---- inside a game tab
+function gameMode(on){
+  if(on)root.dataset.mode='game';else delete root.dataset.mode;
+  launcher.hidden=on;
+  if(!on){hold.hidden=true;hold.replaceChildren()}
+}
+
+async function enterGame(g){
+  const mine=++visit,closed=stopGame();
+  gameMode(true);hold.hidden=true;
+  document.title=g.title+" | Berb's Games";
+  await closed;await pageReady;
+  // Gives a "maintenance" switch in content/announcements.json a moment to arrive.
+  await Promise.race([contentReady,new Promise(r=>setTimeout(r,700))]);
+  if(mine!==visit)return;
+  g=gameById(g.id);
+  if(!Logic.canPlay(g)){showHold(g,'closed');return}
+  const release=await firstTurn(g,mine);
+  if(release)startGame(g,release);
+}
+// A tab that was closed a blink ago can still hold its lock, so "already open" waits 600 ms before it shows.
+// For five more seconds the game also starts here by itself if the other tab goes away. After that it takes a click.
+async function firstTurn(g,mine){
+  const stop=new AbortController();let told=false;
+  const sayBusy=()=>{if(!told&&mine===visit){told=true;showHold(g,'busy')}};
+  const notice=setTimeout(sayBusy,600),limit=setTimeout(()=>stop.abort(),5600),watch=setInterval(()=>{if(mine!==visit)stop.abort()},200);
+  const release=await takeTurn(g.id,stop.signal);
+  clearTimeout(notice);clearTimeout(limit);clearInterval(watch);
+  if(release&&mine===visit)return release;
+  if(release)release();else sayBusy();
+  return null;
+}
+function startGame(g,release){
+  running=g.id;letGo=release;hold.hidden=true;hold.replaceChildren();
+  remember(g.id);
+  if(g.launch.type==='frame')openFrame(g);else openArcade(g);
+}
+// The lock is given back only when the game is really gone, so the next tab always finds a finished save.
+let closing=Promise.resolve();
+function stopGame(){
+  if(!running)return closing;
+  const giveBack=letGo,big=!player.hidden;
+  running='';letGo=()=>{};
+  if(big)closing=closeFrame().then(giveBack);
+  else{closeArcade();giveBack()}
+  return closing;
+}
+
+// The two big games. The game file is decoded only when it is opened.
+function openFrame(g){
+  const game=new TextDecoder('utf-8').decode(decode64(document.getElementById(g.launch.payload).textContent));
+  const frame=document.createElement('iframe'),label=document.createElement('span');
+  frame.title=g.title+' '+g.launch.label;label.textContent=g.launch.label;
+  $('#playerTitle').replaceChildren(g.title+' ',label);
+  frame.allow='fullscreen; gamepad; autoplay';frame.allowFullscreen=true;
+  frame.addEventListener('load',()=>{if(!player.hidden)frame.focus()});
+  // srcdoc on purpose: both games check the page address, and served as a separate page they would
+  // look for a server that isn't there.
+  frame.srcdoc=game;
+  document.body.classList.add('riding');player.hidden=false;
+  screenBox.replaceChildren(frame);
+}
+// The big games save when their page goes away. They are told first and removed a moment later, because
+// riders who are signed in save through encryption, and that needs a few milliseconds to finish.
+async function closeFrame(){
+  const frame=screenBox.querySelector('iframe');
+  player.hidden=true;document.body.classList.remove('riding');
+  if(!frame)return;
+  try{const w=frame.contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
+  await new Promise(r=>setTimeout(r,250));
+  frame.remove();
+}
+
+// The mini games and Roll a Username. Each start function returns its own clean-up function.
+const arcadeGames={stack:startCasual,snake:startCasual,dash:startCasual,pig:startCasual,chess:startChess,username:startRoll,lander:startCasual,blitz:startCasual,patrol:startCasual,memory:startPairs,four:startFour};
+let disposeGame=()=>{};
+function openArcade(g){
+  $('#gameName').textContent=g.title;
+  const back=$('#leaveGame'),label=g.shelf==='mini'?'Mini Games':'Home';
+  back.querySelector('span').textContent=label;back.setAttribute('aria-label','Back to '+label);
+  arcade.style.setProperty('--game',g.accent);arcade.dataset.id=g.id;
+  document.body.classList.add('gaming');arcade.hidden=false;arcade.scrollTop=0;
+  const controller=new AbortController(),signal=controller.signal;
+  const on=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal});
+  // The title, not the exit button: that way Space starts the game instead of leaving it.
+  $('#gameName').focus({preventScroll:true});
+  const teardown=arcadeGames[g.id](g.id,on)||(()=>{});
+  disposeGame=()=>{controller.abort();teardown()};
+}
+function closeArcade(){
+  disposeGame();disposeGame=()=>{};stage.replaceChildren();
+  arcade.hidden=true;document.body.classList.remove('gaming');
+}
+
+// ---- when the game can't start here
+const HOLDS={
+  busy:g=>({title:g.title+' is already open',text:'It is running in another tab. Two copies would save over each other, so only one can be open at a time.',yes:'Play here instead'}),
+  moved:g=>({title:g.title+' moved to another tab',text:'Your game was saved and handed over. You can close this tab, or bring the game back.',yes:'Bring it back'}),
+  waiting:g=>({title:'Saving the other tab',text:'One second. '+g.title+' is being saved and moved over.'}),
+  slow:g=>({title:"The other tab isn't answering",text:'Close the other '+g.title+' tab. As soon as it is gone, the game starts here by itself.'}),
+  closed:g=>({title:g.title+(g.status==='maintenance'?' is under repair':" isn't ready"),text:g.status==='maintenance'?'It will be back when the repairs are done. Your save is safe.':'This one is not built yet, so there is nothing to play.'})
+};
+function showHold(g,kind){
+  const h=HOLDS[kind](g);
+  hold.style.setProperty('--game',g.accent);
+  hold.innerHTML='<div class="hold-box">'+DRAWINGS.duck+'<h2 id="holdTitle" tabindex="-1">'+escText(h.title)+'</h2><p>'+escText(h.text)+'</p><div class="hold-row">'+
+    (h.yes?'<button type="button" class="btn go" id="holdYes">'+h.yes+'</button>':'')+'<button type="button" class="btn ghost" id="holdNo">Back to the games</button></div></div>';
+  hold.hidden=false;
+  if(h.yes)$('#holdYes').onclick=()=>bringHere(g);
+  $('#holdNo').onclick=leaveGame;
+  (h.yes?$('#holdYes'):$('#holdTitle')).focus({preventScroll:true});
+  announce(h.title);
+}
+async function bringHere(g){
+  const mine=++visit,stop=new AbortController();
+  showHold(g,'waiting');
+  const slow=setTimeout(()=>{if(mine===visit)showHold(g,'slow')},3500);
+  const watch=setInterval(()=>{if(mine!==visit)stop.abort()},200);
+  const release=await waitTurn(g.id,stop.signal);
+  clearTimeout(slow);clearInterval(watch);
+  if(mine!==visit||!release){if(release)release();return}
+  startGame(g,release);
+}
+// Another tab wants this game: close it (it saves), give the lock back, say where it went.
+onWire.give=m=>{
+  if(!running||running!==m.game)return;
+  const g=gameById(running);
+  visit++;stopGame();showHold(g,'moved');
+};
+
+// ---- back to the launcher
+async function leaveGame(){
+  const g=gameByRoute(readHash());
+  tone([784,523]);visit++;
+  const closed=stopGame();
+  if(openedByLauncher&&window.opener&&!window.opener.closed){
+    try{window.opener.focus()}catch{}
+    await closed;window.close();
+  }
+  // Still here? Then this tab wasn't opened by the launcher, so show the launcher in it.
+  setTimeout(()=>{
+    window.name='';
+    if(history.state&&history.state.berb==='game'){history.back();return}
+    try{history.replaceState(null,'','#/'+(g&&g.shelf==='mini'?'mini':'home'))}catch{}
+    go();
+  },openedByLauncher?160:0);
+}
+$('#goHome').onclick=leaveGame;
+$('#leaveGame').onclick=leaveGame;
