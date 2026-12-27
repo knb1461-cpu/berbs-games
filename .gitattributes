@@ -1,0 +1,6 @@
+# Keep line endings exactly as they are. The embedded games are checked byte for byte.
+* text=auto eol=lf
+*.html -text
+*.webp binary
+*.jpg binary
+*.ttf binary

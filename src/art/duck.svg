@@ -1,0 +1,21 @@
+<svg aria-hidden="true" class="duck" viewBox="0 0 76 76" stroke="#20102f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+ <g class="quack">
+  <path fill="#ff9b17" d="M20 61Q6 62 12 68Q22 73 32 66M43 62Q40 70 54 69Q62 66 53 62Z"/>
+  <path fill="#ffdb3e" d="M19 40C7 23 22 8 41 13C57 15 64 28 56 41C66 56 54 66 36 66C23 66 13 63 8 54L4 46Q11 46 19 40Z"/>
+  <path fill="#ffb72c" stroke="none" d="M6 48L16 45Q28 57 51 49L56 50Q56 64 35 64Q12 64 6 48"/>
+  <ellipse cx="38" cy="54" rx="13" ry="9" fill="#fff5ac" stroke="none"/>
+  <path class="duck-leaf" fill="#86ec50" d="M33 7Q40 1 46 5L44 9Q52 10 60 19Q47 23 41 21L35 18L28 23Q15 24 11 20Q18 10 35 9Z"/>
+  <path class="duck-leaf" stroke="#3da440" stroke-width="2" fill="none" d="M35 12L24 17M39 13L45 18"/>
+  <g class="blink">
+   <ellipse cx="31" cy="30" rx="2.9" ry="4" fill="#20102f" stroke="none"/><ellipse cx="51" cy="30" rx="2.9" ry="4" fill="#20102f" stroke="none"/>
+  </g>
+  <path fill="#ff9427" stroke-width="2.2" d="M34 36Q41 30 49 36Q53 42 42 42T34 36Z"/>
+  <path d="M38 38H46" stroke-width="1.3"/>
+  <path d="M22 36L26 36M54 36L56 36" stroke="#ff8a6f" stroke-width="3"/>
+  <path fill="#ffcd32" d="M26 46Q14 40 14 47Q16 57 29 53"/>
+  <g class="wing">
+   <path fill="#ffe357" d="M49 47Q53 43 58 38Q59 31 63 33Q65 34 65 36Q71 29 72 37Q73 42 70 48Q66 57 55 56Q49 55 49 47Z"/>
+   <path stroke="#ffb222" stroke-width="3" fill="none" d="M54 52Q63 54 67 45"/>
+  </g>
+ </g>
+</svg>
