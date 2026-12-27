@@ -1,0 +1,37 @@
+'use strict';
+// Browser tests: opens the site in an invisible Chrome and really clicks, types and plays.
+//   node tests/run.cjs                 everything, a few suites side by side
+//   node tests/run.cjs menu look       only these (names of the files in tests/suites)
+// In the environment: FULL=1 prints every line, SHOTS=<folder> saves pictures, CHROME and GIT point at those programs.
+const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {serve}=require('../tools/serve.cjs');
+const ORIGINAL='db57d19',LIMIT=90e3; // the last version before the new launcher; the most time one suite may take
+
+// The upgrade test plays on the original page first, then opens the new one from a folder called beta next to it,
+// the way docs/PUBLISHING.md describes. git still has the original.
+function originalPage(){
+  try{return execFileSync(process.env.GIT||'git',['show',ORIGINAL+':index.html'],{cwd:path.dirname(__dirname),maxBuffer:1e8,stdio:['ignore','pipe','ignore'],windowsHide:true}).toString('utf8')}
+  catch{return ''}
+}
+function run([name,half],env){
+  return new Promise(done=>{
+    const child=spawn(process.execPath,[path.join(__dirname,'suites',name+'.cjs'),...(half?[half]:[])],{env,windowsHide:true});
+    let out='';child.stdout.on('data',x=>out+=x);child.stderr.on('data',x=>out+=x);
+    const timer=setTimeout(()=>{out+='\nSTOPPED after '+LIMIT/1e3+' seconds';child.kill()},LIMIT);
+    child.on('close',code=>{clearTimeout(timer);out=out.trim();const lines=out.split('\n');
+      console.log(code||process.env.FULL?out:lines[0]+'  '+lines[lines.length-1]+(/SKIPPED/.test(out)?'  (part SKIPPED, use FULL=1 to see it)':''));done(code?name:'')});
+  });
+}
+(async()=>{
+  const all=fs.readdirSync(path.join(__dirname,'suites')).map(f=>path.basename(f,'.cjs')).sort(),asked=process.argv.slice(2),wrong=asked.filter(n=>!all.includes(n));
+  if(wrong.length){console.error('No suite called '+wrong.join(', ')+'. There are: '+all.join(', '));process.exitCode=1;return}
+  const jobs=(asked.length?asked:all).flatMap(n=>n==='mini-games'?[[n,'1'],[n,'2']]:[[n]]),start=Date.now(),old=originalPage();
+  const server=await serve({port:0,extra:old?{'/original.html':old,'/beta/index.html':fs.readFileSync(path.join(path.dirname(__dirname),'index.html'))}:{}}),BASE='http://localhost:'+server.address().port+'/';
+  const env={...process.env,BASE,OLD_PAGE:old?BASE+'original.html':''},failed=[];
+  // Every suite starts its own Chrome, so only a few at a time: half the processor, and only what fits in free memory.
+  const lanes=Math.max(1,Math.min(5,Math.floor(os.cpus().length/2),Math.floor(os.freemem()/6e8)));
+  await Promise.all(Array.from({length:lanes},async()=>{while(jobs.length){const bad=await run(jobs.shift(),env);if(bad)failed.push(bad)}}));
+  server.close();
+  console.log((failed.length?'FAILED: '+failed.join(', '):'ALL SUITES PASS')+'  ('+Math.round((Date.now()-start)/1e3)+' s, '+lanes+' at a time)');
+  process.exitCode=failed.length?1:0;
+})();
