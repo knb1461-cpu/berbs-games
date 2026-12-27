@@ -1,0 +1,59 @@
+{
+  "launcher": { "version": "2.0", "channel": "beta", "build": "2026.12.27.1" },
+  "updates": [
+    {
+      "id": "launcher-2.0-beta", "game": "launcher", "title": "Launcher 2.0", "version": "2.0 beta", "build": "2026.12.27.1", "date": "2026-12-27",
+      "added": [
+        "A whole new launcher with a side menu, search, categories and a featured game",
+        "Continue Playing, Recently Played and a local profile",
+        "An announcement bar, a live clock and three themes: dark, light and classic purple",
+        "Games open in their own tab, so the launcher stays where you left it",
+        "A save guard: the same game can't run in two tabs and overwrite itself",
+        "Save backups you can download and load again from Settings"
+      ],
+      "changed": [
+        "Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1",
+        "Smaller artwork files, so the page loads faster"
+      ],
+      "fixed": [
+        "Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"
+      ],
+      "known": [
+        "Accounts and cloud saves are not built yet. Everything is saved in this browser only",
+        "There is no bug report form yet. It needs a server, just like accounts",
+        "Chromebooks don't come with Comic Sans, so they show a different round font"
+      ]
+    },
+    {
+      "id": "wheelie-3.9", "game": "wheelie", "title": "SF Wheelie Life 3.9: Balance Point", "version": "3.9", "build": "2026.12.22", "date": "2026-12-22",
+      "added": [
+        "Practice gates with a live pitch readout",
+        "50 missions and 50 secrets to find around the city",
+        "Crew rides with friends, using a private invite code",
+        "First-person camera, instant replay and new reward bikes"
+      ],
+      "changed": [
+        "Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter",
+        "Bigger crashes, and you can get up and walk back to your bike"
+      ],
+      "fixed": [
+        "Crew riders no longer spawn on top of each other",
+        "Nearby riders show their real bike, colors and crashes"
+      ],
+      "known": [
+        "Crew invites can fail between two different networks",
+        "Records stay on your own device and are not checked by a server"
+      ]
+    },
+    {
+      "id": "first-upload", "game": "site", "title": "Berb's Games goes online", "version": "", "build": "2026.12.20", "date": "2026-12-20",
+      "added": [
+        "SF Wheelie Life 3.8: After Hours",
+        "Drift RNG! in Sakurahama, Japan",
+        "The Roll a Username beta",
+        "Ten mini games"
+      ],
+      "changed": [], "fixed": [], "known": []
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "updated": "2026-12-27T00:00:00-08:00",
+  "announcements": [
+    {
+      "id": "launcher-2-beta",
+      "type": "release",
+      "icon": "party",
+      "title": "The new launcher is here",
+      "message": "Same games, same saves, way more purple.",
+      "publishAt": "2026-12-27T00:00:00-08:00",
+      "expiresAt": "2027-01-17T00:00:00-08:00",
+      "dismissible": true,
+      "link": { "label": "What changed", "to": "#/whats-new/launcher" }
+    },
+    {
+      "id": "wheelie-break-2026-12",
+      "type": "update",
+      "icon": "cone",
+      "title": "SF Wheelie Life is on a development break",
+      "message": "Still playable! New updates resume in January 2027.",
+      "publishAt": "2026-12-27T00:00:00-08:00",
+      "expiresAt": "2027-02-01T00:00:00-08:00",
+      "dismissible": true
+    }
+  ],
+  "gameStatus": {}
+}

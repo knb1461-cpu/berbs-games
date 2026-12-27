@@ -1,0 +1,150 @@
+{
+  "categories": [
+    { "id": "all", "label": "Everything" },
+    { "id": "ready", "label": "Ready to play" },
+    { "id": "riding", "label": "Riding and driving" },
+    { "id": "arcade", "label": "Arcade" },
+    { "id": "board", "label": "Boards and puzzles" },
+    { "id": "friends", "label": "Play with a friend" },
+    { "id": "simulator", "label": "Simulators" },
+    { "id": "soon", "label": "Coming soon" }
+  ],
+  "games": [
+    {
+      "id": "wheelie", "shelf": "main", "title": "SF Wheelie Life", "status": "break",
+      "launch": { "type": "frame", "route": "wheelie-life", "payload": "wheelieData", "label": "v3.9" },
+      "version": "3.9", "build": "2026.12.22", "released": "2026-12-20", "updated": "2026-12-22",
+      "tagline": "Balance Point", "icon": "spark", "accent": "#ffe451", "cover": "grapes",
+      "blurb": "Chain wheelies and tricks through San Francisco.",
+      "pitch": "Find the balance point, hold it, and try not to land on your back. Practice gates, missions, a garage full of bikes and 50 secrets hidden around the city.",
+      "notice": "SF WHEELIE LIFE — DEVELOPMENT BREAK. Still playable! New updates resume in January 2027.",
+      "categories": ["riding", "friends"],
+      "find": ["bike", "bicycle", "san francisco", "stunt", "trick", "crew", "ragdoll", "sfwl"]
+    },
+    {
+      "id": "username", "shelf": "main", "title": "Roll a Username", "status": "beta",
+      "launch": { "type": "arcade", "route": "username", "needsCode": true },
+      "version": "0.1", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "tagline": "Local multiplayer", "icon": "group", "accent": "#5df7ee", "cover": "question-star",
+      "blurb": "Roll rare names solo or challenge a friend on this device.",
+      "pitch": "Every roll makes a brand new name. Most are common. A few are mythic. Bring your beta code.",
+      "categories": ["friends", "arcade"],
+      "find": ["name", "luck", "rng", "gamertag", "random", "code"]
+    },
+    {
+      "id": "drift", "shelf": "main", "title": "Drift RNG!", "status": "playable",
+      "launch": { "type": "frame", "route": "drift-rng", "payload": "driftData", "label": "Sakurahama / Japan" },
+      "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "tagline": "Sakurahama, Japan", "icon": "flag-jp", "accent": "#ff69c9", "cover": "drift",
+      "blurb": "Tune your ride and drift through Hakone Pass.",
+      "pitch": "Roll for cars and parts, build something ridiculous, then take it sideways down Hakone Pass while the petals fall.",
+      "categories": ["riding"],
+      "find": ["car", "race", "racing", "japan", "sakura", "tune", "garage", "hakone"]
+    },
+    {
+      "id": "evil", "shelf": "main", "title": "Evil GTA", "status": "soon",
+      "tagline": "Top secret", "icon": "lock", "accent": "#ffa675", "cover": "shush",
+      "blurb": "No leaks. Even the duck signed an NDA.",
+      "categories": [],
+      "find": ["secret", "duck"]
+    },
+
+    {
+      "id": "lander", "shelf": "mini", "fresh": true, "title": "Moon Lander", "status": "playable",
+      "launch": { "type": "arcade", "route": "lander" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#ffce6e", "back": "#462596", "cover": "poster", "blurb": "Touch down softly. Save fuel.",
+      "categories": ["arcade"], "find": ["space", "rocket", "gravity"]
+    },
+    {
+      "id": "blitz", "shelf": "mini", "fresh": true, "title": "Brick Blitz", "status": "playable",
+      "launch": { "type": "arcade", "route": "blitz" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#ff90aa", "back": "#7d164a", "cover": "poster", "blurb": "Bounce the ball. Break every brick.",
+      "categories": ["arcade"], "find": ["ball", "paddle", "breaker"]
+    },
+    {
+      "id": "memory", "shelf": "mini", "fresh": true, "title": "Match Mix", "status": "playable",
+      "launch": { "type": "arcade", "route": "memory" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#90eccb", "back": "#055b78", "cover": "poster", "blurb": "Find all eight pairs in fewer turns.",
+      "categories": ["board"], "find": ["memory", "cards", "pairs", "tiles"]
+    },
+    {
+      "id": "patrol", "shelf": "mini", "fresh": true, "title": "Star Patrol", "status": "playable",
+      "launch": { "type": "arcade", "route": "patrol" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#70deff", "back": "#173e98", "cover": "poster", "blurb": "Blast space rocks. Guard your ship.",
+      "categories": ["arcade"], "find": ["space", "ship", "laser", "asteroid"]
+    },
+    {
+      "id": "four", "shelf": "mini", "fresh": true, "title": "Four in a Row", "status": "playable",
+      "launch": { "type": "arcade", "route": "four" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#d6a8ff", "back": "#6330a9", "cover": "poster", "blurb": "Link four discs. Beat a bot or friend.",
+      "categories": ["board", "friends"], "find": ["discs", "connect", "bot"]
+    },
+    {
+      "id": "stack", "shelf": "mini", "title": "Star Stack", "status": "playable",
+      "launch": { "type": "arcade", "route": "stack" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#ffce39", "back": "#6627c1", "cover": "poster", "blurb": "Spin the shapes. Clear the rows.",
+      "categories": ["arcade", "board"], "find": ["blocks", "falling", "rows"]
+    },
+    {
+      "id": "chess", "shelf": "mini", "title": "Chess", "status": "playable",
+      "launch": { "type": "arcade", "route": "chess" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#71ffed", "back": "#046676", "cover": "poster", "blurb": "Normal or Crazy. Bot or friend.",
+      "categories": ["board", "friends"], "find": ["king", "queen", "brilliant", "bot"]
+    },
+    {
+      "id": "snake", "shelf": "mini", "title": "Grape Snake", "status": "playable",
+      "launch": { "type": "arcade", "route": "snake" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#bbf856", "back": "#392697", "cover": "poster", "blurb": "Eat grapes. Dodge your tail.",
+      "categories": ["arcade"], "find": ["grapes", "tail"]
+    },
+    {
+      "id": "dash", "shelf": "mini", "title": "Duck Dash", "status": "playable",
+      "launch": { "type": "arcade", "route": "dash" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#67d3ff", "back": "#254ec3", "cover": "poster-duck", "blurb": "Jump the cones. Get the stars.",
+      "categories": ["arcade"], "find": ["duck", "jump", "runner", "berb"]
+    },
+    {
+      "id": "pig", "shelf": "mini", "title": "Pig Panic", "status": "playable",
+      "launch": { "type": "arcade", "route": "pig" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "accent": "#ff7fbb", "back": "#a41663", "cover": "poster-pig", "blurb": "Tag the pigs before time runs out.",
+      "categories": ["arcade"], "find": ["pigs", "aim", "click", "fast"]
+    },
+
+    {
+      "id": "skate", "shelf": "lab", "title": "Skate Life", "status": "soon",
+      "accent": "#8dff9a", "back": "#0d4a3a", "cover": "eye", "doodle": "d-skate",
+      "blurb": "An open city, a board, and a lot of scraped elbows.",
+      "categories": ["riding"], "find": ["skateboard", "skating", "3d", "open world", "kickflip"]
+    },
+    {
+      "id": "airport", "shelf": "lab", "title": "Airport Tycoon", "status": "soon",
+      "accent": "#7cc7ff", "back": "#0f3f77", "cover": "eye", "doodle": "d-plane",
+      "blurb": "One tiny runway. Big, very delayed dreams.",
+      "categories": ["simulator"], "find": ["plane", "airplane", "3d", "management", "build"]
+    },
+    {
+      "id": "chess3d", "shelf": "lab", "title": "3D Chess", "status": "soon",
+      "accent": "#ffd977", "back": "#5b3a10", "cover": "eye", "doodle": "d-rook",
+      "blurb": "The same rules, on a board you can spin around.",
+      "categories": ["board", "friends"], "find": ["king", "queen", "online"]
+    },
+    {
+      "id": "arena", "shelf": "lab", "title": "Arena Shooter", "status": "soon", "working": true,
+      "accent": "#ff8a8a", "back": "#6d1230", "cover": "eye", "doodle": "d-aim",
+      "blurb": "Arcade chaos with bots and real friends.",
+      "categories": ["friends"], "find": ["multiplayer", "shooter", "3d", "team"]
+    },
+    {
+      "id": "restaurant", "shelf": "lab", "title": "Restaurant Job", "status": "soon", "working": true,
+      "accent": "#ffb45e", "back": "#6b2a0a", "cover": "eye", "doodle": "d-burger",
+      "blurb": "Survive your first shift. The fryer is watching.",
+      "categories": ["simulator", "friends"], "find": ["burger", "cook", "food", "work", "3d"]
+    },
+    {
+      "id": "berbos", "shelf": "lab", "title": "Berb OS", "status": "soon", "page": "#/berb-os",
+      "accent": "#c9a2ff", "back": "#3b1c80", "cover": "eye", "doodle": "d-window",
+      "blurb": "A whole pretend computer that lives in your browser.",
+      "categories": [], "find": ["desktop", "computer", "windows", "operating system"]
+    }
+  ]
+}
