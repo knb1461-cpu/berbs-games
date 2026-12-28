@@ -15,6 +15,7 @@ const H='berbs.games.',W='2026.12.22',D='2026.12.20';
   await t('sending the same save again changes nothing',async()=>{const again=await put('wheelie',(await get('wheelie')).items,1);t.same([again.save.rev,s.count('save_history')],[1,0])});
   await t('an upload that has not seen the newest save is stopped and gets that save',async()=>{
     const now=await get('wheelie');for(const base of [0,7]){const r=await put('wheelie',wheelie({cash:1}),base);t.same([r.status,r.ok,r.code,r.current.rev,r.current.items],[200,false,'conflict',1,now.items])}
+    const twin=await put('wheelie',now.items,0);t.same([twin.code,twin.current.mark],['conflict',now.mark],'the very same save from a computer that has not seen the newest one');
     for(const base of [undefined,null,-1,1.5,'1'])t.same((await put('wheelie',wheelie(),base)).status,400,String(base));t.same((await get('wheelie')).rev,1);
   });
   await t('ten computers save at the same moment: one wins, nine are told',async()=>{

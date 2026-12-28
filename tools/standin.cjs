@@ -29,7 +29,7 @@ function readSchema(sql){
     else if((m=/^revoke all on (.+) from anon, authenticated$/.exec(s)))names(m[1]).forEach(n=>closed.add(n));
     else if((m=/^grant select, insert, update, delete on (.+) to service_role$/.exec(s)))names(m[1]).forEach(n=>opened.add(n));
     else if(/^insert into public\.\w+ \([\w, ]+\) values \([^)]*\) on conflict \(\w+\) do nothing$/.test(s))run.push(s.replace('public.',''));
-    else throw Error('schema.sql has something the stand-in does not know: '+s.slice(0,120));
+    else if(s!=="notify pgrst, 'reload schema'")throw Error('schema.sql has something the stand-in does not know: '+s.slice(0,120));
   }
   return {tables,order,run,locked,closed,opened};
 }

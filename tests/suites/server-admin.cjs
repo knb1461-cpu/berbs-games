@@ -55,7 +55,7 @@ const MIN=6e4,HOUR=36e5;
   });
 
   // ---- sessions run out
-  const fresh=async()=>{boss.token=(await enter(s,'TheBoss',boss.password)).token;const r=await unlock(boss,boss);if(!r.ok)throw Error(r.message);boss.admin=r.admin};
+  const at=ms=>new Date(s.now()+ms).toISOString(),fresh=async()=>{boss.token=(await enter(s,'TheBoss',boss.password)).token;const r=await unlock(boss,boss);if(!r.ok)throw Error(r.message);boss.admin=r.admin};
   await t('the dashboard locks itself after 30 quiet minutes, and after eight hours in any case',async()=>{
     await fresh();s.skip(29*MIN);t.ok((await boss.boss('admin.data')).ok);s.skip(29*MIN);t.ok((await boss.boss('admin.data')).ok,'using it has to keep it open');s.skip(31*MIN);boss.token=(await enter(s,'TheBoss',boss.password)).token;t.same((await boss.boss('admin.data')).code,'locked');
     await fresh();for(let i=0;i<17;i++){s.skip(28*MIN);boss.token=(await enter(s,'TheBoss',boss.password)).token;t.ok((await boss.boss('admin.data')).ok,'closed too early')}s.skip(5*MIN);t.same((await boss.boss('admin.data')).code,'locked');
@@ -71,7 +71,10 @@ const MIN=6e4,HOUR=36e5;
     const code=boss.codes[0],r=await unlock(boss,{...boss,key:null,recovery:code.toLowerCase()});t.same([r.ok,r.how],[true,'code']);const lost={admin:r.admin};fan.token=(await enter(s,'JustAFan',fan.password)).token;t.same((await fan.call('admin.data',lost)).code,'locked','another account can use this session');t.same((await unlock(boss,{...boss,key:null,recovery:code})).code,'unlock','a code worked twice');
     const next=await makeKey('Blue drive'),old=boss.key;t.same((await boss.call('admin.key.add',{...lost,pin:digits(),key:publicPart(next)})).code,'pin');t.ok((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(next)})).ok);
     const other=await unlock(boss,boss);t.ok(other.ok);t.same((await boss.call('admin.key.revoke',{...lost,id:old.id})).locked,false);t.same((await boss.call('admin.data',{admin:other.admin})).code,'locked','a session opened with the lost key is still open');
+    t.same(s.db.prepare('select count(*) n from admin_sessions where key_id=? and ended_at is null').get(old.id).n,0,'switching a key off has to end its sessions');
     t.same((await unlock(boss,boss)).code,'unlock','the lost key still opens the dashboard');t.same((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(old)})).code,'key','a lost key can be switched on again');t.same((await boss.call('admin.key.revoke',{...lost,id:'0'.repeat(20)})).code,'key');boss.key=next;await fresh();t.same((await boss.boss('admin.data')).keys.map(k=>[k.label,!!k.revokedAt,k.current]),[['Blue drive',false,true],['Test drive',true,false]]);t.same((await boss.boss('admin.data')).codes,7);
+    // Two locks: the sessions of a lost key are ended, and every action asks whether the key is still good.
+    const mark=v=>s.db.prepare('update admin_keys set revoked_at=? where id=?').run(v,boss.key.id);mark(at(0));t.same((await boss.boss('admin.data')).code,'locked','a key that is switched off still counts');mark(null);t.ok((await boss.boss('admin.data')).ok);
   });
   await t('new recovery codes need the PIN and replace all old ones',async()=>{
     t.same((await boss.boss('admin.codes.new',{pin:'000001'})).code,'pin');const r=await boss.boss('admin.codes.new',{pin:boss.pin});t.same([r.codes.length,new Set(r.codes).size],[8,8]);t.same((await unlock(boss,{...boss,key:null,recovery:boss.codes[1]})).code,'unlock');t.ok((await unlock(boss,{...boss,key:null,recovery:r.codes[7]})).ok);boss.codes=r.codes;
@@ -83,7 +86,7 @@ const MIN=6e4,HOUR=36e5;
   await t('five keys at most',async()=>{for(let i=0;i<4;i++)t.ok((await boss.boss('admin.key.add',{pin:boss.pin,key:publicPart(await makeKey('Spare '+i))})).ok);t.same((await boss.boss('admin.key.add',{pin:boss.pin,key:publicPart(await makeKey())})).code,'key')});
 
   // ---- announcements
-  const seen=async()=>((await s.call('content')).announcements||[]).map(n=>n.id),at=ms=>new Date(s.now()+ms).toISOString(),news=(n,add=!n.id)=>boss.boss('admin.news.save',{add,news:{id:word(),type:'news',message:'Hello ducks',...n}});
+  const seen=async()=>((await s.call('content')).announcements||[]).map(n=>n.id),news=(n,add=!n.id)=>boss.boss('admin.news.save',{add,news:{id:word(),type:'news',message:'Hello ducks',...n}});
   await t('announcements: shown at once, later or never, exactly as set',async()=>{
     await fresh();t.same((await s.call('content')).announcements,null,'before the dashboard is used the website keeps its own list');
     const now=await news({title:'Now',icon:'party',link:{label:'Look',to:'#/whats-new'}}),draft=await news({title:'Draft',draft:true}),later=await news({title:'Later',type:'update',publishAt:at(2*HOUR),expiresAt:at(3*HOUR)});t.ok(now.ok&&draft.ok&&later.ok,JSON.stringify([now,draft,later]));t.same(await seen(),[now.news.id]);

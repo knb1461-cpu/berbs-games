@@ -104,8 +104,8 @@ const {suite}=require('../driver.cjs'),{standin,Rules,join,enter,word,wheelie}=r
 
   // ---- leaving
   await t('my data: everything about me in one file, nothing about anybody else',async()=>{
-    const p=await join(s,'Exporter');await p.call('saves.put',{slot:'wheelie',items:wheelie({best:7}),base:0,build:'2026.12.22',device:'Test PC'});await p.call('feedback',{kind:'idea',message:'More ducks please'});
-    const {data}=await p.call('account.export');t.same([data.kind,data.player.username,data.saves.length,data.saves[0].items['sfwl.save.2'].includes('"best":7'),data.achievements.map(a=>a.id),data.feedback[0].message],['account-data','Exporter',1,true,['wheelie-first'],'More ducks please']);
+    const p=await join(s,'Exporter');await p.call('saves.put',{slot:'wheelie',items:wheelie({best:7}),base:0,build:'2026.12.22',device:'Test PC'});await s.call('feedback',{kind:'idea',message:'Somebody else wrote this'},{'cf-connecting-ip':'192.0.2.8'});await p.call('feedback',{kind:'idea',message:'More ducks please'});
+    const {data}=await p.call('account.export');t.same([data.kind,data.player.username,data.saves.length,data.saves[0].items['sfwl.save.2'].includes('"best":7'),data.achievements.map(a=>a.id),data.feedback[0].message],['account-data','Exporter',1,true,['wheelie-first'],'More ducks please']);t.ok(!JSON.stringify(data).includes('Somebody else'),'the file has a message of somebody else');
   });
   await t('deleting an account needs the password and leaves nothing behind',async()=>{
     const p=await join(s,'Leaving');await p.call('saves.put',{slot:'wheelie',items:wheelie({best:9}),base:0,build:'2026.12.22'});s.skip(11*6e4);await p.call('saves.put',{slot:'wheelie',items:wheelie({best:10}),base:1,build:'2026.12.22'});await p.call('feedback',{kind:'bug',message:'Something broke'});

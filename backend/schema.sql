@@ -224,3 +224,6 @@ grant select, insert, update, delete on public.players, public.saves, public.sav
 
 -- Tells the server function that the tables are there and which version they are.
 insert into public.site_settings (key, value) values ('schema', '1') on conflict (key) do nothing;
+
+-- Makes Supabase notice the new tables right away instead of after a while.
+notify pgrst, 'reload schema';
