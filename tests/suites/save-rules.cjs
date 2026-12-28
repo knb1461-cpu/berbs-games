@@ -44,9 +44,24 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
     const h=(...x)=>({[H+'hiddenNews']:J(x)});t.same(read(Rules.merge('launcher',h('a'),h('a','b'),h('a','c')),'hiddenNews').sort(),['a','b','c']);t.same(read(Rules.merge('launcher',h('a','b'),h(),h('a','b')),'hiddenNews'),[]);t.same(read(Rules.merge('launcher',h('a','b'),h(),h('a','b','c')),'hiddenNews'),['c']);
   });
 
+  await t('picking one of two saves: in-game riders that only the other one has come along, as many as fit',async()=>{
+    const v=x=>J({value:x}),a={...wheelie({cash:1}),'sfwl.vault.sis':v('a'),'sfwl.vault.both':v('mine')},b={...wheelie({cash:2}),'sfwl.vault.bro':v('b'),'sfwl.vault.both':v('theirs')},r=Rules.withRiders(a,b);
+    t.same([r['sfwl.save.2']===a['sfwl.save.2'],r['sfwl.vault.sis'],r['sfwl.vault.bro'],r['sfwl.vault.both']],[true,v('a'),v('b'),v('mine')]);
+    const many=Object.fromEntries(Array.from({length:80},(_,i)=>['sfwl.vault.r'+(100+i),v(i)])),big={...a,'sfwl.ranks':J('x'.repeat(Rules.LIMIT.slot-1500))};t.same(Object.keys(Rules.withRiders(a,many)).length,Rules.LIMIT.keys);t.ok(Rules.sizeOf(Rules.withRiders(big,many))<=Rules.LIMIT.slot);
+  });
+  await t('is there anything the account does not have yet?',async()=>{
+    const best=(k,n)=>({[H+k]:String(n)}),adds=(slot,x,y)=>[Rules.adds(slot,x,y),Rules.adds(slot,y,x)];t.same(adds('minis',best('best.snake',50),best('best.snake',40)),[true,false]);t.same(adds('minis',best('fewestTurns.memory',12),best('fewestTurns.memory',14)),[true,false]);t.same(adds('minis',best('best.pig',5),best('best.dash',5)),[true,true]);
+    const names=(...n)=>({[H+'nameCollection']:J(n.map(name=>({name,tier:1})))});t.same(adds('username',names('A','B'),names('A')),[true,false]);t.same(adds('launcher',{[H+'favorites']:'["pig"]'},{[H+'favorites']:'["pig"]',[H+'recent']:J([{id:'snake',at:5,n:1}])}),[false,true]);
+    t.same([adds('drift',drift(),drift()),adds('drift',drift({money:1}),drift())],[[false,false],[true,true]]);
+  });
+
   // ---- judging a save
   await t('a new game is not progress, a played one is',async()=>{
     t.same([Rules.hasProgress('wheelie',wheelie()),Rules.hasProgress('drift',drift()),Rules.hasProgress('minis',{}),Rules.hasProgress('username',{}),Rules.hasProgress('launcher',{[H+'sounds']:'true'})],[false,false,false,false,false]);
+    // Money from a code, clothes and paint count as well, even before the first ride.
+    const paint=builds=>drift({rolls:3,builds});
+    t.same([Rules.hasProgress('wheelie',wheelie({cash:26500})),Rules.hasProgress('wheelie',wheelie({redemptions:['BERB']})),Rules.hasProgress('wheelie',wheelie({look:{top:4}})),Rules.hasProgress('wheelie',wheelie({mods:{0:{}}})),Rules.hasProgress('drift',drift({money:5400})),Rules.hasProgress('drift',drift({rolls:2})),Rules.hasProgress('drift',drift({rolls:3,codes:['EARLYBIRD']})),Rules.hasProgress('drift',paint([{paint:'#ff0000'}]))],Array(8).fill(true));
+    t.same([Rules.hasProgress('wheelie',wheelie({name:'Rider',distance:9.5,mods:{},trip39:{found:{1:1},done:{}}})),Rules.hasProgress('drift',drift({rolls:3,name:'Driver',codes:[],passes:[],all:false,pending:null}))],[false,false]);
     t.same([Rules.hasProgress('wheelie',wheelie({best:3})),Rules.hasProgress('wheelie',{'sfwl.vault.rider':'{}'}),Rules.hasProgress('drift',drift({runs:1})),Rules.hasProgress('minis',{[H+'best.pig']:'1'})],[true,true,true,true]);
   });
   await t('achievements count up honestly and stop at the goal',async()=>{

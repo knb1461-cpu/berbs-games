@@ -8,7 +8,7 @@ const H='berbs.games.',W='2026.12.22',D='2026.12.20';
 
   await t('a save goes up and comes down exactly the same',async()=>{
     const items={...wheelie({cash:2100,earned:600,best:4,name:'Zoë "the" Duck \\ 🦆'}),'sfwl.vault.rider-1':JSON.stringify({salt:'a',iv:'b',value:'c'})};
-    const up=await put('wheelie',items,0);t.ok(up.ok,JSON.stringify(up));t.same([up.save.rev,up.save.summary,up.save.device,up.dropped,up.won],[1,'$2,100 · 1 bike · 0 missions · 0 secrets · 1 in-game rider account','Test PC',[],[]]);
+    const up=await put('wheelie',items,0);t.ok(up.ok,JSON.stringify(up));t.same([up.save.rev,up.save.summary,up.save.device,up.dropped,up.won],[1,'$2,100 · 1 bike · 1 in-game rider account','Test PC',[],[]]);
     const down=await get('wheelie');t.same(Object.entries(down.items).sort(),Object.entries(items).sort());t.same([down.mark,down.build],[Rules.sum(items),W]);
     t.same((await p.call('saves.list')).saves.map(x=>[x.slot,x.rev,'items' in x]),[['wheelie',1,false]]);
   });

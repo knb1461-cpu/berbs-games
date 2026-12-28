@@ -101,7 +101,7 @@ actions['saves.restore']=async input=>{
   if(!(await settings()).saving)refuse('paused','Cloud saving is paused for a moment. Try again later.');
   await limit('save',me.id,400,3600);
   const [copy,now]=await Promise.all([id?db.one('save_history',{id,player:me.id,slot},'slot,build,data'):null,wholeSave(me.id,slot)]);
-  if(!copy)refuse('gone','That older copy is no longer there.');
+  if(!copy)refuse('gone','That older version is no longer there.');
   if(!now||now.rev!==input.base)conflict(now);
   const items=readItems(copy.data),keep=await olderCopy(me.id,now,'before going back');
   const [saved]=await db.change('saves',{player:me.id,slot,rev:now.rev},{...pack(slot,items,{...input,build:copy.build}),rev:now.rev+1},META);

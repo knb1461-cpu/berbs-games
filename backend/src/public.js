@@ -33,6 +33,9 @@ actions.feedback=async(input,request)=>{
   const site=await settings(),me=input.token?await player(input):null;
   if(site.feedback==='off')refuse('closed','The feedback box is closed right now.');
   if(site.feedback==='accounts'&&!me)refuse('accounts','Sign in to send feedback.');
+  // The website makes up the ticket, so a message that arrives twice is stored once.
+  const ticket=typeof input.ticket==='string'&&/^[\w-]{16,60}$/.test(input.ticket)?input.ticket:hex(bytes(12));
+  if(await db.one('feedback',{ticket},'id'))return {};
   const message=tidy(input.message,2000),full='That is plenty for one day. Thank you! Send more tomorrow.';
   if(message.length<5)refuse('message','Write a little more, so it can be understood.');
   if(!Rules.FEEDBACK.includes(input.kind))refuse('kind','Pick what this is about.');
@@ -41,6 +44,6 @@ actions.feedback=async(input,request)=>{
     await limit('feedback',await visitor(request),20,86400,full);
     await limit('feedback','guests',150,86400,'The box is full for today. Please try again tomorrow.');
   }
-  await db.add('feedback',{player:me?me.id:null,kind:input.kind,game:line(input.game,31).replace(/[^a-z0-9-]/g,''),message,build:line(input.build,60),browser:line(input.browser,120)});
+  await db.addNew('feedback',[{ticket,player:me?me.id:null,kind:input.kind,game:line(input.game,31).replace(/[^a-z0-9-]/g,''),message,build:line(input.build,60),browser:line(input.browser,120)}],'ticket','id');
   return {};
 };

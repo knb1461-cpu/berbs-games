@@ -13,7 +13,7 @@ const Logic=(()=>{
 
   // A Play button exists only when there is something to launch AND the status allows it.
   function canPlay(game){
-    return !!(game&&game.launch&&game.launch.route)&&['playable','beta','break'].includes(game.status);
+    return !!(game&&game.launch&&game.launch.route)&&['playable','beta','break'].includes(game.status)&&game.access!=='closed';
   }
 
   // Lets content/announcements.json change a status (for example to maintenance) without a new build.
@@ -28,6 +28,19 @@ const Logic=(()=>{
     });
   }
 
+  // What the admin dashboard says about games: [{game, status, access, note}]. Its status wins over the file's.
+  // access is everyone, accounts (sign in to play) or closed. It hides a button; it does not hide the game's code.
+  function mixGames(games,fileStatus,rows){
+    const by=new Map((Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r.game==='string').map(r=>[r.game,r]));
+    const status={...(fileStatus&&typeof fileStatus==='object'?fileStatus:{})};
+    for(const r of by.values())if(r.status)status[r.game]=r.status;
+    return applyStatus(games,status).map(g=>{
+      const r=by.get(g.id);if(!r)return g;
+      const access=['accounts','closed'].includes(r.access)?r.access:'everyone',note=typeof r.note==='string'?r.note.slice(0,140):'';
+      return access==='everyone'&&!note?g:{...g,access,note};
+    });
+  }
+
   const day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).getTime():NaN};
 
   // UPDATED: changed since this player last opened it. The badge goes away once they play it.
@@ -38,6 +51,15 @@ const Logic=(()=>{
     const within=(t,days)=>now>=t&&now-t<days*DAY;
     if(changed>out&&!(lastPlayed>=changed)&&within(changed,45))return 'Updated';
     return game.fresh&&!(lastPlayed>0)&&within(out,45)?'New':'';
+  }
+
+  // ---- the changelog: the entries in the page and the ones from the dashboard, newest first. Same id: the dashboard's.
+  const PARTS=['added','changed','fixed','known'];
+  function mixUpdates(own,more,ids){
+    const good=(Array.isArray(more)?more:[]).filter(u=>u&&typeof u.id==='string'&&typeof u.title==='string'&&u.title&&(ids.has(u.game)||['launcher','site'].includes(u.game))&&Number.isFinite(day(u.date)))
+      .map(u=>({id:u.id,game:u.game,title:u.title,version:String(u.version||''),build:String(u.build||''),date:u.date,...Object.fromEntries(PARTS.map(k=>[k,Array.isArray(u[k])?u[k].filter(t=>typeof t==='string'):[]]))}));
+    const mine=new Set(good.map(u=>u.id));
+    return [...good,...own.filter(u=>!mine.has(u.id))].map((u,i)=>[u,i]).sort((a,b)=>day(b[0].date)-day(a[0].date)||a[1]-b[1]).map(x=>x[0]);
   }
 
   // ---- announcements
@@ -135,6 +157,9 @@ const Logic=(()=>{
   const ownsKey=k=>typeof k==='string'&&k.length<200&&(SAVE_KEYS.includes(k)||SAVE_PREFIXES.some(p=>k.startsWith(p)&&k.length>p.length));
   function readBackup(text){
     let data;try{data=JSON.parse(text)}catch{throw Error("That file isn't a Berb's Games backup.")}
+    // The file from "Download my data" holds the cloud saves of an account. It can be loaded the same way.
+    if(data&&data.app==='berbs-games'&&data.kind==='account-data'&&Array.isArray(data.saves))
+      data={...data,kind:'save-backup',items:Object.assign({},...data.saves.map(s=>s&&typeof s.items==='object'&&!Array.isArray(s.items)?s.items:{}))};
     if(!data||data.app!=='berbs-games'||data.kind!=='save-backup'||!data.items||typeof data.items!=='object'||Array.isArray(data.items))throw Error("That file isn't a Berb's Games backup.");
     if(data.version!==1)throw Error('That backup was made by a newer version of the site.');
     const items={};
@@ -147,5 +172,5 @@ const Logic=(()=>{
     return {createdAt:time(data.createdAt),items};
   }
 
-  return {STATUS,NEWS,canPlay,applyStatus,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
+  return {STATUS,NEWS,PARTS,canPlay,applyStatus,mixGames,mixUpdates,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
 })();

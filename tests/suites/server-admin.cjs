@@ -69,9 +69,9 @@ const MIN=6e4,HOUR=36e5;
   // ---- keys and codes
   await t('a lost USB drive: a recovery code opens the dashboard once, a new key goes in, the old one stops working',async()=>{
     const code=boss.codes[0],r=await unlock(boss,{...boss,key:null,recovery:code.toLowerCase()});t.same([r.ok,r.how],[true,'code']);const lost={admin:r.admin};fan.token=(await enter(s,'JustAFan',fan.password)).token;t.same((await fan.call('admin.data',lost)).code,'locked','another account can use this session');t.same((await unlock(boss,{...boss,key:null,recovery:code})).code,'unlock','a code worked twice');
-    const next=await makeKey('Blue drive'),old=boss.key;t.same((await boss.call('admin.key.add',{...lost,pin:digits(),key:publicPart(next)})).code,'pin');t.ok((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(next)})).ok);t.same((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(next)})).code,'key');
+    const next=await makeKey('Blue drive'),old=boss.key;t.same((await boss.call('admin.key.add',{...lost,pin:digits(),key:publicPart(next)})).code,'pin');t.ok((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(next)})).ok);
     const other=await unlock(boss,boss);t.ok(other.ok);t.same((await boss.call('admin.key.revoke',{...lost,id:old.id})).locked,false);t.same((await boss.call('admin.data',{admin:other.admin})).code,'locked','a session opened with the lost key is still open');
-    t.same((await unlock(boss,boss)).code,'unlock','the lost key still opens the dashboard');boss.key=next;await fresh();t.same((await boss.boss('admin.data')).keys.map(k=>[k.label,!!k.revokedAt,k.current]),[['Blue drive',false,true],['Test drive',true,false]]);t.same((await boss.boss('admin.data')).codes,7);
+    t.same((await unlock(boss,boss)).code,'unlock','the lost key still opens the dashboard');t.same((await boss.call('admin.key.add',{...lost,pin:boss.pin,key:publicPart(old)})).code,'key','a lost key can be switched on again');t.same((await boss.call('admin.key.revoke',{...lost,id:'0'.repeat(20)})).code,'key');boss.key=next;await fresh();t.same((await boss.boss('admin.data')).keys.map(k=>[k.label,!!k.revokedAt,k.current]),[['Blue drive',false,true],['Test drive',true,false]]);t.same((await boss.boss('admin.data')).codes,7);
   });
   await t('new recovery codes need the PIN and replace all old ones',async()=>{
     t.same((await boss.boss('admin.codes.new',{pin:'000001'})).code,'pin');const r=await boss.boss('admin.codes.new',{pin:boss.pin});t.same([r.codes.length,new Set(r.codes).size],[8,8]);t.same((await unlock(boss,{...boss,key:null,recovery:boss.codes[1]})).code,'unlock');t.ok((await unlock(boss,{...boss,key:null,recovery:r.codes[7]})).ok);boss.codes=r.codes;
@@ -83,7 +83,7 @@ const MIN=6e4,HOUR=36e5;
   await t('five keys at most',async()=>{for(let i=0;i<4;i++)t.ok((await boss.boss('admin.key.add',{pin:boss.pin,key:publicPart(await makeKey('Spare '+i))})).ok);t.same((await boss.boss('admin.key.add',{pin:boss.pin,key:publicPart(await makeKey())})).code,'key')});
 
   // ---- announcements
-  const seen=async()=>((await s.call('content')).announcements||[]).map(n=>n.id),at=ms=>new Date(s.now()+ms).toISOString(),news=n=>boss.boss('admin.news.save',{news:{type:'news',message:'Hello ducks',...n}});
+  const seen=async()=>((await s.call('content')).announcements||[]).map(n=>n.id),at=ms=>new Date(s.now()+ms).toISOString(),news=(n,add=!n.id)=>boss.boss('admin.news.save',{add,news:{id:word(),type:'news',message:'Hello ducks',...n}});
   await t('announcements: shown at once, later or never, exactly as set',async()=>{
     await fresh();t.same((await s.call('content')).announcements,null,'before the dashboard is used the website keeps its own list');
     const now=await news({title:'Now',icon:'party',link:{label:'Look',to:'#/whats-new'}}),draft=await news({title:'Draft',draft:true}),later=await news({title:'Later',type:'update',publishAt:at(2*HOUR),expiresAt:at(3*HOUR)});t.ok(now.ok&&draft.ok&&later.ok,JSON.stringify([now,draft,later]));t.same(await seen(),[now.news.id]);
@@ -93,10 +93,20 @@ const MIN=6e4,HOUR=36e5;
     for(const id of [now.news.id,draft.news.id,later.news.id])t.ok((await boss.boss('admin.news.delete',{id})).ok);t.same((await s.call('content')).announcements,[],'an emptied list must not bring the old file back');t.same((await news({id:now.news.id})).code,'news');
   });
   await t('announcements: nonsense and unsafe links are refused',async()=>{
-    for(const n of [{type:'nope'},{type:'__proto__'},{message:''},{message:' \n '},{message:'x'.repeat(401)},{title:'x'.repeat(81)},{icon:'nope'},{link:{label:'x',to:'javascript:alert(1)'}},{link:{label:'x',to:'http://example.com'}},{link:{label:'',to:'#/games'}},{publishAt:'soon'},{publishAt:at(HOUR),expiresAt:at(0)},{expiresAt:at(-HOUR)},{publishAt:5},{id:'gone-1'}])t.same((await news(n)).code,'news',JSON.stringify(n));t.same((await news({id:'../x'})).status,400);t.same(s.count('announcements'),0);
+    for(const n of [{type:'nope'},{type:'__proto__'},{message:''},{message:' \n '},{message:'x'.repeat(401)},{title:'x'.repeat(81)},{icon:'nope'},{link:{label:'x',to:'javascript:alert(1)'}},{link:{label:'x',to:'http://example.com'}},{link:{label:'',to:'#/games'}},{publishAt:'soon'},{publishAt:at(HOUR),expiresAt:at(0)},{expiresAt:at(-HOUR)},{publishAt:5},{id:'gone-1'}])t.same((await news(n)).code,'news',JSON.stringify(n));for(const id of ['../x','',null,5,'x'.repeat(81)])t.same((await news({id},true)).status,400,String(id));t.same(s.count('announcements'),0);
   });
   await t('one that has not started goes back to the drafts instead of being shown',async()=>{const x=await news({publishAt:at(HOUR),expiresAt:at(2*HOUR)}),r=await boss.boss('admin.news.end',{id:x.news.id});t.same([r.ok,r.news.draft],[true,true]);s.skip(90*MIN);t.same(await seen(),[])});
   await t('the website’s own announcements can be copied in, with the same ids, only once',async()=>{await fresh();const list=require('../../content/announcements.json').announcements;t.same((await boss.boss('admin.news.copy',{list})).added,list.length);t.same((await boss.boss('admin.news.copy',{list})).added,0);t.ok(list.every(n=>s.db.prepare('select 1 from announcements where id=?').get(n.id)))});
+
+  await t('a request that arrives twice does its work once, and says yes both times',async()=>{
+    await fresh();const twice=async(action,input)=>{const a=await boss.boss(action,input),b=await boss.boss(action,input);t.same([a.ok,b.ok],[true,true],action+': '+JSON.stringify([a.message,b.message]));return b},left=()=>[s.count('announcements'),s.count('game_updates'),s.db.prepare('select count(*) n from admin_keys where revoked_at is null').get().n],before=left();
+    const n={id:word(),type:'event',message:'Only once'},u={id:word(),game:'site',title:'Only once',date:'2027-01-06',added:['One line']},spare=await makeKey('Twice');
+    await twice('admin.news.save',{add:true,news:n});await twice('admin.update.save',{add:true,update:u});await boss.boss('admin.key.revoke',{id:(await boss.boss('admin.data')).keys.find(k=>k.label==='Spare 0').id});await twice('admin.key.add',{pin:boss.pin,key:publicPart(spare)});t.same(left(),[before[0]+1,before[1]+1,before[2]]);
+    // Saved once more after an answer got lost, but with other words: the newer words count.
+    t.same((await boss.boss('admin.news.save',{add:true,news:{...n,message:'Other words'}})).news.message,'Other words');t.same(left()[0],before[0]+1);
+    await twice('admin.key.revoke',{id:spare.id});await twice('admin.news.end',{id:n.id});await twice('admin.news.delete',{id:n.id});await twice('admin.update.delete',{id:u.id});
+    const next=digits();await twice('admin.pin.set',{pin:boss.pin,next});t.same((await boss.boss('admin.pin.set',{pin:boss.pin,next:digits()})).code,'pin');boss.pin=next;t.ok((await unlock(boss,boss)).ok);t.same(left(),[before[0],before[1],before[2]-1]);
+  });
 
   // ---- the rest of the dashboard
   await t('games: status, beta access and a note reach the website, and can be taken back',async()=>{
@@ -104,7 +114,7 @@ const MIN=6e4,HOUR=36e5;
     for(const x of [{game:'drift',status:'nope'},{game:'drift',access:'nope'},{game:'drift',note:'x'.repeat(141)}])t.same((await set(x)).code,'game');for(const game of ['../x','',null,'A B'])t.same((await set({game})).status,400);t.ok((await set({game:'drift',status:'',access:'everyone',note:''})).ok);t.same(await games(),[]);
   });
   await t('changelog: added, changed, deleted, with real dates only',async()=>{
-    const save=u=>boss.boss('admin.update.save',{update:{game:'drift',title:'Drift 1.1',version:'1.1',build:'2027.1.5',date:'2027-01-05',added:['New car','  '],fixed:['A bug'],...u}}),r=await save({});t.same([r.ok,r.update.added,r.update.known],[true,['New car'],[]]);t.same((await s.call('content')).updates.map(u=>u.title),['Drift 1.1']);
+    const save=u=>boss.boss('admin.update.save',{add:!u.id,update:{id:word(),game:'drift',title:'Drift 1.1',version:'1.1',build:'2027.1.5',date:'2027-01-05',added:['New car','  '],fixed:['A bug'],...u}}),r=await save({});t.same([r.ok,r.update.added,r.update.known],[true,['New car'],[]]);t.same((await s.call('content')).updates.map(u=>u.title),['Drift 1.1']);
     t.ok((await save({id:r.update.id,title:'Drift 1.1 beta'})).ok);t.same((await s.call('content')).updates.map(u=>[u.id,u.title]),[[r.update.id,'Drift 1.1 beta']]);for(const u of [{title:''},{date:'2027-02-30'},{date:'soon'},{added:[],fixed:[]},{added:['x'.repeat(301)]},{id:'gone'}])t.same((await save(u)).code,'update',JSON.stringify(u));
     t.ok((await boss.boss('admin.update.delete',{id:r.update.id})).ok);t.same((await s.call('content')).updates,[]);
   });

@@ -29,7 +29,21 @@ async function signed(row,message,signature){
   if(typeof signature!=='string'||!/^[A-Za-z0-9+/]{86}==$/.test(signature))return false;
   try{return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},await importKey(JSON.parse(row.public_key)),Uint8Array.from(atob(signature),c=>c.charCodeAt(0)),utf8(message))}catch{return false}
 }
-const addKey=async(me,key)=>{try{await db.add('admin_keys',{player:me.id,...key})}catch(e){if(e.db==='23505')refuse('key','This key is already in use.');throw e}};
+// Browsers repeat a request by themselves when a connection breaks, and then it arrives here twice. So the page makes up
+// the id of everything new (keys, announcements, changelog entries), and the second time nothing new is made.
+// A key that was switched off stays off for good.
+async function addKey(me,key){
+  const [made]=await db.addNew('admin_keys',[{player:me.id,...key}],'id','id');
+  if(made)return true;
+  const old=await db.one('admin_keys',{id:key.id,player:me.id,revoked_at:null},'public_key');
+  if(!old||old.public_key!==key.public_key)refuse('key','This key was used before. Make a new one.');
+  return false;
+}
+// Answers with the stored row, and whether it is a new one. No row means that an old entry is not there any more.
+async function keepEntry(table,id,isNew,row,columns){
+  const [made]=isNew?await db.addNew(table,[{id,...row}],'id',columns):[];
+  return made?{row:made,made:true}:{row:(await db.change(table,{id},row,columns))[0]||null,made:false};
+}
 
 async function newCodes(me){
   const codes=Array.from({length:8},()=>newCode());
@@ -108,11 +122,14 @@ async function boss(input){
   return {me,s};
 }
 // Somebody who finds an open dashboard must not be able to let themselves in for good, so these ask for the PIN again.
-async function pinAgain(me,pin){
+// Answers false when the PIN is "next" already, because the same request came through once before.
+async function pinAgain(me,pin,next){
   await limit('unlock',me.id,5,900,'Too many tries. Wait 15 minutes and try again.');
-  const a=await db.one('admins',{player:me.id},'pin_salt,pin_hash,pin_rounds');
-  if(!a||!same(await pinHash(pin,a.pin_salt,a.pin_rounds),a.pin_hash))refuse('pin','That is not your PIN.');
+  const a=await db.one('admins',{player:me.id},'pin_salt,pin_hash,pin_rounds'),fits=async p=>!!a&&same(await pinHash(p,a.pin_salt,a.pin_rounds),a.pin_hash);
+  const right=await fits(pin);
+  if(!right&&!(typeof next==='string'&&await fits(next)))refuse('pin','That is not your PIN.');
   await forgive('unlock',me.id);
+  return right;
 }
 
 actions['admin.lock']=async input=>{
@@ -157,20 +174,19 @@ function readNews(n){
   return {type:n.type,icon,title,message,link_label:to?label:'',link_to:to,publish_at,expires_at,dismissible:n.dismissible!==false,draft:n.draft===true};
 }
 const goodId=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,80}$/.test(s);
-const freshId=()=>iso().slice(0,10)+'-'+newCode(2).toLowerCase().replace('-','');
 const mayPick=(n,what)=>goodId(n.id)?n.id:refuse(what,'That entry has no proper id.',400);
 // Anything saved in the dashboard shows up on the website right away on this server, and within seconds everywhere.
 const changed=()=>{page=null};
 async function dashboardNews(){await db.put('site_settings',{key:'ownNews',value:'true',updated_at:iso()},'key');changed()}
 
 actions['admin.news.save']=async input=>{
-  const {me}=await boss(input),row=readNews(input.news),old=input.news.id?await db.one('announcements',{id:mayPick(input.news,'news')},'id'):null;
-  if(input.news.id&&!old)refuse('news','That announcement is gone. Save it as a new one.');
+  const {me}=await boss(input),row={...readNews(input.news),updated_at:iso()},id=mayPick(input.news,'news');
   if(!row.draft&&row.expires_at&&Date.parse(row.expires_at)<=clock())refuse('news','That end is already over. Pick a later one.');
-  const [saved]=old?await db.change('announcements',{id:old.id},{...row,updated_at:iso()},NEWS_COLUMNS):await db.add('announcements',{id:freshId(),...row,created_at:iso(),updated_at:iso()},NEWS_COLUMNS);
+  const saved=await keepEntry('announcements',id,input.add===true,row,NEWS_COLUMNS);
+  if(!saved.row)refuse('news','That announcement is gone. Save it as a new one.');
   await dashboardNews();
-  await note(me,old?'announcement changed':'announcement added',(row.draft?'Draft: ':'')+(row.title||row.message));
-  return {news:newsRow(saved)};
+  await note(me,saved.made?'announcement added':'announcement changed',(row.draft?'Draft: ':'')+(row.title||row.message));
+  return {news:newsRow(saved.row)};
 };
 // Copies the announcements of the website's own file into the dashboard, with the same ids, so whoever hid one keeps it hidden.
 actions['admin.news.copy']=async input=>{
@@ -222,10 +238,10 @@ actions['admin.update.save']=async input=>{
   }
   if(!PARTS.some(k=>body[k].length))wrong('Write at least one line about what changed.');
   const row={game:goodGame(u.game),title,version:line(u.version,20),build:line(u.build,30),day,body:JSON.stringify(body),updated_at:iso()};
-  const [saved]=u.id?await db.change('game_updates',{id:mayPick(u,'update')},row,UPDATE_COLUMNS):await db.add('game_updates',{id:freshId(),...row},UPDATE_COLUMNS);
-  if(!saved)wrong('That entry is gone. Save it as a new one.');
-  changed();await note(me,u.id?'changelog changed':'changelog added',title);
-  return {update:updateCard(saved)};
+  const saved=await keepEntry('game_updates',mayPick(u,'update'),input.add===true,row,UPDATE_COLUMNS);
+  if(!saved.row)wrong('That entry is gone. Save it as a new one.');
+  changed();await note(me,saved.made?'changelog added':'changelog changed',title);
+  return {update:updateCard(saved.row)};
 };
 actions['admin.update.delete']=async input=>{
   const {me}=await boss(input),id=mayPick(input,'update'),row=await db.one('game_updates',{id},'title');
@@ -273,16 +289,17 @@ actions['admin.feedback.delete']=async input=>{
 actions['admin.key.add']=async input=>{
   const {me}=await boss(input),key=await readKey(input.key);
   await pinAgain(me,input.pin);
-  if((await db.count('admin_keys',{player:me.id,revoked_at:null},'id'))>=5)refuse('key','Five keys are plenty. Switch an old one off first.');
-  await addKey(me,key);await note(me,'key added',key.label);
+  const have=await db.rows('admin_keys',{player:me.id,revoked_at:null},'id');
+  if(have.length>=5&&!have.some(k=>k.id===key.id))refuse('key','Five keys are plenty. Switch an old one off first.');
+  if(await addKey(me,key))await note(me,'key added',key.label);
   return {};
 };
 actions['admin.key.revoke']=async input=>{
   const {me,s}=await boss(input),id=typeof input.id==='string'?input.id.slice(0,60):'';
   const [gone]=await db.change('admin_keys',{id,player:me.id,revoked_at:null},{revoked_at:iso()},'id,label');
-  if(!gone)refuse('key','That key is already switched off.');
+  if(!gone&&!await db.one('admin_keys',{id,player:me.id},'id'))refuse('key','There is no such key.');
   await db.change('admin_sessions',{key_id:id,ended_at:null},{ended_at:iso()},'how');
-  await note(me,'key switched off',gone.label);
+  if(gone)await note(me,'key switched off',gone.label);
   return {locked:s.key_id===id};
 };
 actions['admin.codes.new']=async input=>{
@@ -292,11 +309,10 @@ actions['admin.codes.new']=async input=>{
   return {codes};
 };
 actions['admin.pin.set']=async input=>{
-  const {me,s}=await boss(input),next=await newPin(input.next);
-  await pinAgain(me,input.pin);
-  await db.change('admins',{player:me.id},next,'player');
+  const {me,s}=await boss(input),next=await newPin(input.next),fresh=await pinAgain(me,input.pin,input.next);
+  if(fresh)await db.change('admins',{player:me.id},next,'player');
   await db.change('admin_sessions',{player:me.id,ended_at:null,token_hash:{neq:s.token_hash}},{ended_at:iso()},'how');
-  await note(me,'PIN changed');
+  if(fresh)await note(me,'PIN changed');
   return {};
 };
 actions['admin.sessions.end']=async input=>{

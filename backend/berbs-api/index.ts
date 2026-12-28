@@ -18,7 +18,7 @@ const Logic=(()=>{
 
   // A Play button exists only when there is something to launch AND the status allows it.
   function canPlay(game){
-    return !!(game&&game.launch&&game.launch.route)&&['playable','beta','break'].includes(game.status);
+    return !!(game&&game.launch&&game.launch.route)&&['playable','beta','break'].includes(game.status)&&game.access!=='closed';
   }
 
   // Lets content/announcements.json change a status (for example to maintenance) without a new build.
@@ -33,6 +33,19 @@ const Logic=(()=>{
     });
   }
 
+  // What the admin dashboard says about games: [{game, status, access, note}]. Its status wins over the file's.
+  // access is everyone, accounts (sign in to play) or closed. It hides a button; it does not hide the game's code.
+  function mixGames(games,fileStatus,rows){
+    const by=new Map((Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r.game==='string').map(r=>[r.game,r]));
+    const status={...(fileStatus&&typeof fileStatus==='object'?fileStatus:{})};
+    for(const r of by.values())if(r.status)status[r.game]=r.status;
+    return applyStatus(games,status).map(g=>{
+      const r=by.get(g.id);if(!r)return g;
+      const access=['accounts','closed'].includes(r.access)?r.access:'everyone',note=typeof r.note==='string'?r.note.slice(0,140):'';
+      return access==='everyone'&&!note?g:{...g,access,note};
+    });
+  }
+
   const day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).getTime():NaN};
 
   // UPDATED: changed since this player last opened it. The badge goes away once they play it.
@@ -43,6 +56,15 @@ const Logic=(()=>{
     const within=(t,days)=>now>=t&&now-t<days*DAY;
     if(changed>out&&!(lastPlayed>=changed)&&within(changed,45))return 'Updated';
     return game.fresh&&!(lastPlayed>0)&&within(out,45)?'New':'';
+  }
+
+  // ---- the changelog: the entries in the page and the ones from the dashboard, newest first. Same id: the dashboard's.
+  const PARTS=['added','changed','fixed','known'];
+  function mixUpdates(own,more,ids){
+    const good=(Array.isArray(more)?more:[]).filter(u=>u&&typeof u.id==='string'&&typeof u.title==='string'&&u.title&&(ids.has(u.game)||['launcher','site'].includes(u.game))&&Number.isFinite(day(u.date)))
+      .map(u=>({id:u.id,game:u.game,title:u.title,version:String(u.version||''),build:String(u.build||''),date:u.date,...Object.fromEntries(PARTS.map(k=>[k,Array.isArray(u[k])?u[k].filter(t=>typeof t==='string'):[]]))}));
+    const mine=new Set(good.map(u=>u.id));
+    return [...good,...own.filter(u=>!mine.has(u.id))].map((u,i)=>[u,i]).sort((a,b)=>day(b[0].date)-day(a[0].date)||a[1]-b[1]).map(x=>x[0]);
   }
 
   // ---- announcements
@@ -140,6 +162,9 @@ const Logic=(()=>{
   const ownsKey=k=>typeof k==='string'&&k.length<200&&(SAVE_KEYS.includes(k)||SAVE_PREFIXES.some(p=>k.startsWith(p)&&k.length>p.length));
   function readBackup(text){
     let data;try{data=JSON.parse(text)}catch{throw Error("That file isn't a Berb's Games backup.")}
+    // The file from "Download my data" holds the cloud saves of an account. It can be loaded the same way.
+    if(data&&data.app==='berbs-games'&&data.kind==='account-data'&&Array.isArray(data.saves))
+      data={...data,kind:'save-backup',items:Object.assign({},...data.saves.map(s=>s&&typeof s.items==='object'&&!Array.isArray(s.items)?s.items:{}))};
     if(!data||data.app!=='berbs-games'||data.kind!=='save-backup'||!data.items||typeof data.items!=='object'||Array.isArray(data.items))throw Error("That file isn't a Berb's Games backup.");
     if(data.version!==1)throw Error('That backup was made by a newer version of the site.');
     const items={};
@@ -152,7 +177,7 @@ const Logic=(()=>{
     return {createdAt:time(data.createdAt),items};
   }
 
-  return {STATUS,NEWS,canPlay,applyStatus,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
+  return {STATUS,NEWS,PARTS,canPlay,applyStatus,mixGames,mixUpdates,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
 })();
 
 // ======== src/shared/rules.js
@@ -286,7 +311,7 @@ const Rules=(()=>{
   function summary(slot,items){
     const s=open(slot,items);
     if(slot==='wheelie'){
-      const bits=items['sfwl.save.2']?[cash(s.profile.cash),say(list(s.profile.owned).length,'bike'),say(doneIn(s.profile,'done'),'mission'),say(doneIn(s.profile,'found'),'secret')]:[];
+      const bits=items['sfwl.save.2']?[cash(s.profile.cash),say(list(s.profile.owned).length,'bike'),...[['done','mission'],['found','secret']].map(([k,word])=>[doneIn(s.profile,k),word]).filter(x=>x[0]).map(x=>say(...x))]:[];
       if(s.vaults)bits.push(say(s.vaults,'in-game rider account'));
       return bits.join(' · ');
     }
@@ -295,11 +320,18 @@ const Rules=(()=>{
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
   }
-  // Is there anything in here a player would miss? A game that was only opened once does not count.
+  // Is there anything in here a player would miss? A game that was only opened once does not count. Money from a code,
+  // a new paint job or other clothes do count, even if nothing was driven yet.
+  const FRESH={look:'1u0v8xsyplw',builds:'1555ekebqh7'};   // the rider and the cars the way the two games hand them out
+  const any=(o,keys)=>keys.some(k=>{const v=o[k];return v===true||num(v)>0||!!v&&typeof v==='object'&&Object.keys(v).length>0});
+  const differs=(o,k,v)=>own(o,k)&&o[k]!==v,altered=(v,print)=>isObject(v)||Array.isArray(v)?sum({x:JSON.stringify(v)})!==print:false;
   function hasProgress(slot,items){
     const s=open(slot,items);
-    if(slot==='wheelie'){const p=s.profile;return s.vaults>0||num(p.earned)>0||num(p.distance)>200||num(p.best)>0||list(p.owned).length>1||list(p.missions).length>0||doneIn(p,'found')>0}
-    if(slot==='drift')return num(s.earned)>0||num(s.runs)>0||num(s.xp)>0||num(s.distance)>200||cars(s)>1;
+    // The first secret of SF Wheelie Life is where every new rider starts, so it takes a second one.
+    if(slot==='wheelie'){const p=s.profile;return s.vaults>0||num(p.distance)>200||list(p.owned).length>1||doneIn(p,'found')>1||differs(p,'cash',1500)||differs(p,'name','Rider')||altered(p.look,FRESH.look)||
+      any(p,['earned','best','tricks','gags','stars','escaped','upgrades','stylePoints','stopBest','collect','missions','redemptions','purchases','unlocks','deeds','goals','mods','presets','closet','homes','wardrobe','sets','jayden','early','stuntPark'])}
+    if(slot==='drift')return num(s.distance)>200||cars(s)>1||differs(s,'money',5500)||differs(s,'rolls',3)||differs(s,'name','Driver')||altered(s.builds,FRESH.builds)||
+      any(s,['earned','runs','xp','jobs','events','total','codes','claims','passes','records','pending','outfit','all']);
     if(slot==='username')return s.names.length>0;
     if(slot==='minis')return Object.values(s).some(v=>v>0);
     return s.favorites.length>0||s.recent.some(r=>num(r.n)>0);
@@ -408,6 +440,21 @@ const Rules=(()=>{
     }
     return mergeLauncher(base||{},mine,theirs);
   }
+  // SF Wheelie Life has riders of its own, each with a password. When a player picks one of two saves, riders that only
+  // exist in the other one come along instead of disappearing.
+  function withRiders(picked,other){
+    const out={...picked};
+    for(const [k,v] of Object.entries(other))if(k.startsWith('sfwl.vault.')&&!own(out,k)&&Object.keys(out).length<LIMIT.keys&&sizeOf(out)+k.length+v.length<LIMIT.slot)out[k]=v;
+    return out;
+  }
+  // Is there anything in "mine" that "theirs" does not have yet?
+  function adds(slot,mine,theirs){
+    if(SLOTS[slot].whole)return sum(mine)!==sum(theirs);
+    const a=open(slot,mine),b=open(slot,theirs);
+    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])));
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name));
+    return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
+  }
   function mergeLauncher(base,mine,theirs){
     const out={},has=o=>k=>own(o,HOME+k),get=(o,k,f)=>parse(o[HOME+k],f);
     const put=(k,v)=>{out[HOME+k]=JSON.stringify(v)};
@@ -451,7 +498,7 @@ const Rules=(()=>{
   const FEEDBACK=['bug','idea','other'];
   const NEWS_ICONS=['horn','calendar','warn','party','spark','cone','gear','pad','screen','check','sun','moon','grape'];
 
-  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
+  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();
 
 function createApi(options){
@@ -837,7 +884,7 @@ actions['saves.restore']=async input=>{
   if(!(await settings()).saving)refuse('paused','Cloud saving is paused for a moment. Try again later.');
   await limit('save',me.id,400,3600);
   const [copy,now]=await Promise.all([id?db.one('save_history',{id,player:me.id,slot},'slot,build,data'):null,wholeSave(me.id,slot)]);
-  if(!copy)refuse('gone','That older copy is no longer there.');
+  if(!copy)refuse('gone','That older version is no longer there.');
   if(!now||now.rev!==input.base)conflict(now);
   const items=readItems(copy.data),keep=await olderCopy(me.id,now,'before going back');
   const [saved]=await db.change('saves',{player:me.id,slot,rev:now.rev},{...pack(slot,items,{...input,build:copy.build}),rev:now.rev+1},META);
@@ -882,6 +929,9 @@ actions.feedback=async(input,request)=>{
   const site=await settings(),me=input.token?await player(input):null;
   if(site.feedback==='off')refuse('closed','The feedback box is closed right now.');
   if(site.feedback==='accounts'&&!me)refuse('accounts','Sign in to send feedback.');
+  // The website makes up the ticket, so a message that arrives twice is stored once.
+  const ticket=typeof input.ticket==='string'&&/^[\w-]{16,60}$/.test(input.ticket)?input.ticket:hex(bytes(12));
+  if(await db.one('feedback',{ticket},'id'))return {};
   const message=tidy(input.message,2000),full='That is plenty for one day. Thank you! Send more tomorrow.';
   if(message.length<5)refuse('message','Write a little more, so it can be understood.');
   if(!Rules.FEEDBACK.includes(input.kind))refuse('kind','Pick what this is about.');
@@ -890,7 +940,7 @@ actions.feedback=async(input,request)=>{
     await limit('feedback',await visitor(request),20,86400,full);
     await limit('feedback','guests',150,86400,'The box is full for today. Please try again tomorrow.');
   }
-  await db.add('feedback',{player:me?me.id:null,kind:input.kind,game:line(input.game,31).replace(/[^a-z0-9-]/g,''),message,build:line(input.build,60),browser:line(input.browser,120)});
+  await db.addNew('feedback',[{ticket,player:me?me.id:null,kind:input.kind,game:line(input.game,31).replace(/[^a-z0-9-]/g,''),message,build:line(input.build,60),browser:line(input.browser,120)}],'ticket','id');
   return {};
 };
 
@@ -926,7 +976,21 @@ async function signed(row,message,signature){
   if(typeof signature!=='string'||!/^[A-Za-z0-9+/]{86}==$/.test(signature))return false;
   try{return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},await importKey(JSON.parse(row.public_key)),Uint8Array.from(atob(signature),c=>c.charCodeAt(0)),utf8(message))}catch{return false}
 }
-const addKey=async(me,key)=>{try{await db.add('admin_keys',{player:me.id,...key})}catch(e){if(e.db==='23505')refuse('key','This key is already in use.');throw e}};
+// Browsers repeat a request by themselves when a connection breaks, and then it arrives here twice. So the page makes up
+// the id of everything new (keys, announcements, changelog entries), and the second time nothing new is made.
+// A key that was switched off stays off for good.
+async function addKey(me,key){
+  const [made]=await db.addNew('admin_keys',[{player:me.id,...key}],'id','id');
+  if(made)return true;
+  const old=await db.one('admin_keys',{id:key.id,player:me.id,revoked_at:null},'public_key');
+  if(!old||old.public_key!==key.public_key)refuse('key','This key was used before. Make a new one.');
+  return false;
+}
+// Answers with the stored row, and whether it is a new one. No row means that an old entry is not there any more.
+async function keepEntry(table,id,isNew,row,columns){
+  const [made]=isNew?await db.addNew(table,[{id,...row}],'id',columns):[];
+  return made?{row:made,made:true}:{row:(await db.change(table,{id},row,columns))[0]||null,made:false};
+}
 
 async function newCodes(me){
   const codes=Array.from({length:8},()=>newCode());
@@ -1005,11 +1069,14 @@ async function boss(input){
   return {me,s};
 }
 // Somebody who finds an open dashboard must not be able to let themselves in for good, so these ask for the PIN again.
-async function pinAgain(me,pin){
+// Answers false when the PIN is "next" already, because the same request came through once before.
+async function pinAgain(me,pin,next){
   await limit('unlock',me.id,5,900,'Too many tries. Wait 15 minutes and try again.');
-  const a=await db.one('admins',{player:me.id},'pin_salt,pin_hash,pin_rounds');
-  if(!a||!same(await pinHash(pin,a.pin_salt,a.pin_rounds),a.pin_hash))refuse('pin','That is not your PIN.');
+  const a=await db.one('admins',{player:me.id},'pin_salt,pin_hash,pin_rounds'),fits=async p=>!!a&&same(await pinHash(p,a.pin_salt,a.pin_rounds),a.pin_hash);
+  const right=await fits(pin);
+  if(!right&&!(typeof next==='string'&&await fits(next)))refuse('pin','That is not your PIN.');
   await forgive('unlock',me.id);
+  return right;
 }
 
 actions['admin.lock']=async input=>{
@@ -1054,20 +1121,19 @@ function readNews(n){
   return {type:n.type,icon,title,message,link_label:to?label:'',link_to:to,publish_at,expires_at,dismissible:n.dismissible!==false,draft:n.draft===true};
 }
 const goodId=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,80}$/.test(s);
-const freshId=()=>iso().slice(0,10)+'-'+newCode(2).toLowerCase().replace('-','');
 const mayPick=(n,what)=>goodId(n.id)?n.id:refuse(what,'That entry has no proper id.',400);
 // Anything saved in the dashboard shows up on the website right away on this server, and within seconds everywhere.
 const changed=()=>{page=null};
 async function dashboardNews(){await db.put('site_settings',{key:'ownNews',value:'true',updated_at:iso()},'key');changed()}
 
 actions['admin.news.save']=async input=>{
-  const {me}=await boss(input),row=readNews(input.news),old=input.news.id?await db.one('announcements',{id:mayPick(input.news,'news')},'id'):null;
-  if(input.news.id&&!old)refuse('news','That announcement is gone. Save it as a new one.');
+  const {me}=await boss(input),row={...readNews(input.news),updated_at:iso()},id=mayPick(input.news,'news');
   if(!row.draft&&row.expires_at&&Date.parse(row.expires_at)<=clock())refuse('news','That end is already over. Pick a later one.');
-  const [saved]=old?await db.change('announcements',{id:old.id},{...row,updated_at:iso()},NEWS_COLUMNS):await db.add('announcements',{id:freshId(),...row,created_at:iso(),updated_at:iso()},NEWS_COLUMNS);
+  const saved=await keepEntry('announcements',id,input.add===true,row,NEWS_COLUMNS);
+  if(!saved.row)refuse('news','That announcement is gone. Save it as a new one.');
   await dashboardNews();
-  await note(me,old?'announcement changed':'announcement added',(row.draft?'Draft: ':'')+(row.title||row.message));
-  return {news:newsRow(saved)};
+  await note(me,saved.made?'announcement added':'announcement changed',(row.draft?'Draft: ':'')+(row.title||row.message));
+  return {news:newsRow(saved.row)};
 };
 // Copies the announcements of the website's own file into the dashboard, with the same ids, so whoever hid one keeps it hidden.
 actions['admin.news.copy']=async input=>{
@@ -1119,10 +1185,10 @@ actions['admin.update.save']=async input=>{
   }
   if(!PARTS.some(k=>body[k].length))wrong('Write at least one line about what changed.');
   const row={game:goodGame(u.game),title,version:line(u.version,20),build:line(u.build,30),day,body:JSON.stringify(body),updated_at:iso()};
-  const [saved]=u.id?await db.change('game_updates',{id:mayPick(u,'update')},row,UPDATE_COLUMNS):await db.add('game_updates',{id:freshId(),...row},UPDATE_COLUMNS);
-  if(!saved)wrong('That entry is gone. Save it as a new one.');
-  changed();await note(me,u.id?'changelog changed':'changelog added',title);
-  return {update:updateCard(saved)};
+  const saved=await keepEntry('game_updates',mayPick(u,'update'),input.add===true,row,UPDATE_COLUMNS);
+  if(!saved.row)wrong('That entry is gone. Save it as a new one.');
+  changed();await note(me,saved.made?'changelog added':'changelog changed',title);
+  return {update:updateCard(saved.row)};
 };
 actions['admin.update.delete']=async input=>{
   const {me}=await boss(input),id=mayPick(input,'update'),row=await db.one('game_updates',{id},'title');
@@ -1170,16 +1236,17 @@ actions['admin.feedback.delete']=async input=>{
 actions['admin.key.add']=async input=>{
   const {me}=await boss(input),key=await readKey(input.key);
   await pinAgain(me,input.pin);
-  if((await db.count('admin_keys',{player:me.id,revoked_at:null},'id'))>=5)refuse('key','Five keys are plenty. Switch an old one off first.');
-  await addKey(me,key);await note(me,'key added',key.label);
+  const have=await db.rows('admin_keys',{player:me.id,revoked_at:null},'id');
+  if(have.length>=5&&!have.some(k=>k.id===key.id))refuse('key','Five keys are plenty. Switch an old one off first.');
+  if(await addKey(me,key))await note(me,'key added',key.label);
   return {};
 };
 actions['admin.key.revoke']=async input=>{
   const {me,s}=await boss(input),id=typeof input.id==='string'?input.id.slice(0,60):'';
   const [gone]=await db.change('admin_keys',{id,player:me.id,revoked_at:null},{revoked_at:iso()},'id,label');
-  if(!gone)refuse('key','That key is already switched off.');
+  if(!gone&&!await db.one('admin_keys',{id,player:me.id},'id'))refuse('key','There is no such key.');
   await db.change('admin_sessions',{key_id:id,ended_at:null},{ended_at:iso()},'how');
-  await note(me,'key switched off',gone.label);
+  if(gone)await note(me,'key switched off',gone.label);
   return {locked:s.key_id===id};
 };
 actions['admin.codes.new']=async input=>{
@@ -1189,11 +1256,10 @@ actions['admin.codes.new']=async input=>{
   return {codes};
 };
 actions['admin.pin.set']=async input=>{
-  const {me,s}=await boss(input),next=await newPin(input.next);
-  await pinAgain(me,input.pin);
-  await db.change('admins',{player:me.id},next,'player');
+  const {me,s}=await boss(input),next=await newPin(input.next),fresh=await pinAgain(me,input.pin,input.next);
+  if(fresh)await db.change('admins',{player:me.id},next,'player');
   await db.change('admin_sessions',{player:me.id,ended_at:null,token_hash:{neq:s.token_hash}},{ended_at:iso()},'how');
-  await note(me,'PIN changed');
+  if(fresh)await note(me,'PIN changed');
   return {};
 };
 actions['admin.sessions.end']=async input=>{

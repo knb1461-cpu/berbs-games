@@ -128,7 +128,7 @@ const Rules=(()=>{
   function summary(slot,items){
     const s=open(slot,items);
     if(slot==='wheelie'){
-      const bits=items['sfwl.save.2']?[cash(s.profile.cash),say(list(s.profile.owned).length,'bike'),say(doneIn(s.profile,'done'),'mission'),say(doneIn(s.profile,'found'),'secret')]:[];
+      const bits=items['sfwl.save.2']?[cash(s.profile.cash),say(list(s.profile.owned).length,'bike'),...[['done','mission'],['found','secret']].map(([k,word])=>[doneIn(s.profile,k),word]).filter(x=>x[0]).map(x=>say(...x))]:[];
       if(s.vaults)bits.push(say(s.vaults,'in-game rider account'));
       return bits.join(' · ');
     }
@@ -137,11 +137,18 @@ const Rules=(()=>{
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
   }
-  // Is there anything in here a player would miss? A game that was only opened once does not count.
+  // Is there anything in here a player would miss? A game that was only opened once does not count. Money from a code,
+  // a new paint job or other clothes do count, even if nothing was driven yet.
+  const FRESH={look:'1u0v8xsyplw',builds:'1555ekebqh7'};   // the rider and the cars the way the two games hand them out
+  const any=(o,keys)=>keys.some(k=>{const v=o[k];return v===true||num(v)>0||!!v&&typeof v==='object'&&Object.keys(v).length>0});
+  const differs=(o,k,v)=>own(o,k)&&o[k]!==v,altered=(v,print)=>isObject(v)||Array.isArray(v)?sum({x:JSON.stringify(v)})!==print:false;
   function hasProgress(slot,items){
     const s=open(slot,items);
-    if(slot==='wheelie'){const p=s.profile;return s.vaults>0||num(p.earned)>0||num(p.distance)>200||num(p.best)>0||list(p.owned).length>1||list(p.missions).length>0||doneIn(p,'found')>0}
-    if(slot==='drift')return num(s.earned)>0||num(s.runs)>0||num(s.xp)>0||num(s.distance)>200||cars(s)>1;
+    // The first secret of SF Wheelie Life is where every new rider starts, so it takes a second one.
+    if(slot==='wheelie'){const p=s.profile;return s.vaults>0||num(p.distance)>200||list(p.owned).length>1||doneIn(p,'found')>1||differs(p,'cash',1500)||differs(p,'name','Rider')||altered(p.look,FRESH.look)||
+      any(p,['earned','best','tricks','gags','stars','escaped','upgrades','stylePoints','stopBest','collect','missions','redemptions','purchases','unlocks','deeds','goals','mods','presets','closet','homes','wardrobe','sets','jayden','early','stuntPark'])}
+    if(slot==='drift')return num(s.distance)>200||cars(s)>1||differs(s,'money',5500)||differs(s,'rolls',3)||differs(s,'name','Driver')||altered(s.builds,FRESH.builds)||
+      any(s,['earned','runs','xp','jobs','events','total','codes','claims','passes','records','pending','outfit','all']);
     if(slot==='username')return s.names.length>0;
     if(slot==='minis')return Object.values(s).some(v=>v>0);
     return s.favorites.length>0||s.recent.some(r=>num(r.n)>0);
@@ -250,6 +257,21 @@ const Rules=(()=>{
     }
     return mergeLauncher(base||{},mine,theirs);
   }
+  // SF Wheelie Life has riders of its own, each with a password. When a player picks one of two saves, riders that only
+  // exist in the other one come along instead of disappearing.
+  function withRiders(picked,other){
+    const out={...picked};
+    for(const [k,v] of Object.entries(other))if(k.startsWith('sfwl.vault.')&&!own(out,k)&&Object.keys(out).length<LIMIT.keys&&sizeOf(out)+k.length+v.length<LIMIT.slot)out[k]=v;
+    return out;
+  }
+  // Is there anything in "mine" that "theirs" does not have yet?
+  function adds(slot,mine,theirs){
+    if(SLOTS[slot].whole)return sum(mine)!==sum(theirs);
+    const a=open(slot,mine),b=open(slot,theirs);
+    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])));
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name));
+    return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
+  }
   function mergeLauncher(base,mine,theirs){
     const out={},has=o=>k=>own(o,HOME+k),get=(o,k,f)=>parse(o[HOME+k],f);
     const put=(k,v)=>{out[HOME+k]=JSON.stringify(v)};
@@ -293,5 +315,5 @@ const Rules=(()=>{
   const FEEDBACK=['bug','idea','other'];
   const NEWS_ICONS=['horn','calendar','warn','party','spark','cone','gear','pad','screen','check','sun','moon','grape'];
 
-  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
+  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();

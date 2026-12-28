@@ -104,8 +104,10 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
+-- The website makes up a "ticket" for every message, so one that arrives twice is stored once.
 create table if not exists public.feedback (
   id bigint generated always as identity primary key,
+  ticket text not null unique check (char_length(ticket) between 16 and 60),
   player uuid references public.players (id) on delete set null,
   kind text not null check (kind in ('bug', 'idea', 'other')),
   game text not null default '' check (char_length(game) <= 31),

@@ -144,6 +144,7 @@ const {suite}=require('../driver.cjs'),{standin,Rules,join,enter,word,wheelie}=r
     const p=await join(s,'Reporter');t.ok((await p.call('feedback',{kind:'bug',game:'drift',message:'The car\u0000 flips\u202e over\nevery time',build:'2.1 beta',browser:'Chrome 143 on Windows'})).ok);
     const row=s.db.prepare('select * from feedback order by id desc limit 1').get();t.same([row.player,row.game,row.message,row.state],[p.id,'drift','The car flips over\nevery time','new']);
     for(const [x,code] of [[{kind:'bug',message:'hey'},'message'],[{kind:'x',message:'long enough'},'kind'],[{kind:'bug',message:['a','b','c','d','e']},'message']])t.same((await p.call('feedback',x)).code,code);
+    const n=s.count('feedback'),same={kind:'idea',message:'Sent twice by the browser',ticket:word()+word()};for(let i=0;i<2;i++)t.ok((await p.call('feedback',same)).ok);t.same(s.count('feedback'),n+1,'a message that arrived twice is there twice');
     let last;for(let i=0;i<21;i++)last=await s.call('feedback',{kind:'other',message:'Guest number '+i},{'cf-connecting-ip':'192.0.2.7'});t.same(last.status,429);t.same((await s.call('feedback',{token:'x'.repeat(40),kind:'bug',message:'with a bad session'})).status,401);
   });
   await t('everything also works in an older Supabase project with the old kind of keys',async()=>{
