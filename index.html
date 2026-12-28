@@ -2593,7 +2593,7 @@ const Cloud=(()=>{
   const keepMeta=save=>{const m=me();if(m)remember({saves:[...(m.saves||[]).filter(x=>x.slot!==save.slot),save]})};
 
   // ---- what the page can show
-  // each slot: same, clash, newer, later (a game is open), size, room, empty
+  // each slot: same, clash, newer, later (a game is open), size, room, empty, waits (the server does not know it yet)
   const state={},dirty=new Set(),flying=new Set(),moved=new Set();
   let trouble='',lastGood=0,working=0,warned='';
   let onChange=()=>{};
@@ -2650,6 +2650,9 @@ const Cloud=(()=>{
       if(e.code==='conflict'&&tries<3)return settle(slot,e.more.current||null,busy,job,tries+1);
       if(e.code==='older-game')return 'newer';
       if(e.code==='size'||e.code==='empty')return e.code;
+      // This page has a game that the server has never heard of, because its new version is not online yet. That save
+      // stays here for now, and all the others go on.
+      if(e.code==='slot')return 'waits';
       throw e;
     }
     landed(slot,items,r);

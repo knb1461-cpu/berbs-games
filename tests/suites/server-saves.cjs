@@ -32,6 +32,11 @@ const H='berbs.games.',W='2026.12.22',D='2026.12.20';
     const raw=await s.answer(new Request('http://x'+s.FUNCTION,{method:'POST',body:'{"action":"saves.put","token":"'+p.token+'","slot":"username","base":1,"build":"1","items":{"__proto__":{"a":"b"},"constructor":"1"}}'}));t.same((await raw.json()).code,'empty');
     for(const items of [{'sfwl.save.2':'{broken'},{'sfwl.save.2':5},{},null,[],'x'])t.same((await put('wheelie',items,1)).code,'empty');for(const slot of ['nope','__proto__','toString',null,{}])t.same((await put(slot,{},0)).status,400);
   });
+  await t('a new game needs no change in the database, only a new kind of save in the rules',async()=>{
+    const add=(table,slot)=>s.db.prepare('insert into '+table+' (player,slot,mark,data,saved_at'+(table==='saves'?',rev':'')+") values (?,?,'x','{}',?"+(table==='saves'?',1':'')+')').run(p.id,slot,new Date().toISOString());
+    for(const table of ['saves','save_history']){add(table,'airport-tycoon');for(const bad of ['','Airport','a b','-x','x'.repeat(32)]){let took=true;try{add(table,bad)}catch{took=false}t.ok(!took,table+' took '+JSON.stringify(bad))}s.db.prepare('delete from '+table+" where slot='airport-tycoon'").run()}
+    t.same([(await put('airport-tycoon',{},0)).status,(await put('airport-tycoon',{},0)).code],[400,'slot'],'the server itself still says no to what it does not know');
+  });
   await t('a save that is far too big is refused politely, a big one with pictures is fine',async()=>{
     const q=await join(s,'BigSaver'),art=n=>({...wheelie(),'sfwl.save.2':JSON.stringify({profile:{cash:1,earned:0,art:'x'.repeat(n)}})});
     const big=await q.call('saves.put',{slot:'wheelie',items:art(700000),base:0,build:W});t.ok(big.ok,JSON.stringify(big).slice(0,200));t.same((await q.call('saves.get',{slot:'wheelie'})).saves[0].items['sfwl.save.2'].length,art(700000)['sfwl.save.2'].length);

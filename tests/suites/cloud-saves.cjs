@@ -62,6 +62,14 @@ const {wheelie,drift}=server,HOME='berbs.games.',ME='Test_Rider5',pass=server.wo
     await t('money that was never earned is stored, but earns nothing',async()=>{
       const had=stored(s,ME).won.length;await put(p,drift({money:99999999,earned:10,runs:3,best:90000,total:90000,combo:9}));await check();t.ok(/do not add up/.test(await text(p,'#cloudRows')),'no remark');t.same([JSON.parse(have('drift').items[DRIFT]).money,stored(s,ME).won.length],[99999999,had]);
     });
+    await t('a website that is newer than the server: only the save of the new game waits, all others go up',async()=>{
+      const line_='const SLOT_IDS=Object.keys(SLOTS);',page=w.pages['/index.html'];t.same(page.split(line_).length,2);
+      w.pages['/newer.html']=page.split(line_).join("const SLOT_IDS=['airport',...Object.keys(SLOTS)];SLOTS.airport={label:'Airport Tycoon',games:['airport'],whole:true,owns:k=>k===HOME+'airport.save'};");
+      const q=await b.open(base+'newer.html#/profile/account',[1366,768]);await q.until("!document.querySelector('#boot')&&!!document.querySelector('[data-do=check]')");await calm(q);
+      await put(q,{[HOME+'airport.save']:'{"version":1,"money":5}',[HOME+'best.pig']:'24'});await q.click('[data-do=check]');await q.until("!document.querySelector('[data-do=check]').disabled",15000);await sleep(60);
+      t.same([have('minis').items[HOME+'best.pig'],have('airport')===undefined],['24',true]);t.ok(/Airport Tycoon save is not in the cloud yet/.test(await text(q,'#cloudLine')),'said: '+await text(q,'#cloudLine'));t.ok(/Airport Tycoon.*not in the cloud yet/.test(await text(q,'#cloudRows li')));
+      t.same([await saved(q,HOME+'airport.save'),real(q,/status of 400.*berbs-api/)],['{"version":1,"money":5}',[]]);await q.eval("localStorage.removeItem('"+HOME+"airport.save');1");await q.close();delete w.pages['/newer.html'];
+    });
     await t('a full browser: signing in changes nothing and says why',async()=>{
       await p.click('[data-do=leave]');await p.until("/Signed out/.test(document.querySelector('#notice').textContent)");
       const mine={...wheelie({cash:1700,earned:300,distance:400}),[HOME+'favorites']:'["pig"]'};await put(p,mine);

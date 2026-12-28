@@ -20,9 +20,10 @@ create table if not exists public.players (
 );
 
 -- One row per player and kind of save. "mark" is a short fingerprint of the content, "rev" counts up by one each time.
+-- Which kinds of save there are is decided by the server function, so a new game needs no change in here.
 create table if not exists public.saves (
   player uuid not null references public.players (id) on delete cascade,
-  slot text not null check (slot in ('wheelie', 'drift', 'username', 'minis', 'launcher')),
+  slot text not null check (slot ~ '^[a-z][a-z0-9-]{0,30}$'),
   rev integer not null check (rev > 0),
   mark text not null check (char_length(mark) between 1 and 40),
   build text not null default '' check (char_length(build) <= 30),
@@ -39,7 +40,7 @@ create table if not exists public.saves (
 create table if not exists public.save_history (
   id bigint generated always as identity primary key,
   player uuid not null references public.players (id) on delete cascade,
-  slot text not null check (slot in ('wheelie', 'drift', 'username', 'minis', 'launcher')),
+  slot text not null check (slot ~ '^[a-z][a-z0-9-]{0,30}$'),
   mark text not null check (char_length(mark) between 1 and 40),
   build text not null default '' check (char_length(build) <= 30),
   device text not null default '' check (char_length(device) <= 60),
