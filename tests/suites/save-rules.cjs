@@ -37,7 +37,7 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
     const B=(best,count,set,low={},has=[])=>({[H+'tennis.save']:J({version:1,best,low,count,has,set})}),m=(b,x,y)=>read(Rules.merge('tennis',b,x,y),'tennis.save');
     const base=B({rally:10},{won:5,duck:3},{table:'blue',paddle:'red'},{turns:20},['a']),mine=B({rally:30},{won:7,duck:4},{table:'green',paddle:'red'},{turns:18},['a','b']),theirs=B({rally:20,longest:9},{won:6,duck:3,love:1},{table:'blue',paddle:'duck'},{turns:19},['a','c']);
     t.same(m(base,mine,theirs),{version:1,best:{longest:9,rally:30},low:{turns:18},count:{duck:4,love:1,won:8},has:['a','c','b'],set:{paddle:'duck',table:'green'}});
-    const together=m(null,mine,theirs);t.same([together.count.won,together.best.rally,together.set.table],[7,30,'green'],'without a common start nothing may be counted twice');t.same(m(base,mine,base),Rules.book(read(mine,'tennis.save')));t.same(Rules.merge('tennis',null,{},theirs),theirs);
+    const together=m(null,mine,theirs);t.same([together.count.won,together.best.rally,together.set.table],[7,30,'green'],'without a common start nothing may be counted twice');t.same(m(base,mine,base),Rules.book(read(mine,'tennis.save')));t.same(m(null,{},theirs),Rules.book(read(theirs,'tennis.save')));
     t.same([Rules.adds('tennis',mine,theirs),Rules.adds('tennis',theirs,mine),Rules.adds('tennis',mine,mine),Rules.adds('tennis',B({rally:9},{won:5},{table:'red'}),base)],[true,true,false,false]);
     const mini=(best,n)=>({[H+'best.snake']:String(best),[H+'snake.save']:J({version:1,best:{big:n},low:{},count:{},has:[],set:{}})}),both=Rules.merge('minis',null,mini(50,7),mini(90,3));t.same([both[H+'best.snake'],read(both,'snake.save').best.big],['90',7]);
   });

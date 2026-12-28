@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Only the scripts and styles that the build put in here may run, and they may only talk to this site and the accounts server. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fn+QHEB/n37REhM2rUffrH7l4uaytaeTuxUVZhBZ1kI=' 'sha256-xr0SNwVIKvEZInVRNh+gM+8NsyBkiD6yvAguNmSHEQg='; style-src 'sha256-z8bSM2sH7aMLZ9F3cYJSr5tbQKdFb7+Y3sZ7TrKrVjg='; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fn+QHEB/n37REhM2rUffrH7l4uaytaeTuxUVZhBZ1kI=' 'sha256-7o07/nONECJXUpsfFE8Ghbph5iYJBOt/Zwdm8duqEW0='; style-src 'sha256-Xpl74INcp5wrw+8qCv+PONlac/6U5ttzcNWUDXyARiU='; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -498,6 +498,9 @@ html[data-theme=light] .ticket .status,html[data-theme=light] .log .status{backg
 
 @media(max-width:1239px) and (min-width:761px){.shelf.main{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf.main .art{aspect-ratio:1.9}}
 @media(min-width:1240px){.shelf.main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Five big ones: two wide cards on top, three below. On a tablet the first card takes the whole row. */
+@media(max-width:1239px) and (min-width:761px){.shelf.main.n5 .cell:first-child{grid-column:1/-1}.shelf.main.n5 .cell:first-child .art{aspect-ratio:3.4}}
+@media(min-width:1240px){.shelf.main.n5{grid-template-columns:repeat(6,minmax(0,1fr))}.shelf.main.n5 .cell{grid-column:span 2}.shelf.main.n5 .cell:nth-child(-n+2){grid-column:span 3}.shelf.main.n5 .cell:nth-child(-n+2) .art{aspect-ratio:2.5}}
 @media(min-width:1100px){.shelf.minis.five{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:760px){
  .shelf{gap:32px;grid-template-columns:minmax(0,1fr)}
@@ -1390,17 +1393,48 @@ const Rules=(()=>{
   const cardOpen=(id,won)=>{const c=CARDS.find(c=>c.id===id);return !!c&&won>=c.needs};
 
   // ---- cloud save slots: which saved values belong together. The keys are the games' own and never change.
-  const BEST=['lander','blitz','patrol','stack','snake','dash','pig'];
+  const MINIS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'],BEST=['lander','blitz','patrol','stack','snake','dash','pig'];
   // The highest score that can really happen, worked out from each game's own scoring. Duck Dash and Star Stack never
   // end by themselves, so theirs is what a whole day without a single break would bring.
   const TOP={lander:750,blitz:425,patrol:950,snake:2520,pig:600,dash:5e6,stack:1e8};
   const FEWEST_TURNS=8;
+  // ---- a game's own book of progress: one saved value, berbs.games.<game>.save, always in this shape. A game that keeps its
+  // progress this way gets cloud saves, putting two computers together and backups without any code of its own.
+  //   best: the higher number counts      low: the lower number counts      count: adds up over all computers
+  //   has: what was unlocked              set: what the player picked, the newest choice counts
+  // CAPS holds the numbers that cannot really happen. They are left out.
+  const CAPS={tennis:{rally:20000,longest:20000,fastest:60}};
+  const WORD=/^[a-z0-9][a-z0-9-]{0,29}$/;
+  const bookGame=k=>{const m=/^berbs\.games\.([a-z]+)\.save$/.exec(k);return m?m[1]:''};
+  function book(v,game=''){
+    const out={version:1,best:{},low:{},count:{},has:[],set:{}},caps=own(CAPS,game)?CAPS[game]:{},words=o=>isObject(o)?Object.keys(o).filter(k=>WORD.test(k)).sort():[];
+    if(!isObject(v))return out;
+    for(const part of ['best','low','count'])for(const k of words(v[part]).slice(0,80)){const n=v[part][k];if(Number.isInteger(n)&&n>0&&n<=(part==='best'&&own(caps,k)?caps[k]:1e9))out[part][k]=n}
+    out.has=[...new Set(list(v.has).filter(x=>typeof x==='string'&&WORD.test(x)))].slice(0,200);
+    for(const k of words(v.set).slice(0,40)){const x=v.set[k];if(typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x)||typeof x==='string'&&x.length<=60||Array.isArray(x)&&x.length<=12&&x.every(y=>typeof y==='string'&&y.length<=40))out.set[k]=x}
+    return out;
+  }
+  const inBook=(b,part,k)=>own(b[part],k)?b[part][k]:0;
+  const bookUsed=b=>b.has.length>0||['best','low','count'].some(p=>Object.keys(b[p]).length>0);
+  const bookAdds=(a,b)=>a.has.some(x=>!b.has.includes(x))||['best','count'].some(p=>Object.keys(a[p]).some(k=>a[p][k]>inBook(b,p,k)))||Object.keys(a.low).some(k=>!own(b.low,k)||a.low[k]<b.low[k]);
+  function joinBooks(was,a,b,game){
+    const old=was||book(null),out=book(null),keys=p=>new Set([...Object.keys(a[p]),...Object.keys(b[p])]);
+    for(const k of keys('best'))out.best[k]=Math.max(inBook(a,'best',k),inBook(b,'best',k));
+    for(const k of keys('low'))out.low[k]=Math.min(inBook(a,'low',k)||Infinity,inBook(b,'low',k)||Infinity);
+    for(const k of keys('count')){const n=inBook(a,'count',k),m=inBook(b,'count',k);out.count[k]=Math.max(n,m,was?n+m-inBook(old,'count',k):0)}
+    out.has=[...b.has,...a.has];
+    for(const k of keys('set'))out.set[k]=own(a.set,k)&&(!own(b.set,k)||JSON.stringify(a.set[k])!==JSON.stringify(old.set[k]))?a.set[k]:b.set[k];
+    return book(out,game);
+  }
+
   const LAUNCHER=['favorites','recent','hiddenNews','readNews','seenUpdate','sounds','setting.theme','setting.motion','setting.boot','setting.hours'];
   const SLOTS={
     wheelie:{label:'SF Wheelie Life',games:['wheelie'],whole:true,owns:k=>['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','wheelie-rush.bay.v1'].includes(k)||/^sfwl\.vault\.[a-z0-9_-]{3,24}$/.test(k)},
     drift:{label:'Drift RNG!',games:['drift'],whole:true,owns:k=>k==='portAzure.save.v3'||k==='portAzure.save.v3.backup'},
-    username:{label:'Roll a Username',games:['username'],owns:k=>k===HOME+'nameCollection'||k===HOME+'equippedName'},
-    minis:{label:'Mini game records',games:['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'],owns:k=>k===HOME+'fewestTurns.memory'||k.startsWith(HOME+'best.')&&BEST.includes(k.slice(HOME.length+5))},
+    // records: these only ever get better, whichever way two copies are put together.
+    tennis:{label:'Table Tennis',games:['tennis'],records:true,owns:k=>bookGame(k)==='tennis'},
+    username:{label:'Roll a Username',games:['username'],owns:k=>k===HOME+'nameCollection'||k===HOME+'equippedName'||bookGame(k)==='username'},
+    minis:{label:'Mini game records',games:MINIS,records:true,owns:k=>k===HOME+'fewestTurns.memory'||k.startsWith(HOME+'best.')&&BEST.includes(k.slice(HOME.length+5))||MINIS.includes(bookGame(k))},
     // The effects level is missing on purpose: it belongs to the computer, not to the player.
     launcher:{label:'Launcher settings and favorites',games:[],owns:k=>k.startsWith(HOME)&&LAUNCHER.includes(k.slice(HOME.length))}
   };
@@ -1417,6 +1451,8 @@ const Rules=(()=>{
     for(const k of Object.keys(items).sort()){
       const v=items[k];
       if(!SLOTS[slot].owns(k)||typeof v!=='string'||parse(v,undefined)===undefined&&v!=='null'){dropped.push(k);continue}
+      const game=bookGame(k);
+      if(game){const b=parse(v,null);if(isObject(b))out[k]=JSON.stringify(book(b,game));else dropped.push(k);continue}
       if(slot==='minis'&&!goodScore(k,parse(v,0))){if(parse(v,0)!==0)dropped.push(k);continue}
       out[k]=v;
     }
@@ -1439,15 +1475,18 @@ const Rules=(()=>{
   }
 
   // ---- reading the games' saves
+  const bookIn=(items,game)=>book(parse(items[HOME+game+'.save'],null),game);
+  const RIVALS=['duck','love','pig','star','rage','shush'];   // of Table Tennis, the way they have to be beaten
   function open(slot,items){
     if(slot==='wheelie'){
       const p=parse(items['sfwl.save.2'],{}).profile;
       return {profile:isObject(p)?p:{},vaults:Object.keys(items).filter(k=>k.startsWith('sfwl.vault.')).length};
     }
     if(slot==='drift'){const d=parse(items['portAzure.save.v3'],{});return isObject(d)?d:{}}
-    if(slot==='username')return {names:list(parse(items[HOME+'nameCollection'],[])).filter(goodRoll),equipped:parse(items[HOME+'equippedName'],'')};
+    if(slot==='tennis'){const b=bookIn(items,'tennis');return {book:b,beaten:RIVALS.filter(r=>inBook(b,'count',r)).length}}
+    if(slot==='username')return {names:list(parse(items[HOME+'nameCollection'],[])).filter(goodRoll),equipped:parse(items[HOME+'equippedName'],''),book:bookIn(items,'username')};
     if(slot==='minis'){
-      const out={memory:num(parse(items[HOME+'fewestTurns.memory'],0))};
+      const out={books:Object.fromEntries(MINIS.map(g=>[g,bookIn(items,g)])),memory:num(parse(items[HOME+'fewestTurns.memory'],0))};
       for(const g of BEST)out[g]=num(parse(items[HOME+'best.'+g],0));
       return out;
     }
@@ -1470,6 +1509,7 @@ const Rules=(()=>{
       return bits.join(' · ');
     }
     if(slot==='drift')return items['portAzure.save.v3']?[cash(s.money),'level '+driftLevel(s),say(cars(s),'car')].join(' · '):'';
+    if(slot==='tennis'){const rally=inBook(s.book,'best','rally'),won=inBook(s.book,'count','won');return [s.beaten?s.beaten+' of 6 rivals beaten':won?say(won,'win'):'',rally?'rally of '+rally:''].filter(Boolean).join(' · ')}
     if(slot==='username')return s.names.length?say(s.names.length,'saved name'):'';
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
@@ -1486,8 +1526,9 @@ const Rules=(()=>{
       any(p,['earned','best','tricks','gags','stars','escaped','upgrades','stylePoints','stopBest','collect','missions','redemptions','purchases','unlocks','deeds','goals','mods','presets','closet','homes','wardrobe','sets','jayden','early','stuntPark'])}
     if(slot==='drift')return num(s.distance)>200||cars(s)>1||differs(s,'money',5500)||differs(s,'rolls',3)||differs(s,'name','Driver')||altered(s.builds,FRESH.builds)||
       any(s,['earned','runs','xp','jobs','events','total','codes','claims','passes','records','pending','outfit','all']);
-    if(slot==='username')return s.names.length>0;
-    if(slot==='minis')return Object.values(s).some(v=>v>0);
+    if(slot==='tennis')return bookUsed(s.book);
+    if(slot==='username')return s.names.length>0||bookUsed(s.book);
+    if(slot==='minis')return Object.values(s).some(v=>v>0)||Object.values(s.books).some(bookUsed);
     return s.favorites.length>0||s.recent.some(r=>num(r.n)>0);
   }
 
@@ -1510,6 +1551,11 @@ const Rules=(()=>{
       odd(num(s.best)>num(s.total)+1,'a best run bigger than all runs together');
       odd(num(s.wins)>num(s.events),'more wins than events');
       odd(num(s.best)>0&&num(s.runs)<1,'a best run without a run');
+    }
+    if(slot==='tennis'){
+      const n=RIVALS.map(r=>inBook(s.book,'count',r));
+      odd(n.reduce((a,b)=>a+b,0)>inBook(s.book,'count','won'),'more rivals beaten than matches won');
+      odd(n.some((v,i)=>v&&i&&!n[i-1]),'a rival beaten before the one in front');
     }
     return out;
   }
@@ -1537,6 +1583,11 @@ const Rules=(()=>{
     {id:'drift-level',slot:'drift',game:'drift',title:'Getting serious',text:'Reach level 10.',goal:10,of:driftLevel},
     {id:'drift-cars',slot:'drift',game:'drift',title:'Full house',text:'Own 5 different cars.',goal:5,of:cars},
     {id:'drift-all',slot:'drift',game:'drift',title:'The whole lineup',text:'Own all 15 cars.',goal:15,of:cars},
+
+    {id:'tennis-first',slot:'tennis',game:'tennis',title:'Sorry, Berb',text:'Win your first match.',goal:1,of:t=>inBook(t.book,'count','won')},
+    {id:'tennis-rally',slot:'tennis',game:'tennis',title:'Do not blink',text:'Hit 40 balls in one Rally.',goal:40,of:t=>inBook(t.book,'best','rally')},
+    {id:'tennis-clean',slot:'tennis',game:'tennis',title:'Eleven to zip',text:'Win a game 11 to 0.',goal:1,of:t=>inBook(t.book,'count','clean')},
+    {id:'tennis-all',slot:'tennis',game:'tennis',title:'Keep it down',text:'Beat all six rivals.',goal:6,of:t=>t.beaten},
 
     {id:'snake-200',slot:'minis',game:'snake',title:'Grape expectations',text:'Score 200 in Grape Snake.',goal:200,of:m=>m.snake},
     {id:'dash-1000',slot:'minis',game:'dash',title:'Fast duck',text:'Score 1,000 in Duck Dash.',goal:1000,of:m=>m.dash},
@@ -1569,9 +1620,11 @@ const Rules=(()=>{
       if(!Object.keys(theirs).length||base&&sum(base)===sum(theirs))return {...mine};
       return null;
     }
-    if(slot==='minis'){
+    const books=k=>{const g=bookGame(k),at=o=>book(parse(o[k],null),g);return JSON.stringify(joinBooks(base?at(base):null,at(mine),at(theirs),g))};
+    if(SLOTS[slot].records){
       const out={};
       for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){
+        if(bookGame(k)){out[k]=books(k);continue}
         const both=[mine[k],theirs[k]].filter(v=>v!==undefined&&goodScore(k,parse(v,0))).map(v=>parse(v,0));
         if(both.length)out[k]=JSON.stringify(k.includes('fewestTurns')?Math.min(...both):Math.max(...both));
       }
@@ -1590,6 +1643,7 @@ const Rules=(()=>{
       const next={};
       if(names.length)next[HOME+'nameCollection']=JSON.stringify(names);
       if(equipped&&out.has(equipped))next[HOME+'equippedName']=JSON.stringify(equipped);
+      const at=HOME+'username.save';if(own(mine,at)||own(theirs,at))next[at]=books(at);
       return next;
     }
     return mergeLauncher(base||{},mine,theirs);
@@ -1605,8 +1659,9 @@ const Rules=(()=>{
   function adds(slot,mine,theirs){
     if(SLOTS[slot].whole)return sum(mine)!==sum(theirs);
     const a=open(slot,mine),b=open(slot,theirs);
-    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])));
-    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name));
+    if(slot==='tennis')return bookAdds(a.book,b.book);
+    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])))||MINIS.some(g=>bookAdds(a.books[g],b.books[g]));
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name))||bookAdds(a.book,b.book);
     return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
   }
   function mergeLauncher(base,mine,theirs){
@@ -1652,7 +1707,7 @@ const Rules=(()=>{
   const FEEDBACK=['bug','idea','other'];
   const NEWS_ICONS=['horn','calendar','warn','party','spark','cone','gear','pad','screen','check','sun','moon','grape'];
 
-  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
+  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,book,bookUsed,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();
 
 // ======== src/shared/page.js
@@ -1773,7 +1828,7 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
 // The admin dashboard: what every part of it uses.
 // The sign-in, the key and the open session live only in the memory of this page. Nothing of that is ever stored in the
 // browser, and all of it is gone when the page closes. That is why reloading asks for everything again.
-const CATALOG={"games":[{"id":"wheelie","title":"SF Wheelie Life","status":"break","shelf":"main","launch":{"route":"wheelie-life"}},{"id":"username","title":"Roll a Username","status":"beta","shelf":"main","launch":{"route":"username"}},{"id":"drift","title":"Drift RNG!","status":"playable","shelf":"main","launch":{"route":"drift-rng"}},{"id":"evil","title":"Evil GTA","status":"soon","shelf":"main"},{"id":"lander","title":"Moon Lander","status":"playable","shelf":"mini","launch":{"route":"lander"}},{"id":"blitz","title":"Brick Blitz","status":"playable","shelf":"mini","launch":{"route":"blitz"}},{"id":"memory","title":"Match Mix","status":"playable","shelf":"mini","launch":{"route":"memory"}},{"id":"patrol","title":"Star Patrol","status":"playable","shelf":"mini","launch":{"route":"patrol"}},{"id":"four","title":"Four in a Row","status":"playable","shelf":"mini","launch":{"route":"four"}},{"id":"stack","title":"Star Stack","status":"playable","shelf":"mini","launch":{"route":"stack"}},{"id":"chess","title":"Chess","status":"playable","shelf":"mini","launch":{"route":"chess"}},{"id":"snake","title":"Grape Snake","status":"playable","shelf":"mini","launch":{"route":"snake"}},{"id":"dash","title":"Duck Dash","status":"playable","shelf":"mini","launch":{"route":"dash"}},{"id":"pig","title":"Pig Panic","status":"playable","shelf":"mini","launch":{"route":"pig"}},{"id":"skate","title":"Skate Life","status":"soon","shelf":"lab"},{"id":"airport","title":"Airport Tycoon","status":"soon","shelf":"lab"},{"id":"chess3d","title":"3D Chess","status":"soon","shelf":"lab"},{"id":"arena","title":"Arena Shooter","status":"soon","shelf":"lab"},{"id":"restaurant","title":"Restaurant Job","status":"soon","shelf":"lab"},{"id":"berbos","title":"Berb OS","status":"soon","shelf":"lab"}]},UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]},FILE_NEWS={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
+const CATALOG={"games":[{"id":"wheelie","title":"SF Wheelie Life","status":"break","shelf":"main","launch":{"route":"wheelie-life"}},{"id":"tennis","title":"Table Tennis","status":"beta","shelf":"main","launch":{"route":"table-tennis"}},{"id":"username","title":"Roll a Username","status":"beta","shelf":"main","launch":{"route":"username"}},{"id":"drift","title":"Drift RNG!","status":"playable","shelf":"main","launch":{"route":"drift-rng"}},{"id":"evil","title":"Evil GTA","status":"soon","shelf":"main"},{"id":"lander","title":"Moon Lander","status":"playable","shelf":"mini","launch":{"route":"lander"}},{"id":"blitz","title":"Brick Blitz","status":"playable","shelf":"mini","launch":{"route":"blitz"}},{"id":"memory","title":"Match Mix","status":"playable","shelf":"mini","launch":{"route":"memory"}},{"id":"patrol","title":"Star Patrol","status":"playable","shelf":"mini","launch":{"route":"patrol"}},{"id":"four","title":"Four in a Row","status":"playable","shelf":"mini","launch":{"route":"four"}},{"id":"stack","title":"Star Stack","status":"playable","shelf":"mini","launch":{"route":"stack"}},{"id":"chess","title":"Chess","status":"playable","shelf":"mini","launch":{"route":"chess"}},{"id":"snake","title":"Grape Snake","status":"playable","shelf":"mini","launch":{"route":"snake"}},{"id":"dash","title":"Duck Dash","status":"playable","shelf":"mini","launch":{"route":"dash"}},{"id":"pig","title":"Pig Panic","status":"playable","shelf":"mini","launch":{"route":"pig"}},{"id":"skate","title":"Skate Life","status":"soon","shelf":"lab"},{"id":"airport","title":"Airport Tycoon","status":"soon","shelf":"lab"},{"id":"chess3d","title":"3D Chess","status":"soon","shelf":"lab"},{"id":"arena","title":"Arena Shooter","status":"soon","shelf":"lab"},{"id":"restaurant","title":"Restaurant Job","status":"soon","shelf":"lab"},{"id":"berbos","title":"Berb OS","status":"soon","shelf":"lab"}]},UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"table-tennis-0.1","game":"tennis","title":"New: Table Tennis","version":"0.1","build":"2026.12.28.1","date":"2026-12-28","added":["A real table tennis game: real sizes, real gravity, spin, the net and the official rules","Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger","2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view","Six rivals from Berb to Shush. Beating one wins you a new paddle","Rally: how long can you keep the ball going? It gets faster and faster","Four tables, a choice of match lengths and four new achievements"],"changed":[],"fixed":[],"known":["Only for two people at the same device. There is no online play"]},{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]},FILE_NEWS={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
 const memory=new Map();
 // api.js keeps the sign-in in a "Store". On the website that is the browser's storage, here it is this memory.
 const Store={BOX:'berbs.admin.',works:true,get:(name,fallback=null)=>memory.has(name)?memory.get(name):fallback,set:(name,value)=>{memory.set(name,value)}};

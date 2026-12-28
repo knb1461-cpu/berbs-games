@@ -72,7 +72,7 @@ const GAMES=JSON.parse(require('node:fs').readFileSync(ROOT+'/src/data/games.jso
     const a=await p.eval("document.querySelector('#bubble').textContent");await p.click('[data-berb]');t.ok(await p.eval("document.querySelector('#bubble').textContent")!==a);
   });
   await t('featured games turn by themselves and by the dots',async()=>{
-    const now=()=>p.eval("document.querySelector('.spot-card').dataset.game");const a=await now();await p.click('.spot-dots [data-spot="2"]');await sleep(100);t.same(await now(),'username');await sleep(600);
+    const now=()=>p.eval("document.querySelector('.spot-card').dataset.game");const a=await now();await p.click('.spot-dots [data-spot="3"]');await sleep(100);t.same(await now(),'username');await sleep(600);
     const pause=()=>p.eval("getComputedStyle(document.querySelector('.spot-dots [aria-current=true] i'),'::before').animationPlayState");t.same(await pause(),'paused','while the mouse is on it');await p.eval('document.activeElement.blur();1');await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1300,y:700});await sleep(100);t.same(await pause(),'running','after it leaves');
     const end=Date.now()+11500;while(await now()==='username'&&Date.now()<end)await sleep(300);t.ok(await now()!=='username','did not turn');
   });

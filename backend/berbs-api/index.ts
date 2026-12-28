@@ -236,17 +236,48 @@ const Rules=(()=>{
   const cardOpen=(id,won)=>{const c=CARDS.find(c=>c.id===id);return !!c&&won>=c.needs};
 
   // ---- cloud save slots: which saved values belong together. The keys are the games' own and never change.
-  const BEST=['lander','blitz','patrol','stack','snake','dash','pig'];
+  const MINIS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'],BEST=['lander','blitz','patrol','stack','snake','dash','pig'];
   // The highest score that can really happen, worked out from each game's own scoring. Duck Dash and Star Stack never
   // end by themselves, so theirs is what a whole day without a single break would bring.
   const TOP={lander:750,blitz:425,patrol:950,snake:2520,pig:600,dash:5e6,stack:1e8};
   const FEWEST_TURNS=8;
+  // ---- a game's own book of progress: one saved value, berbs.games.<game>.save, always in this shape. A game that keeps its
+  // progress this way gets cloud saves, putting two computers together and backups without any code of its own.
+  //   best: the higher number counts      low: the lower number counts      count: adds up over all computers
+  //   has: what was unlocked              set: what the player picked, the newest choice counts
+  // CAPS holds the numbers that cannot really happen. They are left out.
+  const CAPS={tennis:{rally:20000,longest:20000,fastest:60}};
+  const WORD=/^[a-z0-9][a-z0-9-]{0,29}$/;
+  const bookGame=k=>{const m=/^berbs\.games\.([a-z]+)\.save$/.exec(k);return m?m[1]:''};
+  function book(v,game=''){
+    const out={version:1,best:{},low:{},count:{},has:[],set:{}},caps=own(CAPS,game)?CAPS[game]:{},words=o=>isObject(o)?Object.keys(o).filter(k=>WORD.test(k)).sort():[];
+    if(!isObject(v))return out;
+    for(const part of ['best','low','count'])for(const k of words(v[part]).slice(0,80)){const n=v[part][k];if(Number.isInteger(n)&&n>0&&n<=(part==='best'&&own(caps,k)?caps[k]:1e9))out[part][k]=n}
+    out.has=[...new Set(list(v.has).filter(x=>typeof x==='string'&&WORD.test(x)))].slice(0,200);
+    for(const k of words(v.set).slice(0,40)){const x=v.set[k];if(typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x)||typeof x==='string'&&x.length<=60||Array.isArray(x)&&x.length<=12&&x.every(y=>typeof y==='string'&&y.length<=40))out.set[k]=x}
+    return out;
+  }
+  const inBook=(b,part,k)=>own(b[part],k)?b[part][k]:0;
+  const bookUsed=b=>b.has.length>0||['best','low','count'].some(p=>Object.keys(b[p]).length>0);
+  const bookAdds=(a,b)=>a.has.some(x=>!b.has.includes(x))||['best','count'].some(p=>Object.keys(a[p]).some(k=>a[p][k]>inBook(b,p,k)))||Object.keys(a.low).some(k=>!own(b.low,k)||a.low[k]<b.low[k]);
+  function joinBooks(was,a,b,game){
+    const old=was||book(null),out=book(null),keys=p=>new Set([...Object.keys(a[p]),...Object.keys(b[p])]);
+    for(const k of keys('best'))out.best[k]=Math.max(inBook(a,'best',k),inBook(b,'best',k));
+    for(const k of keys('low'))out.low[k]=Math.min(inBook(a,'low',k)||Infinity,inBook(b,'low',k)||Infinity);
+    for(const k of keys('count')){const n=inBook(a,'count',k),m=inBook(b,'count',k);out.count[k]=Math.max(n,m,was?n+m-inBook(old,'count',k):0)}
+    out.has=[...b.has,...a.has];
+    for(const k of keys('set'))out.set[k]=own(a.set,k)&&(!own(b.set,k)||JSON.stringify(a.set[k])!==JSON.stringify(old.set[k]))?a.set[k]:b.set[k];
+    return book(out,game);
+  }
+
   const LAUNCHER=['favorites','recent','hiddenNews','readNews','seenUpdate','sounds','setting.theme','setting.motion','setting.boot','setting.hours'];
   const SLOTS={
     wheelie:{label:'SF Wheelie Life',games:['wheelie'],whole:true,owns:k=>['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','wheelie-rush.bay.v1'].includes(k)||/^sfwl\.vault\.[a-z0-9_-]{3,24}$/.test(k)},
     drift:{label:'Drift RNG!',games:['drift'],whole:true,owns:k=>k==='portAzure.save.v3'||k==='portAzure.save.v3.backup'},
-    username:{label:'Roll a Username',games:['username'],owns:k=>k===HOME+'nameCollection'||k===HOME+'equippedName'},
-    minis:{label:'Mini game records',games:['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'],owns:k=>k===HOME+'fewestTurns.memory'||k.startsWith(HOME+'best.')&&BEST.includes(k.slice(HOME.length+5))},
+    // records: these only ever get better, whichever way two copies are put together.
+    tennis:{label:'Table Tennis',games:['tennis'],records:true,owns:k=>bookGame(k)==='tennis'},
+    username:{label:'Roll a Username',games:['username'],owns:k=>k===HOME+'nameCollection'||k===HOME+'equippedName'||bookGame(k)==='username'},
+    minis:{label:'Mini game records',games:MINIS,records:true,owns:k=>k===HOME+'fewestTurns.memory'||k.startsWith(HOME+'best.')&&BEST.includes(k.slice(HOME.length+5))||MINIS.includes(bookGame(k))},
     // The effects level is missing on purpose: it belongs to the computer, not to the player.
     launcher:{label:'Launcher settings and favorites',games:[],owns:k=>k.startsWith(HOME)&&LAUNCHER.includes(k.slice(HOME.length))}
   };
@@ -263,6 +294,8 @@ const Rules=(()=>{
     for(const k of Object.keys(items).sort()){
       const v=items[k];
       if(!SLOTS[slot].owns(k)||typeof v!=='string'||parse(v,undefined)===undefined&&v!=='null'){dropped.push(k);continue}
+      const game=bookGame(k);
+      if(game){const b=parse(v,null);if(isObject(b))out[k]=JSON.stringify(book(b,game));else dropped.push(k);continue}
       if(slot==='minis'&&!goodScore(k,parse(v,0))){if(parse(v,0)!==0)dropped.push(k);continue}
       out[k]=v;
     }
@@ -285,15 +318,18 @@ const Rules=(()=>{
   }
 
   // ---- reading the games' saves
+  const bookIn=(items,game)=>book(parse(items[HOME+game+'.save'],null),game);
+  const RIVALS=['duck','love','pig','star','rage','shush'];   // of Table Tennis, the way they have to be beaten
   function open(slot,items){
     if(slot==='wheelie'){
       const p=parse(items['sfwl.save.2'],{}).profile;
       return {profile:isObject(p)?p:{},vaults:Object.keys(items).filter(k=>k.startsWith('sfwl.vault.')).length};
     }
     if(slot==='drift'){const d=parse(items['portAzure.save.v3'],{});return isObject(d)?d:{}}
-    if(slot==='username')return {names:list(parse(items[HOME+'nameCollection'],[])).filter(goodRoll),equipped:parse(items[HOME+'equippedName'],'')};
+    if(slot==='tennis'){const b=bookIn(items,'tennis');return {book:b,beaten:RIVALS.filter(r=>inBook(b,'count',r)).length}}
+    if(slot==='username')return {names:list(parse(items[HOME+'nameCollection'],[])).filter(goodRoll),equipped:parse(items[HOME+'equippedName'],''),book:bookIn(items,'username')};
     if(slot==='minis'){
-      const out={memory:num(parse(items[HOME+'fewestTurns.memory'],0))};
+      const out={books:Object.fromEntries(MINIS.map(g=>[g,bookIn(items,g)])),memory:num(parse(items[HOME+'fewestTurns.memory'],0))};
       for(const g of BEST)out[g]=num(parse(items[HOME+'best.'+g],0));
       return out;
     }
@@ -316,6 +352,7 @@ const Rules=(()=>{
       return bits.join(' · ');
     }
     if(slot==='drift')return items['portAzure.save.v3']?[cash(s.money),'level '+driftLevel(s),say(cars(s),'car')].join(' · '):'';
+    if(slot==='tennis'){const rally=inBook(s.book,'best','rally'),won=inBook(s.book,'count','won');return [s.beaten?s.beaten+' of 6 rivals beaten':won?say(won,'win'):'',rally?'rally of '+rally:''].filter(Boolean).join(' · ')}
     if(slot==='username')return s.names.length?say(s.names.length,'saved name'):'';
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
@@ -332,8 +369,9 @@ const Rules=(()=>{
       any(p,['earned','best','tricks','gags','stars','escaped','upgrades','stylePoints','stopBest','collect','missions','redemptions','purchases','unlocks','deeds','goals','mods','presets','closet','homes','wardrobe','sets','jayden','early','stuntPark'])}
     if(slot==='drift')return num(s.distance)>200||cars(s)>1||differs(s,'money',5500)||differs(s,'rolls',3)||differs(s,'name','Driver')||altered(s.builds,FRESH.builds)||
       any(s,['earned','runs','xp','jobs','events','total','codes','claims','passes','records','pending','outfit','all']);
-    if(slot==='username')return s.names.length>0;
-    if(slot==='minis')return Object.values(s).some(v=>v>0);
+    if(slot==='tennis')return bookUsed(s.book);
+    if(slot==='username')return s.names.length>0||bookUsed(s.book);
+    if(slot==='minis')return Object.values(s).some(v=>v>0)||Object.values(s.books).some(bookUsed);
     return s.favorites.length>0||s.recent.some(r=>num(r.n)>0);
   }
 
@@ -356,6 +394,11 @@ const Rules=(()=>{
       odd(num(s.best)>num(s.total)+1,'a best run bigger than all runs together');
       odd(num(s.wins)>num(s.events),'more wins than events');
       odd(num(s.best)>0&&num(s.runs)<1,'a best run without a run');
+    }
+    if(slot==='tennis'){
+      const n=RIVALS.map(r=>inBook(s.book,'count',r));
+      odd(n.reduce((a,b)=>a+b,0)>inBook(s.book,'count','won'),'more rivals beaten than matches won');
+      odd(n.some((v,i)=>v&&i&&!n[i-1]),'a rival beaten before the one in front');
     }
     return out;
   }
@@ -383,6 +426,11 @@ const Rules=(()=>{
     {id:'drift-level',slot:'drift',game:'drift',title:'Getting serious',text:'Reach level 10.',goal:10,of:driftLevel},
     {id:'drift-cars',slot:'drift',game:'drift',title:'Full house',text:'Own 5 different cars.',goal:5,of:cars},
     {id:'drift-all',slot:'drift',game:'drift',title:'The whole lineup',text:'Own all 15 cars.',goal:15,of:cars},
+
+    {id:'tennis-first',slot:'tennis',game:'tennis',title:'Sorry, Berb',text:'Win your first match.',goal:1,of:t=>inBook(t.book,'count','won')},
+    {id:'tennis-rally',slot:'tennis',game:'tennis',title:'Do not blink',text:'Hit 40 balls in one Rally.',goal:40,of:t=>inBook(t.book,'best','rally')},
+    {id:'tennis-clean',slot:'tennis',game:'tennis',title:'Eleven to zip',text:'Win a game 11 to 0.',goal:1,of:t=>inBook(t.book,'count','clean')},
+    {id:'tennis-all',slot:'tennis',game:'tennis',title:'Keep it down',text:'Beat all six rivals.',goal:6,of:t=>t.beaten},
 
     {id:'snake-200',slot:'minis',game:'snake',title:'Grape expectations',text:'Score 200 in Grape Snake.',goal:200,of:m=>m.snake},
     {id:'dash-1000',slot:'minis',game:'dash',title:'Fast duck',text:'Score 1,000 in Duck Dash.',goal:1000,of:m=>m.dash},
@@ -415,9 +463,11 @@ const Rules=(()=>{
       if(!Object.keys(theirs).length||base&&sum(base)===sum(theirs))return {...mine};
       return null;
     }
-    if(slot==='minis'){
+    const books=k=>{const g=bookGame(k),at=o=>book(parse(o[k],null),g);return JSON.stringify(joinBooks(base?at(base):null,at(mine),at(theirs),g))};
+    if(SLOTS[slot].records){
       const out={};
       for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){
+        if(bookGame(k)){out[k]=books(k);continue}
         const both=[mine[k],theirs[k]].filter(v=>v!==undefined&&goodScore(k,parse(v,0))).map(v=>parse(v,0));
         if(both.length)out[k]=JSON.stringify(k.includes('fewestTurns')?Math.min(...both):Math.max(...both));
       }
@@ -436,6 +486,7 @@ const Rules=(()=>{
       const next={};
       if(names.length)next[HOME+'nameCollection']=JSON.stringify(names);
       if(equipped&&out.has(equipped))next[HOME+'equippedName']=JSON.stringify(equipped);
+      const at=HOME+'username.save';if(own(mine,at)||own(theirs,at))next[at]=books(at);
       return next;
     }
     return mergeLauncher(base||{},mine,theirs);
@@ -451,8 +502,9 @@ const Rules=(()=>{
   function adds(slot,mine,theirs){
     if(SLOTS[slot].whole)return sum(mine)!==sum(theirs);
     const a=open(slot,mine),b=open(slot,theirs);
-    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])));
-    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name));
+    if(slot==='tennis')return bookAdds(a.book,b.book);
+    if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])))||MINIS.some(g=>bookAdds(a.books[g],b.books[g]));
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name))||bookAdds(a.book,b.book);
     return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
   }
   function mergeLauncher(base,mine,theirs){
@@ -498,7 +550,7 @@ const Rules=(()=>{
   const FEEDBACK=['bug','idea','other'];
   const NEWS_ICONS=['horn','calendar','warn','party','spark','cone','gear','pad','screen','check','sun','moon','grape'];
 
-  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
+  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,book,bookUsed,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();
 
 function createApi(options){
@@ -508,7 +560,7 @@ function createApi(options){
 // The build puts all files of this folder inside one function, createApi(options). options.env reads a setting by name.
 // The tests pass their own clock and settings; on Supabase the real ones are used (see serve.js).
 const env=options.env,web=options.fetch||((...a)=>fetch(...a)),clock=options.now||(()=>Date.now());
-const VERSION='7ba338e298f7';   // a fingerprint of the whole file, filled in by the build
+const VERSION='8a15c3335473';   // a fingerprint of the whole file, filled in by the build
 
 // New Supabase projects keep their keys in a small list, older ones in a single value. Both work.
 function keyFrom(name,oldName){
@@ -828,7 +880,7 @@ actions['saves.put']=async input=>{
   if(now&&Rules.newerBuild(now.build,input.build))refuse('older-game','This save was last played in a newer version of the game. Reload the page to get it.',200,{current:meta(now)});
   if(now?now.rev!==base:base!==0)conflict(await wholeSave(me.id,slot));
   // Records only ever get better, whatever is sent.
-  const final=slot==='minis'&&now?Rules.merge('minis',null,items,readItems((await wholeSave(me.id,slot)||{}).data)):items;
+  const final=Rules.SLOTS[slot].records&&now?Rules.merge(slot,null,items,readItems((await wholeSave(me.id,slot)||{}).data)):items;
   const row=pack(slot,final,input),fresh=!now||now.mark!==row.mark;
   let saved=now;
   if(fresh||now.build!==row.build){

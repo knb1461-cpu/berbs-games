@@ -108,8 +108,8 @@ async function closeFrame(){
   frame.remove();
 }
 
-// The mini games and Roll a Username. Each start function returns its own clean-up function.
-const arcadeGames={stack:startCasual,snake:startCasual,dash:startCasual,pig:startCasual,chess:startChess,username:startRoll,lander:startCasual,blitz:startCasual,patrol:startCasual,memory:startPairs,four:startFour};
+// The games that run inside this page. Each start function returns its own clean-up function.
+const arcadeGames={stack:startCasual,snake:startCasual,dash:startCasual,pig:startCasual,chess:startChess,username:startRoll,lander:startCasual,blitz:startCasual,patrol:startCasual,memory:startPairs,four:startFour,tennis:startTennis};
 let disposeGame=()=>{};
 function openArcade(g){
   $('#gameName').textContent=g.title;

@@ -1,0 +1,25 @@
+<svg class="poster-graphic" viewBox="0 0 210 165" aria-hidden="true">
+ <!-- the table stands in front of Berb, who is drawn behind this by the page -->
+ <g stroke="#160a33" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M55 92H155L201 146H9Z" fill="#2f74f5"/>
+  <path d="M9 146H201V156H9Z" fill="#1a3fb4"/>
+ </g>
+ <path d="M62 96H148L190 141H20ZM105 96V141" fill="none" stroke="#fff" stroke-width="3"/>
+ <g stroke="#160a33" stroke-width="3" stroke-linejoin="round">
+  <path d="M24 98H186V119H24Z" fill="#f4ebff" fill-opacity=".28"/>
+  <path d="M22 95H188V101H22Z" fill="#fff"/>
+  <path d="M20 93V123M190 93V123" stroke-width="5"/>
+ </g>
+ <path d="M34 101V118M46 101V118M58 101V118M70 101V118M82 101V118M94 101V118M106 101V118M118 101V118M130 101V118M142 101V118M154 101V118M166 101V118M178 101V118M26 107H184M26 113H184" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>
+ <!-- the paddle in Berb's wing -->
+ <g transform="rotate(24 152 56)" stroke="#160a33" stroke-width="4" stroke-linejoin="round">
+  <path d="M146 74H158V98Q152 102 146 98Z" fill="#d9a066"/>
+  <path d="M152 24C169 24 176 37 176 50C176 64 166 70 160 77H144C138 70 128 64 128 50C128 37 135 24 152 24Z" fill="#e9bd82"/>
+  <path d="M152 24C169 24 176 37 176 50C176 60 170 66 165 70H139C134 66 128 60 128 50C128 37 135 24 152 24Z" fill="#e8274b"/>
+ </g>
+ <path d="M141 40Q150 30 160 33" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <!-- the ball, straight at you -->
+ <path d="M124 78Q92 96 62 128M118 73Q84 86 50 116" stroke="#ffe451" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/>
+ <circle cx="50" cy="126" r="16" fill="#fff6df" stroke="#160a33" stroke-width="4"/>
+ <path d="M42 118Q47 112 54 114" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

@@ -22,6 +22,16 @@
       "find": ["bike", "bicycle", "san francisco", "stunt", "trick", "crew", "ragdoll", "sfwl"]
     },
     {
+      "id": "tennis", "shelf": "main", "title": "Table Tennis", "status": "beta",
+      "launch": { "type": "arcade", "route": "table-tennis" },
+      "version": "0.1", "build": "2026.12.28.1", "released": "2026-12-28", "updated": "2026-12-28",
+      "tagline": "1 or 2 players", "icon": "group", "accent": "#ffe451", "back": "#1d49a8", "cover": "poster-duck",
+      "blurb": "Real table tennis. Mouse, WASD or arrow keys.",
+      "pitch": "Real gravity, real spin, real rules. Beat six rivals, or play a friend on the same keyboard: one on WASD, one on the arrow keys.",
+      "categories": ["arcade", "friends"],
+      "find": ["ping pong", "paddle", "ball", "two player", "2 player", "sport", "wasd", "duel"]
+    },
+    {
       "id": "username", "shelf": "main", "title": "Roll a Username", "status": "beta",
       "launch": { "type": "arcade", "route": "username", "needsCode": true },
       "version": "0.1", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",

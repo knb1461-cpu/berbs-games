@@ -2,6 +2,21 @@
   "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
   "updates": [
     {
+      "id": "table-tennis-0.1", "game": "tennis", "title": "New: Table Tennis", "version": "0.1", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "A real table tennis game: real sizes, real gravity, spin, the net and the official rules",
+        "Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger",
+        "2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view",
+        "Six rivals from Berb to Shush. Beating one wins you a new paddle",
+        "Rally: how long can you keep the ball going? It gets faster and faster",
+        "Four tables, a choice of match lengths and four new achievements"
+      ],
+      "changed": [], "fixed": [],
+      "known": [
+        "Only for two people at the same device. There is no online play"
+      ]
+    },
+    {
       "id": "launcher-2.1-beta", "game": "launcher", "title": "Launcher 2.1: accounts and cloud saves", "version": "2.1 beta", "build": "2026.12.27.2", "date": "2026-12-27",
       "added": [
         "Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed",

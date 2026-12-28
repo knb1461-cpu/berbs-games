@@ -82,8 +82,8 @@ check('the old links to every game still work',()=>{
   for(const r of ['wheelie-life','drift-rng','username','lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'])assert.ok(routes.includes(r),'#'+r);
 });
 check('versions, builds and dates in the changelog agree with the games',()=>{
-  const l=updates.launcher,first=updates.updates[0];
-  assert.equal(first.game,'launcher');assert.equal(first.build,l.build);assert.equal(first.version,l.version+' '+l.channel);
+  const l=updates.launcher,first=updates.updates.find(u=>u.game==='launcher'),days=updates.updates.map(u=>Logic.day(u.date));
+  assert.deepEqual(days,[...days].sort((a,b)=>b-a),'the newest one has to be on top');assert.equal(first.build,l.build);assert.equal(first.version,l.version+' '+l.channel);
   const ids=new Set();
   for(const u of updates.updates){
     assert.ok(!ids.has(u.id),u.id+' is used twice');ids.add(u.id);
@@ -91,8 +91,9 @@ check('versions, builds and dates in the changelog agree with the games',()=>{
     for(const part of ['added','changed','fixed','known'])assert.ok(Array.isArray(u[part]),u.id+' needs a list called '+part);
     const g=games.find(g=>g.id===u.game);assert.ok(g||['launcher','site'].includes(u.game),u.id+' is about an unknown game');
   }
-  const newest=updates.updates.find(u=>u.game==='wheelie'),w=games.find(g=>g.id==='wheelie');
-  assert.deepEqual([newest.version,newest.build,newest.date],[w.version,w.build,w.updated]);
+  // The newest entry about a game says the same as its card.
+  assert.ok(updates.updates.some(u=>u.game==='wheelie'));
+  for(const g of games){const u=updates.updates.find(u=>u.game===g.id);if(u)assert.deepEqual([u.version,u.build,u.date],[g.version,g.build,g.updated],g.id)}
 });
 
 // ---- announcements

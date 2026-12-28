@@ -9,7 +9,7 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
       t.ok(await home.eval('window.sawBoot===true'),'no loading screen');
       await home.until("!document.querySelector('#boot')");
       t.same(await home.eval("document.title"),"Berb's Games Home Page");
-      t.same(await home.eval("document.querySelectorAll('.shelf.main .card').length"),4);
+      t.same(await home.eval("document.querySelectorAll('.shelf.main .card').length"),5);
       t.same(await home.eval("document.querySelectorAll('.shelf.minis .card').length"),10);
       t.same(await home.eval("document.querySelectorAll('.ticket').length"),6);
     });

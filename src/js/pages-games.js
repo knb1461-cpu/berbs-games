@@ -5,10 +5,10 @@ const VIEWS={};
 // ---- Home
 let spotAt=0;
 const dailyMini=()=>Logic.dailyPick(shelf('mini').filter(Logic.canPlay),new Date());
-// The dashboard can pick the featured games. Otherwise it is the three big ones and the mini game of the day.
+// The dashboard can pick the featured games. Otherwise it is the big ones and the mini game of the day.
 function spotGames(){
   const picked=site.settings.featured.map(gameById).filter(g=>g&&Logic.canPlay(g));
-  return picked.length?picked:[gameById('wheelie'),gameById('drift'),gameById('username'),dailyMini()].filter(g=>g&&Logic.canPlay(g));
+  return picked.length?picked:[...['wheelie','tennis','drift','username'].map(gameById),dailyMini()].filter(g=>g&&Logic.canPlay(g));
 }
 function spotCard(g){
   const mini=g.shelf==='mini';
@@ -48,7 +48,7 @@ VIEWS.home={
     ['','',''].map(()=>'<svg class="flare" viewBox="0 0 13 15" aria-hidden="true"><use href="#shine"/></svg>').join('')+'</h1>'+
     '<div class="talk"><button type="button" class="berb" data-berb aria-label="Poke Berb the duck">'+DRAWINGS.duck+'</button><p class="bubble" id="bubble">'+escText(hello())+'</p></div></div>'+spotHTML()+'</section>'+
     '<section class="block" id="continue" aria-label="Continue playing">'+continueHTML()+'</section>'+
-    '<section class="block"><div class="head">'+strip('The big ones','#ffb02e')+more('#/games','All '+CATALOG.games.length+' games')+'</div><div class="shelf main">'+shelf('main').map(g=>gameCard(g)).join('')+'</div></section>'+
+    '<section class="block"><div class="head">'+strip('The big ones','#ffb02e')+more('#/games','All '+CATALOG.games.length+' games')+'</div><div class="shelf main n'+shelf('main').length+'">'+shelf('main').map(g=>gameCard(g)).join('')+'</div></section>'+
     '<section class="block"><div class="head">'+strip('Mini games')+'<p>Quick ones. Perfect for five minutes you do not have.</p>'+more('#/mini','Mini game page')+'</div><div class="shelf minis five">'+shelf('mini').map(g=>gameCard(g)).join('')+'</div></section>'+
     '<section class="block"><div class="head">'+strip('In the lab','#a46bff')+'<p>Not built yet, so there is nothing to press. The eye is watching the progress.</p></div><div class="tickets">'+shelf('lab').map(ticket).join('')+'</div></section>'+
     '<section class="block"><div class="head">'+strip('Fresh updates','#5df7ee')+more('#/whats-new','Full list')+'</div><div class="latest">'+latestHTML()+'</div></section>',
