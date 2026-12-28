@@ -1,11 +1,13 @@
 /* Fonts, colors and sizes. A theme only changes the values in this file. */
-@font-face{font-family:"Berb Pixel";font-weight:400;font-style:normal;font-display:swap;src:url("%%FONT%%") format("truetype")}
+/* The pixel font has letters, digits and a few signs. It draws everything else as a question mark, so the range keeps it
+   to what it really has, and other signs come from the next font in the list. */
+@font-face{font-family:"Berb Pixel";font-weight:400;font-style:normal;font-display:swap;src:url("%%FONT%%") format("truetype");unicode-range:U+20-21,U+23,U+26-27,U+2B,U+2D-3A,U+3F,U+41-5A,U+61-7A}
 
 /* Dark: black and purple. This is the default. */
 :root{
  color-scheme:dark;
  --comic:"Comic Sans MS","Comic Sans","Chalkboard SE","Chalkboard","Comic Neue","Trebuchet MS",ui-rounded,system-ui,sans-serif;
- --pixel:"Berb Pixel",monospace;
+ --pixel:"Berb Pixel","Comic Sans MS","Comic Sans","Chalkboard SE","Comic Neue",monospace;
  --yellow:#ffe451;--pink:#ff69c9;--mint:#5df7ee;--lilac:#c299ff;--orange:#ffa675;--lime:#9dff78;
  --side:232px;--news-h:0px;--gut:clamp(16px,2.3vw,34px);
  --bg:#06020d;

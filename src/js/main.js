@@ -33,15 +33,18 @@ function showPage(name,sub){
   if(VIEWS[name].ready)VIEWS[name].ready(sub);
   drawMenus(name);drawWho();drawClock();showNews();
   document.title=VIEWS[name].title?VIEWS[name].title+" | Berb's Games":homeTitle;
-  const typing=document.activeElement===searchBox;
+  const searching=document.activeElement===searchBox;
   if(!first&&!same)announce((VIEWS[name].title||'Home')+' page');
-  if(!first&&!typing&&byLink&&!same)view.focus({preventScroll:true});
+  if(!first&&!searching&&byLink&&!same)view.focus({preventScroll:true});
   if(!(same&&byLink))scrollTo(0,byLink||first?0:seats.get(key)||0);
   byLink=false;
 }
+// Is somebody writing in a field of the page? Then it must not be drawn again underneath them.
+const typing=()=>{const el=document.activeElement;return !!el&&view.contains(el)&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!['radio','checkbox','file'].includes(el.type)&&el.value!==''};
 // Draws the current page again without moving the reader.
 function refreshPage(){
   if(launcher.hidden||!page)return;
+  if(typing()||VIEWS[page].still&&VIEWS[page].still(pageSub)){drawMenus(page);drawWho();return}   // or what was typed is gone
   const y=scrollY,focused=document.activeElement,id=focused&&view.contains(focused)?focused.id:'';
   view.classList.add('still');
   view.innerHTML=VIEWS[page].html(pageSub);
@@ -93,8 +96,8 @@ document.addEventListener('keydown',e=>{
     if(document.activeElement===searchBox&&query){e.preventDefault();$('#searchClear').click()}
     return;
   }
-  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='radio';
-  if(e.key==='/'&&!typing&&!launcher.hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!sheet.open&&!ask.open){e.preventDefault();searchBox.focus();searchBox.select()}
+  const writing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='radio';
+  if(e.key==='/'&&!writing&&!launcher.hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!sheet.open&&!ask.open){e.preventDefault();searchBox.focus();searchBox.select()}
 });
 
 // ---- another tab changed something: a game was opened, a heart was pressed, the theme changed
@@ -115,16 +118,15 @@ window.addEventListener('storage',e=>{
 });
 // Redraws as little as possible: replacing a button while someone is pressing it would swallow the click.
 function catchUp(key){
-  const typing=document.activeElement&&document.activeElement.id==='nameBox';
-  if(key==='hiddenNews')showNews();
+  if(key==='hiddenNews'||key==='readNews'){showNews();drawMenus(page)}
   else if(key==='favorites'&&page!=='favorites')drawHearts();
   else if(key==='recent'||/^(best|fewestTurns)\./.test(key)){
     drawBadges();
     if(page==='home')$('#continue').innerHTML=continueHTML();
-    else if(page==='recent'||page==='profile'&&!typing)refreshPage();
+    else if(page==='recent'||page==='profile'&&!typing())refreshPage();
   }
   else if(key==='seenUpdate')drawMenus(page);
-  else if(!typing)refreshPage();
+  else if(!typing())refreshPage();
 }
 // The NEW and UPDATED stickers and the best scores on the cards that are on screen.
 function drawBadges(){
@@ -148,3 +150,5 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeNews);
 applyLook();showSound();
 go();
 turnNews();
+Cloud.watch(drawCloud);
+if(Cloud.on()&&!launcher.hidden)Cloud.look();   // a game's own tab asks right before the game starts

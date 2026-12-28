@@ -1,4 +1,4 @@
-// Save backups. Everything lives in this browser, so a downloaded file is the only way to move it for now.
+// Save backups: a file with everything this browser has saved. It works with and without an account.
 const SAVE_GROUPS=[
   {name:'SF Wheelie Life',has:k=>k.startsWith('sfwl.')||k==='wheelie-rush.bay.v1'},
   {name:'Drift RNG!',has:k=>k.startsWith('portAzure.')},
@@ -26,13 +26,16 @@ function makeBackup(now=new Date()){
   for(const k of Object.keys(all).sort()){try{JSON.parse(all[k]);items[k]=all[k]}catch{damaged.push(k)}}
   return {file:{app:'berbs-games',kind:'save-backup',version:1,createdAt:now.toISOString(),items},damaged};
 }
+const dateStamp=(now=new Date())=>{const two=n=>String(n).padStart(2,'0');return now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())};
+function download(name,text,type){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
+}
 function downloadBackup(){
   const now=new Date(),{file,damaged}=makeBackup(now);
   if(!Object.keys(file.items).length){tell('There is nothing saved in this browser yet.');return}
-  const two=n=>String(n).padStart(2,'0'),link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,1)],{type:'application/json'}));
-  link.download='berbs-games-saves-'+now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())+'.json';
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
+  download('berbs-games-saves-'+dateStamp(now)+'.json',JSON.stringify(file,null,1),'application/json');
   tone([659,784,988],.07);
   tell(damaged.length?'Backup downloaded. '+damaged.length+' damaged save could not be included.':'Backup downloaded. Keep the file somewhere safe.',4200);
 }
@@ -50,26 +53,32 @@ async function restoreBackup(file){
     if(open.length)throw Error('Close your open game tabs first. A running game would save over the backup.');
     const list=saveSummary(items).map(g=>'<li>'+escText(g.name)+'</li>').join('');
     const when=createdAt?new Date(createdAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):'an unknown day';
-    const sure=await question('Load this backup?','<p>Made on '+escText(when)+'. It replaces what this browser has now for:</p><ul class="found">'+list+'</ul><p>You can undo it until you close this page.</p>','Load it');
+    const cloud=Account.state()==='in'?'<p>You are signed in, so it goes to your account as well. What the account has now stays there as an older version.</p>':'';
+    const sure=await question('Load this backup?','<p>Made on '+escText(when)+'. It replaces what this browser has now for:</p><ul class="found">'+list+'</ul>'+cloud+'<p>You can undo it until you close this page.</p>','Load it');
     if(!sure)return;
     // Checked again: a game could have been opened while the question was on screen.
     if((await gamesOpen()).length)throw Error('A game was just opened. Close it and try again.');
     const old=savedItems();
     try{for(const [k,v] of Object.entries(items))localStorage.setItem(k,v)}
     catch{putBack(old);throw Error('This browser ran out of room, so your old saves were put back.')}
-    beforeRestore=old;
+    beforeRestore=old;backInCloud();
     reloadMemory();tone([523,659,784,1047],.08);tell('Backup loaded.',3200);
   }catch(e){tone([330,247],.12);tell(e.message||'That backup could not be read.',5200)}
 }
 async function undoRestore(){
   if(!beforeRestore)return;
   if((await gamesOpen()).length){tell('Close your open game tabs first.',4200);return}
-  try{putBack(beforeRestore);beforeRestore=null;reloadMemory();tell('Your earlier saves are back.',3200)}
+  try{putBack(beforeRestore);beforeRestore=null;backInCloud();reloadMemory();tell('Your earlier saves are back.',3200)}
   catch{tell('That did not work. Your browser may be out of room.',4200)}
 }
-// Saved values changed underneath us: read them all again and redraw.
-function reloadMemory(){
+// A loaded backup counts as the player's own choice, so the cloud keeps a copy of what it replaces.
+function backInCloud(){
+  if(!Cloud.on())return;
+  Api.inTurn('cloud',async()=>{for(const slot of Rules.SLOT_IDS)if(Store.known(slot))Store.note(slot,{why:'picked'})}).then(()=>Cloud.look());
+}
+// Saved values changed underneath us: read them all again and redraw. Quiet: not while somebody is typing on the page.
+function reloadMemory(quiet){
   favorites=loadFavorites();recent=loadRecent();profile=loadProfile();sounds=read('sounds',true)!==false;
   showSound();applyLook();clockMinute='';
-  if(!launcher.hidden){drawClock();showNews();refreshPage()}
+  if(!launcher.hidden){drawClock();showNews();if(quiet&&typing()){drawMenus(page);drawWho()}else refreshPage()}
 }

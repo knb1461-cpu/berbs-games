@@ -1,4 +1,4 @@
-// What's New, Berb OS, Profile, Settings and About.
+// What's New, Berb OS, Settings and About. The profile pages are in pages-account.js.
 
 // ---- What's New
 const UPDATE_PARTS=[['added','Added','i-check'],['changed','Changed','i-gear'],['fixed','Fixed','spark'],['known','Known issues','i-warn']];
@@ -14,21 +14,25 @@ function bulletinHTML(n){
 const updateNames={launcher:'Launcher',site:'Website'};
 // Everything that can be started, with its version, date and build, even when it has no update notes yet.
 function versionsHTML(){
-  const l=UPDATES.launcher,all=[{title:'Launcher',version:l.version+' '+l.channel,build:l.build,updated:UPDATES.updates.find(u=>u.game==='launcher').date},...games.filter(g=>g.launch)];
+  const l=UPDATES.launcher,all=[{title:'Launcher',version:l.version+' '+l.channel,build:l.build,updated:(updates.find(u=>u.game==='launcher')||UPDATES.updates[0]).date},...games.filter(g=>g.launch)];
   return '<section class="block pane versions"><h2>Every version and build</h2><ul>'+all.map(g=>'<li><b>'+escText(g.title)+(g.status==='beta'?' '+statusChip(g):'')+'</b><span>v'+escText(g.version)+'</span><small>'+longDay(g.updated)+' · Build '+escText(g.build)+'</small></li>').join('')+'</ul></section>';
 }
 VIEWS['whats-new']={
   title:"What's New",
   html(sub){
-    const ids=[...new Set(UPDATES.updates.map(u=>u.game))],only=ids.includes(sub)?sub:'',news=sub==='announcements';
-    const pill=(to,label,on)=>'<a class="pill" href="#/whats-new'+(to?'/'+to:'')+'" aria-current="'+on+'">'+escText(label)+'</a>';
+    const ids=[...new Set(updates.map(u=>u.game))],only=ids.includes(sub)?sub:'',news=sub==='announcements',unread=news?0:unreadNews().length;
+    const pill=(to,label,on,more='')=>'<a class="pill" href="#/whats-new'+(to?'/'+to:'')+'" aria-current="'+on+'">'+escText(label)+more+'</a>';
     const now=Date.now(),told=[...Logic.liveNews(content.announcements,now),...Logic.pastNews(content.announcements,now)];
     return pageTop(["What's",'New'],'Every change with its date, version and build number, plus the problems we already know about.')+
-      '<nav class="pills" aria-label="Filter updates">'+pill('','All updates',!only&&!news)+ids.map(id=>pill(id,updateNames[id]||gameById(id).title,only===id)).join('')+pill('announcements','Announcements',news)+'</nav>'+
+      '<nav class="pills" aria-label="Filter updates">'+pill('','All updates',!only&&!news)+ids.map(id=>pill(id,updateNames[id]||gameById(id).title,only===id)).join('')+pill('announcements','Announcements',news,unread?'<b class="unread">'+unread+'<span class="sr"> unread</span></b>':'')+'</nav>'+
       (news?'<section class="stack-list" aria-label="Announcements">'+(told.length?told.map(bulletinHTML).join(''):'<p class="quiet pane">'+icon('i-horn')+'<span>No announcements so far.</span></p>')+'</section>'
-        :'<section class="log" aria-label="Updates">'+UPDATES.updates.filter(u=>!only||u.game===only).map(updateHTML).join('')+'</section>'+(only?'':versionsHTML()));
+        :'<section class="log" aria-label="Updates">'+updates.filter(u=>!only||u.game===only).map(updateHTML).join('')+'</section>'+(only?'':versionsHTML()));
   },
-  ready(){if(updateWaiting()){save('seenUpdate',newestUpdate);drawMenus(page)}}
+  ready(sub){
+    if(sub==='announcements')markRead(Logic.liveNews(content.announcements,Date.now()));
+    if(updateWaiting())save('seenUpdate',newestUpdate());
+    drawMenus(page);
+  }
 };
 
 // ---- Berb OS: a drawing with one joke in it. Nothing here pretends to work.
@@ -44,7 +48,7 @@ VIEWS['berb-os']={
       ['i-find','A search app','that uses the official Google search service.'],
       ['volume','A music app','that uses the official Spotify player.'],
       ['i-gear','Wallpapers and themes','so your desktop can look as odd as you want.'],
-      ['lock','Accounts first.','Berb OS comes after sign-in and cloud saves are built.']
+      ['i-cloud','Your account','so your files and wallpaper can follow you to every computer.']
     ].map(([pic,b,t])=>'<li>'+icon(pic)+'<span><b>'+b+'</b> '+t+'</span></li>').join('')+'</ul></section>'
 };
 function pressOS(){
@@ -53,40 +57,13 @@ function pressOS(){
   if(!prefersReduced.matches){win.classList.remove('nudge');void win.offsetWidth;win.classList.add('nudge')}
 }
 
-// ---- Profile. Local only until accounts exist.
-function statsHTML(){
-  const played=recent.filter(r=>r.n>0),opens=played.reduce((n,r)=>n+r.n,0),records=shelf('mini').filter(g=>bestScore(g.id)).length;
-  return [[played.length,'games tried'],[opens,'times opened'],[favorites.size,'favorites'],[records+'/'+shelf('mini').length,'mini records']].map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('');
-}
-VIEWS.profile={
-  title:'Profile',
-  html:()=>pageTop(['Your','Profile'],'This profile lives in this browser only. Accounts and cloud saves are not built yet.')+
-    '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card"><span class="face" id="bigFace">'+avatar(profile.avatar)+'</span><div class="id-text"><strong id="bigName">'+escText(displayName())+'</strong><small>'+(rolledName()?'Rolled username: @'+escText(rolledName()):'Guest player')+'</small></div></div>'+
-    '<label class="field">Display name<input id="nameBox" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+escText(rolledName()?'@'+rolledName():'Guest')+'" value="'+escText(profile.name)+'"></label>'+
-    '<fieldset class="field"><legend>Picture</legend><div class="faces">'+AVATARS.map(a=>'<label><input type="radio" name="face" value="'+a.id+'"'+(a.id===profile.avatar?' checked':'')+' aria-label="'+a.label+'"><span class="face">'+avatar(a.id)+'</span></label>').join('')+'</div></fieldset></section>'+
-    '<div class="stack"><section class="pane"><h2>Your numbers</h2><div class="tiles">'+statsHTML()+'</div><p class="fine">Counted since the new launcher came out. Older play time was never recorded, so it is not here.</p></section>'+
-    '<section class="pane"><h2>Mini game records</h2><table class="scores"><tbody>'+shelf('mini').map(g=>'<tr><th scope="row">'+escText(g.title)+'</th><td'+(bestScore(g.id)?'>'+bestScore(g.id):' class="none">None yet')+'</td></tr>').join('')+'</tbody></table></section></div></div>',
-  ready(){
-    $('#nameBox').oninput=e=>{
-      profile.name=e.target.value.replace(/\s+/g,' ').trimStart().slice(0,20);
-      save('profile',{...profile,name:profile.name.trim()});
-      $('#bigName').textContent=displayName();drawWho();
-      if(!canSave)tell('Your name will last until you close this page.');
-    };
-    $$('input[name=face]').forEach(r=>r.onchange=()=>{
-      profile.avatar=r.value;save('profile',{...profile,name:profile.name.trim()});
-      $('#bigFace').innerHTML=avatar(r.value);drawWho();r.value==='duck'?quack():tone([659,880],.07);
-    });
-  }
-};
-
 // ---- Settings
 const segment=(name,options)=>'<div class="seg">'+options.map(([v,t])=>'<label><input type="radio" name="set-'+name+'" value="'+v+'"'+(setting(name)===v?' checked':'')+'><span>'+t+'</span></label>').join('')+'</div>';
 const choice=(name,title,text,options)=>'<fieldset class="row" role="radiogroup" aria-label="'+title+'"><div class="lead">'+title+'<small>'+text+'</small></div>'+segment(name,options)+'</fieldset>';
 VIEWS.settings={
   title:'Settings',
   html(){
-    const found=saveSummary(),hidden=hiddenNews().length;
+    const found=saveSummary(),hidden=hiddenNews().length,signed=Account.state()==='in';
     const theme='<section class="pane"><h2>Theme</h2><div class="looks" role="radiogroup" aria-label="Theme">'+
       CHOICES.theme.map(t=>'<label><input type="radio" name="set-theme" value="'+t+'"'+(setting('theme')===t?' checked':'')+'><span class="swatch look-'+t+'"></span>'+THEME_NAME[t]+'</label>').join('')+'</div></section>';
     const look='<section class="pane"><h2>Look and sound</h2>'+
@@ -99,8 +76,8 @@ VIEWS.settings={
     const saves='<section class="pane"><h2>Your saves</h2>'+(found.length?'<ul class="found">'+found.map(f=>'<li><span>'+escText(f.name)+'</span><small>'+sizeText(f.size)+'</small></li>').join('')+'</ul>':'<p class="none-yet">Nothing is saved in this browser yet.</p>')+
       '<div class="btn-row"><button type="button" class="btn go" id="backup"'+(found.length?'':' disabled')+'>'+icon('i-down')+'Download backup</button><button type="button" class="btn ghost" id="restore">'+icon('i-up')+'Load a backup</button></div><input type="file" id="backupFile" accept=".json,application/json" aria-label="Backup file" hidden>'+
       (beforeRestore?'<p class="fine">You loaded a backup on this visit. <button type="button" class="undo" id="undoRestore">Undo that</button></p>':'')+
-      '<p class="fine">Saves stay in this browser, on this device. Clearing your browser data deletes them, so download a backup now and then. Songs you added inside SF Wheelie Life are not part of the file. Backups hold your game data, so only share them with people you trust.</p></section>';
-    return pageTop(['Settings'],'Everything here is remembered in this browser.')+'<div class="cols"><div class="stack">'+theme+saves+'</div>'+look+'</div>';
+      '<p class="fine">'+(signed?'These saves are in your account as well. <a href="#/profile/account">See your cloud saves</a>.':'Saves stay in this browser, on this device. Clearing your browser data deletes them, so download a backup now and then'+(Account.state()==='guest'?' or <a href="#/profile/join">make an account</a>.':'.'))+' Songs you added inside SF Wheelie Life are not part of the file. Backups hold your game data, so only share them with people you trust.</p></section>';
+    return pageTop(['Settings'],signed?'Theme, motion, loading screen, clock and sounds follow you to every computer. The effects level belongs to this one.':'Everything here is remembered in this browser.')+'<div class="cols"><div class="stack">'+theme+saves+'</div>'+look+'</div>';
   },
   ready(){
     $$('#view input[type=radio]').forEach(r=>r.onchange=()=>{
@@ -120,12 +97,49 @@ VIEWS.settings={
 };
 
 // ---- About. The letter is the original text from the site's first version.
+const aboutTabs=sub=>'<nav class="pills" aria-label="About pages">'+[['','The letter'],['feedback','Feedback and bugs']].map(([id,label])=>'<a class="pill" href="#/about'+(id?'/'+id:'')+'" aria-current="'+(id===sub)+'">'+label+'</a>').join('')+'</nav>';
 VIEWS.about={
   title:"About Berb's Games",
-  html:()=>pageTop(['About','Berb'],'')+'<div class="about"><section class="letter pane"><div class="letter-top"><span aria-hidden="true">🎮</span><h2>WHY I MAKE GAMES</h2></div><div class="letter-body">'+
+  html:sub=>sub==='feedback'?pageTop(['Feedback'],'Found a bug, or have an idea? Berb reads all of it.')+aboutTabs('feedback')+feedbackHTML():pageTop(['About','Berb'],'')+aboutTabs('')+'<div class="about"><section class="letter pane"><div class="letter-top"><span aria-hidden="true">🎮</span><h2>WHY I MAKE GAMES</h2></div><div class="letter-body">'+
     '<p>I love coding, making weird ideas real, and having something fun to do in my free time.</p>'+
     '<p>Also, blockers keep blocking games—so I started making my own. <strong>If the games are blocked, the games shall be built.</strong> 😤</p>'+
     '<p><em>Made with code, chaos, and questionable amounts of free time. HAVE FUN</em>.</p>'+
     '<div class="signoff"><span class="sticker lovebird" aria-hidden="true"></span><a class="btn go" href="#/home">Back to games</a><span class="sticker ragebird" aria-hidden="true"></span></div></div></section>'+
-    '<section class="pane"><h2>Good to know</h2><ul class="keys"><li><kbd>/</kbd> jumps to the search box from any page.</li><li><kbd>Esc</kbd> calls off the pigs.</li><li>Games open in their own tab. The same game can only run in one tab at a time, so your save never gets mixed up.</li><li>Everything runs in your browser. This site has no ads and does not track you.</li></ul><p class="fine">Launcher '+escText(UPDATES.launcher.version+' '+UPDATES.launcher.channel)+', build '+escText(UPDATES.launcher.build)+'.</p></section></div>'
+    '<section class="pane"><h2>Good to know</h2><ul class="keys"><li><kbd>/</kbd> jumps to the search box from any page.</li><li><kbd>Esc</kbd> calls off the pigs.</li><li>Games open in their own tab. The same game can only run in one tab at a time, so your save never gets mixed up.</li><li>The games run in your browser. This site has no ads and does not track you.</li><li>You never need an account. If you make one, your saves are kept online too, and <a href="#/profile/account">you can see exactly what is stored</a>.</li></ul><p class="fine">Launcher '+escText(UPDATES.launcher.version+' '+UPDATES.launcher.channel)+', build '+escText(UPDATES.launcher.build)+'.</p></section></div>',
+  ready(sub){if(sub==='feedback')readyFeedback()},
+  still:sub=>sub==='feedback'&&!!$('#feedbackForm')&&($('#msgGo').disabled||$('#feedbackForm').elements.message.value!=='')
 };
+
+// ---- feedback. It goes to the same server as the accounts and is read in the admin dashboard.
+function feedbackHTML(){
+  const who=site.settings.feedback,signed=Account.state()==='in',shut=text=>'<section class="pane feedback"><h2>'+icon('i-bug')+'The box is closed</h2><p>'+text+'</p></section>';
+  if(!Api.on)return shut('It needs the same server as the accounts, and that is not switched on yet. The problems we already know about are listed in <a href="#/whats-new">What\'s New</a>.');
+  if(who==='off')return shut('No new messages right now. The problems we already know about are listed in <a href="#/whats-new">What\'s New</a>.');
+  if(who==='accounts'&&!signed)return shut('Only players with an account can write at the moment. <a href="'+accountLink()+'">Sign in or join</a>.');
+  return '<section class="pane feedback"><form id="feedbackForm" novalidate><fieldset><legend><b>What is it?</b></legend><div class="seg">'+[['bug','A bug'],['idea','An idea'],['other','Something else']].map(([v,t],i)=>'<label><input type="radio" name="kind" value="'+v+'"'+(i?'':' checked')+'><span>'+t+'</span></label>').join('')+'</div></fieldset>'+
+    '<label class="field">About<select name="game"><option value="">The whole website</option>'+games.filter(g=>g.launch).map(g=>'<option value="'+g.id+'">'+escText(g.title)+'</option>').join('')+'</select></label>'+
+    '<label class="field">Your message <span class="count" id="msgCount" aria-hidden="true"></span><textarea name="message" maxlength="2000" placeholder="What happened, and what did you do right before?"></textarea></label>'+
+    '<p class="fine">Please leave out names, addresses and passwords. Sent along: the version of this site and the name of your browser'+(signed?', and your username':'')+'. Nothing else.</p><p class="wrong" id="msgWrong" role="alert" hidden></p><div class="btn-row"><button type="submit" class="btn go" id="msgGo">Send</button></div></form></section>';
+}
+// "Chrome 131 on Windows PC" helps to find a bug. The full browser signature would say more than anybody needs.
+function browserName(){
+  const u=navigator.userAgent,m=/(Edg|OPR|Firefox|CriOS|Chrome|Version)\/(\d+)/.exec(u.replace(/Chrome\/\d+[\d.]* (?=.*(?:Edg|OPR)\/)/,''));
+  return (m?({Edg:'Edge',OPR:'Opera',CriOS:'Chrome',Version:'Safari'}[m[1]]||m[1])+' '+m[2]:'Unknown browser')+' on '+Cloud.device;
+}
+function readyFeedback(){
+  const form=$('#feedbackForm');if(!form)return;
+  const box=form.elements.message,wrong=$('#msgWrong'),button=$('#msgGo');
+  let last='',ticket='';   // the same message keeps its ticket, so it is stored once even when an answer got lost
+  box.oninput=()=>{$('#msgCount').textContent=box.value.length?box.value.length+' / 2000':''};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(button.disabled)return;
+    button.disabled=true;wrong.hidden=true;
+    const send={...Object.fromEntries(new FormData(form)),build:UPDATES.launcher.version+' '+UPDATES.launcher.channel+', build '+UPDATES.launcher.build,browser:browserName()};
+    if(last!==JSON.stringify(send)){last=JSON.stringify(send);ticket=randomId()}
+    try{
+      await (Account.state()==='in'?Api.ask:Api.open)('feedback',{...send,ticket});
+      tone([659,784,988],.07);form.outerHTML='<h2>'+icon('i-check')+'Sent. Thank you!</h2><p>Berb gets to it soon. There is no answer box, so watch What\'s New.</p><div class="btn-row"><a class="btn go" href="#/home">Back to games</a></div>';
+      announce('Your message was sent.');
+    }catch(e){wrong.textContent=Api.why(e);wrong.hidden=false;button.disabled=false;tone([330,247],.12)}
+  };
+}

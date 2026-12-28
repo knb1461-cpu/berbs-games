@@ -17,9 +17,10 @@ function heart(g){
 // A link only when the game can really start. Everything else is a switched-off button that says why.
 function playButton(g,text){
   if(!Logic.canPlay(g)){
-    const down=g.status==='maintenance';
-    return '<button type="button" class="btn go" disabled>'+icon(down?'i-cone':'lock')+(down?'Under repair':'Coming soon')+'</button>';
+    const down=g.status==='maintenance',shut=!!g.launch&&g.access==='closed';
+    return '<button type="button" class="btn go" disabled>'+icon(down||shut?'i-cone':'lock')+(down?'Under repair':shut?'Closed for now':'Coming soon')+'</button>';
   }
+  if(membersOnly(g))return '<a class="btn go" href="'+accountLink()+'">'+icon('lock')+'Account needed<span class="sr"> for '+escText(g.title)+'</span></a>';
   const code=g.launch.needsCode;
   return '<a class="btn go" '+playAttrs(g)+'>'+icon(code?'lock':'start')+(text||(code?'Enter code':'Play'))+'<span class="sr"> '+(code?'for ':'')+escText(g.title)+', opens in a new tab</span></a>';
 }
@@ -43,13 +44,13 @@ function sign(g){
 }
 
 function gameCard(g,h='h3'){
-  const open=Logic.canPlay(g),inside=cover(g);
+  const open=Logic.canPlay(g)&&!membersOnly(g),inside=cover(g);
   const art=open
     ?'<a class="'+coverClass(g)+'" '+playAttrs(g)+' tabindex="-1" aria-hidden="true">'+inside+'</a>'
     :'<div class="'+coverClass(g)+'" aria-hidden="true">'+inside+'</div>';
   return '<div class="cell"><article class="card" data-game="'+g.id+'" style="'+tint(g)+'">'+art+
     '<div class="chips">'+statusChip(g)+freshChip(g)+'</div>'+heart(g)+
-    '<div class="info"><'+h+'>'+escText(g.title)+'</'+h+'>'+metaLine(g)+'<p class="desc">'+escText(g.blurb)+'</p>'+playButton(g)+'</div></article>'+
+    '<div class="info"><'+h+'>'+escText(g.title)+'</'+h+'>'+metaLine(g)+'<p class="desc">'+escText(g.blurb)+'</p>'+(g.note?'<p class="aside">'+escText(g.note)+'</p>':'')+playButton(g)+'</div></article>'+
     (g.status==='break'?sign(g):'')+'</div>';
 }
 

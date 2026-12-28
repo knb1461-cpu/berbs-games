@@ -57,6 +57,17 @@ async function waitTurn(id,signal){
   }
   return null;
 }
+// Takes the turns of several games at once, without waiting. Whoever swaps saves underneath the games needs this: while
+// it holds them, no game can be open or start. Resolves with a function that gives them back, or null if one is taken.
+async function takeTurns(ids){
+  if(!canLock)return ids.length&&await someoneHas('*')?null:()=>{};
+  const got=await Promise.all(ids.map(id=>new Promise(ok=>{
+    navigator.locks.request(LOCK+id,{ifAvailable:true},lock=>lock?new Promise(done=>ok(done)):ok(null)).catch(()=>ok(null));
+  })));
+  const back=()=>got.forEach(f=>{if(f)f()});
+  if(got.every(Boolean))return back;
+  back();return null;
+}
 // Used before loading a backup: is any game open anywhere?
 async function gamesOpen(){
   if(canLock)try{

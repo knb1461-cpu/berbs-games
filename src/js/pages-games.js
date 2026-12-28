@@ -5,7 +5,11 @@ const VIEWS={};
 // ---- Home
 let spotAt=0;
 const dailyMini=()=>Logic.dailyPick(shelf('mini').filter(Logic.canPlay),new Date());
-const spotGames=()=>[gameById('wheelie'),gameById('drift'),gameById('username'),dailyMini()].filter(g=>g&&Logic.canPlay(g));
+// The dashboard can pick the featured games. Otherwise it is the three big ones and the mini game of the day.
+function spotGames(){
+  const picked=site.settings.featured.map(gameById).filter(g=>g&&Logic.canPlay(g));
+  return picked.length?picked:[gameById('wheelie'),gameById('drift'),gameById('username'),dailyMini()].filter(g=>g&&Logic.canPlay(g));
+}
 function spotCard(g){
   const mini=g.shelf==='mini';
   return '<article class="spot-card" data-game="'+g.id+'"><div class="spot-art '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="spot-in">'+
@@ -34,7 +38,7 @@ function continueHTML(){
   return '<div class="head">'+strip('Continue playing','#5df7ee')+more('#/recent','See everything you played')+'</div><div class="resumes">'+list.map(resumeStrip).join('')+'</div>';
 }
 function latestHTML(){
-  return UPDATES.updates.slice(0,2).map(u=>'<a class="pane" href="#/whats-new/'+u.game+'"><span class="when">'+longDay(u.date)+'</span><h3>'+escText(u.title)+'</h3><ul>'+
+  return updates.slice(0,2).map(u=>'<a class="pane" href="#/whats-new/'+u.game+'"><span class="when">'+longDay(u.date)+'</span><h3>'+escText(u.title)+'</h3><ul>'+
     [...u.added,...u.changed].slice(0,3).map(t=>'<li>'+escText(t)+'</li>').join('')+'</ul></a>').join('');
 }
 const longDay=s=>new Date(Logic.day(s)).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});

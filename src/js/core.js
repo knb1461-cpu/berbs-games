@@ -6,13 +6,15 @@ const root=document.documentElement;
 const homeTitle=document.title;
 const integer=n=>Math.floor(Math.random()*n),pick=items=>items[integer(items.length)];
 const escText=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
 const icon=(id,cls='')=>'<svg aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'><use href="#'+id+'"/></svg>';
 
 // ---- saves. Same prefix and keys as every earlier version of the site.
 const SAVE_PREFIX='berbs.games.';
 let canSave=true;
+let afterSave=()=>{};   // cloud.js puts its own function here
 function read(key,fallback){try{const s=localStorage.getItem(SAVE_PREFIX+key);return s===null?fallback:JSON.parse(s)}catch{return fallback}}
-function save(key,value){try{localStorage.setItem(SAVE_PREFIX+key,JSON.stringify(value));return true}catch{canSave=false;return false}}
+function save(key,value){try{localStorage.setItem(SAVE_PREFIX+key,JSON.stringify(value))}catch{canSave=false;return false}afterSave(SAVE_PREFIX+key);return true}
 
 // ---- settings. The first choice in each list is the default.
 const CHOICES={theme:['dark','light','classic'],fx:['auto','full','lite'],motion:['auto','off'],boot:['once','always','never'],hours:['12','24']};

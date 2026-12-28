@@ -13,8 +13,9 @@ const text=(...p)=>fs.readFileSync(file(...p),'utf8').replace(/^\uFEFF/,'').repl
 const base64=(...p)=>fs.readFileSync(file(...p)).toString('base64');
 const sha=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 
-const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/boot.css'];
-const SCRIPTS=['logic','core','catalog','cards','tabs','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','main','boot'];
+const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
+// The order matters. store.js finishes a swap that was cut off, so it comes before anything reads a save.
+const SCRIPTS=['logic','src/shared/rules.js','core','store','catalog','cards','tabs','api','cloud','account','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
 const POSTERS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'];
 // Photos and painted art, added after the script so the menu can show before they arrive.
 const ART=[['sky','sky.webp'],['pig','pig.webp'],['stickers','stickers.webp'],['eye-star','eye-star.jpg'],['grapes','grapes.jpg'],['shush','shush.webp']];
@@ -73,13 +74,20 @@ function buildApi(){
 function checkBackend(b){
   if(!b||typeof b.url!=='string'||typeof b.key!=='string')stop('backend.json needs "url" and "key"');
   if(/secret|service/i.test(b.key))stop('backend.json has the SECRET key in it. Take it out right now and make a new one in Supabase. Only the publishable key belongs here');
-  if(!b.url&&!b.key)return b;
+  if(!b.url&&!b.key)return {url:'',key:''};
   if(!b.test&&!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(b.url))stop('backend.json: "url" must look like https://abcdefgh.supabase.co');
   if(!/^sb_publishable_[\w-]{10,}$/.test(b.key))stop('backend.json: "key" must be the publishable key (sb_publishable_...)');
-  return b;
+  return b.test?{url:b.url,key:b.key,test:true}:{url:b.url,key:b.key};
+}
+// The tests and the preview pass their own server with test:true, and the page then says so in plain sight. The file for
+// the real website can never do that.
+function backendOf(options){
+  if(options.backend)return checkBackend(options.backend);
+  const b=json('src/data/backend.json');if(b.test)stop('backend.json must not have "test" in it');
+  return checkBackend(b);
 }
 
-function build(){
+function build(options={}){
   const games=json('src/data/games.json'),updates=json('src/data/updates.json'),content=json('content/announcements.json');
   checkGames(games);
 
@@ -100,6 +108,7 @@ function build(){
   js=put(js,'%%GAMES%%',inline(games));
   js=put(js,'%%UPDATES%%',inline(updates));
   js=put(js,'%%CONTENT%%',inline(content));
+  js=put(js,'%%BACKEND%%',inline(backendOf(options)));
   if(/<\/script|<!--/i.test(js))stop('The scripts contain text that would end the script tag early');
   try{new Function(js)}catch(e){stop('The scripts do not parse: '+e.message)}
 
@@ -120,8 +129,8 @@ function build(){
   return page;
 }
 
-const OUTPUT=[['index.html',build],['backend/berbs-api/index.ts',buildApi]];
-module.exports={build,buildApi,OUTPUT,sha,PAYLOADS,root};
+const OUTPUT=[['index.html',()=>build()],['backend/berbs-api/index.ts',buildApi]];
+module.exports={build,buildApi,OUTPUT,SCRIPTS,sha,PAYLOADS,root};
 if(require.main===module){
   try{
     const made=OUTPUT.map(([name,make])=>[name,make()]);

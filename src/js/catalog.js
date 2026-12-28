@@ -5,6 +5,7 @@ const BUILT_IN=%%CONTENT%%;
 
 let content=Logic.newerContent(BUILT_IN,BUILT_IN);
 let games=Logic.applyStatus(CATALOG.games,BUILT_IN.gameStatus);
+let updates=UPDATES.updates;        // together with the entries from the dashboard, once they arrive (news.js)
 const allIds=new Set(CATALOG.games.map(g=>g.id));
 const gameById=id=>games.find(g=>g.id===id);
 const gameByRoute=key=>games.find(g=>g.launch&&g.launch.route===key);
@@ -65,11 +66,11 @@ const AVATARS=[
 ];
 function loadProfile(){
   const p=read('profile',{})||{};
-  return {name:typeof p.name==='string'?p.name.slice(0,20):'',avatar:AVATARS.some(a=>a.id===p.avatar)?p.avatar:'duck'};
+  return {name:typeof p.name==='string'?p.name.slice(0,20):'',avatar:AVATARS.some(a=>a.id===p.avatar)?p.avatar:'duck',card:Rules.CARDS.some(c=>c.id===p.card)?p.card:'midnight'};
 }
 let profile=loadProfile();
 const rolledName=()=>{const n=read('equippedName','');return typeof n==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(n)?n:''};
-const displayName=()=>profile.name||(rolledName()?'@'+rolledName():'Guest');
+const displayName=()=>{const p=person();return p.name||p.username||(rolledName()?'@'+rolledName():'Guest')};
 function avatar(id){
   if(id==='love'||id==='rage')return '<span class="sticker '+(id==='rage'?'ragebird':'lovebird')+'"></span>';
   if(id==='pig')return '<span class="pig-face"></span>';

@@ -11,12 +11,20 @@ const PAGES=[
   {id:'settings',label:'Settings',icon:'i-gear'},
   {id:'about',label:"About Berb's Games",short:'About',icon:'infoMark'}
 ];
-const newestUpdate=UPDATES.updates[0].id;
-const updateWaiting=()=>read('seenUpdate','')!==newestUpdate;
+const newestUpdate=()=>updates[0].id;
+const updateWaiting=()=>read('seenUpdate','')!==newestUpdate();
+// Announcements that are up now and were not read yet. The bar shows them too, but one at a time.
+const readNews=()=>{const v=read('readNews',[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
+const unreadNews=()=>{const seen=new Set([...readNews(),...hiddenNews()]);return Logic.liveNews(content.announcements,Date.now()).filter(n=>!seen.has(n.id))};
+function markRead(list){const ids=list.map(n=>n.id),had=readNews();if(ids.some(id=>!had.includes(id)))save('readNews',[...new Set([...had,...ids])].slice(-120))}
+function freshNote(){
+  const n=unreadNews().length;
+  return n?'<b class="unread"><span class="sr">, </span>'+n+'<span class="sr"> unread'+(updateWaiting()?' and a new update':'')+'</span></b>':updateWaiting()?'<b class="new-dot"><span class="sr">New update</span></b>':'';
+}
 
 function menuLink(p,now){
   const note=p.id==='favorites'&&favorites.size?'<b class="count-bubble" aria-label="'+favorites.size+' saved">'+favorites.size+'</b>':
-    p.id==='whats-new'&&updateWaiting()?'<b class="new-dot"><span class="sr">New update</span></b>':'';
+    p.id==='whats-new'?freshNote():'';
   return '<a href="#/'+p.id+'"'+(p.id===now?' aria-current="page"':'')+'>'+icon(p.icon)+
     '<span class="tab-long">'+escText(p.label)+'</span><span class="tab-short" aria-hidden="true">'+escText(p.short||p.label)+'</span>'+note+'</a>';
 }
@@ -27,35 +35,68 @@ function drawMenus(now){
   $('#dock').innerHTML=PAGES.filter(p=>p.dock).map(p=>{
     const note=p.id==='favorites'&&favorites.size?'<b class="count-bubble" aria-hidden="true">'+favorites.size+'</b>':'';
     return '<a href="#/'+p.id+'"'+(p.id===now?' aria-current="page"':'')+'>'+icon(p.icon)+'<span>'+escText(p.short||p.label)+'</span>'+note+'</a>';
-  }).join('')+'<button type="button" id="moreKnob" aria-haspopup="dialog" aria-controls="sheet"'+(inSheet.some(p=>p.id===now)?' aria-current="true"':'')+'>'+icon('i-more')+'<span>More</span>'+(updateWaiting()?'<b class="new-dot"><span class="sr">New update</span></b>':'')+'</button>';
+  }).join('')+'<button type="button" id="moreKnob" aria-haspopup="dialog" aria-controls="sheet"'+(inSheet.some(p=>p.id===now)?' aria-current="true"':'')+'>'+icon('i-more')+'<span>More</span>'+freshNote()+'</button>';
 }
 function drawWho(){
-  const name=displayName();
-  $('#who').innerHTML='<span class="face">'+avatar(profile.avatar)+'</span><span>'+escText(name)+'</span>';
-  $('#who').setAttribute('aria-label','Your profile: '+name);
+  const name=displayName(),how=Cloud.status();
+  $('#who').innerHTML=(how.dot?'<i class="cloud-dot is-'+how.dot+'"></i>':'')+'<span class="face">'+avatar(person().avatar)+'</span><span>'+escText(name)+'</span>';
+  $('#who').setAttribute('aria-label','Your profile: '+name+(how.text?'. '+how.text:''));$('#who').title=how.text;
 }
-$('#buildTag').textContent='v'+UPDATES.launcher.version+' '+UPDATES.launcher.channel+' · build '+UPDATES.launcher.build;
+$('#buildTag').textContent='v'+UPDATES.launcher.version+' '+UPDATES.launcher.channel+' · build '+UPDATES.launcher.build+(BACKEND.test?' · test server':'');
 
 const sheet=$('#sheet'),ask=$('#ask');
 document.addEventListener('click',e=>{
   if(e.target.closest('#moreKnob')){tone([659,784],.07);sheet.showModal()}
   else if(e.target.closest('#sheetMenu a'))sheet.close();
+  else if(e.target.closest('#ask a[href^="#/"]'))ask.close();
 });
 $('#sheetClose').onclick=()=>sheet.close();
 // A tap outside a dialog closes it.
 for(const d of [sheet,ask])d.addEventListener('click',e=>{
   if(e.target!==d)return;
   const r=d.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+  if(d.dataset.must!=='yes'&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
 });
+ask.addEventListener('cancel',e=>{if(ask.dataset.must==='yes')e.preventDefault()});
 // A yes or no question. Resolves with true only when the yes button was pressed.
-function question(title,html,yes='OK'){
-  $('#askTitle').textContent=title;$('#askBody').innerHTML=html;$('#askYes').textContent=yes;
+const question=(title,html,yes='OK')=>dialog({title,html,yes}).then(v=>v!==null);
+// The same box with fields in it. Resolves with their values, or with null when it was called off.
+//   run(values)  may do the work and answer with a sentence; then the box stays open and shows it
+//   must         no way out except the yes button: for things that are shown only once
+//   ready(box)   runs when the box is on screen
+//   risky        a red yes button, for things that cannot be undone
+let boxes=Promise.resolve();
+function dialog(options){const mine=boxes.then(()=>showBox(options));boxes=mine.catch(()=>{});return mine}
+function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false,risky=false,ready=null}){
+  $('#askTitle').textContent=title;$('#askBody').innerHTML='<form id="askForm" novalidate>'+html+'</form><p class="wrong" id="askWrong" role="alert" hidden></p>';
+  const good=$('#askYes'),bad=$('#askNo'),form=$('#askForm'),wrong=$('#askWrong');
+  good.textContent=yes;good.disabled=false;good.classList.toggle('risky',risky);bad.textContent=no;bad.hidden=must||!no;
+  ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
   return new Promise(done=>{
-    let answer=false;
-    $('#askYes').onclick=()=>{answer=true;ask.close()};$('#askNo').onclick=()=>ask.close();
-    ask.addEventListener('close',()=>done(answer),{once:true});
-    ask.showModal();$('#askNo').focus();
+    let answer=null,busy=false;
+    const go=async()=>{
+      if(busy)return;
+      const values=Object.fromEntries(new FormData(form));let problem='';
+      if(run){
+        busy=true;good.disabled=true;wrong.hidden=true;ask.dataset.must='yes';
+        try{problem=await run(values)||''}catch(e){problem=Api.why(e)}
+        busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
+      }
+      if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
+      answer=values;ask.close();
+    };
+    form.onsubmit=e=>{e.preventDefault();go()};
+    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
+    // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
+    const end=()=>{
+      if(!answer&&(must||busy)){ask.showModal();return}
+      ask.removeEventListener('close',end);ask.dataset.must='no';done(answer);
+    };
+    ask.addEventListener('close',end);
+    ask.showModal();
+    if(ready)ready(form);
+    const field=form.querySelector('input:not([type=radio],[type=checkbox])');
+    (field||(must?good:bad)).focus({preventScroll:true});ask.scrollTop=0;   // a long box starts at its top
   });
 }
 
@@ -140,6 +181,7 @@ const QUACKS=[
 ];
 let quackBag=[],spoke=0;
 function hello(now=new Date()){
+  if(site.settings.duck)return site.settings.duck;   // a line from the dashboard
   const h=now.getHours();
   if(h<5)return "It's very late. One more game, then bed. I mean it this time.";
   if(h<12)return "Good morning! I had bread for breakfast. It's always bread.";

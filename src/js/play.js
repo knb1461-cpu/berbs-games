@@ -35,8 +35,9 @@ async function enterGame(g){
   if(mine!==visit)return;
   g=gameById(g.id);
   if(!Logic.canPlay(g)){showHold(g,'closed');return}
+  if(membersOnly(g)){showHold(g,'members');return}
   const release=await firstTurn(g,mine);
-  if(release)startGame(g,release);
+  if(release)await begin(g,release,mine);
 }
 // A tab that was closed a blink ago can still hold its lock, so "already open" waits 600 ms before it shows.
 // For five more seconds the game also starts here by itself if the other tab goes away. After that it takes a click.
@@ -50,19 +51,29 @@ async function firstTurn(g,mine){
   if(release)release();else sayBusy();
   return null;
 }
-function startGame(g,release){
-  running=g.id;letGo=release;hold.hidden=true;hold.replaceChildren();
+// This tab has the game's turn. Players who are signed in get their newest save before the game opens.
+async function begin(g,release,mine){
+  running=g.id;letGo=release;
+  const notice=setTimeout(()=>{if(mine===visit)showHold(g,'fetching')},700);
+  const how=await Cloud.ready(g);
+  clearTimeout(notice);
+  if(mine!==visit)return;   // called off in the meantime: stopGame() gave the turn back already
+  if(how)showHold(g,how);else startGame(g);
+}
+function startGame(g){
+  hold.hidden=true;hold.replaceChildren();
   remember(g.id);
   if(g.launch.type==='frame')openFrame(g);else openArcade(g);
 }
 // The lock is given back only when the game is really gone, so the next tab always finds a finished save.
-let closing=Promise.resolve();
+let closing=Promise.resolve(),uploading=Promise.resolve();
 function stopGame(){
   if(!running)return closing;
-  const giveBack=letGo,big=!player.hidden;
+  const id=running,giveBack=letGo,big=!player.hidden;
   running='';letGo=()=>{};
   if(big)closing=closeFrame().then(giveBack);
   else{closeArcade();giveBack()}
+  uploading=closing.then(()=>Cloud.left(id));
   return closing;
 }
 
@@ -118,18 +129,33 @@ const HOLDS={
   moved:g=>({title:g.title+' moved to another tab',text:'Your game was saved and handed over. You can close this tab, or bring the game back.',yes:'Bring it back'}),
   waiting:g=>({title:'Saving the other tab',text:'One second. '+g.title+' is being saved and moved over.'}),
   slow:g=>({title:"The other tab isn't answering",text:'Close the other '+g.title+' tab. As soon as it is gone, the game starts here by itself.'}),
-  closed:g=>({title:g.title+(g.status==='maintenance'?' is under repair':" isn't ready"),text:g.status==='maintenance'?'It will be back when the repairs are done. Your save is safe.':'This one is not built yet, so there is nothing to play.'})
+  closed:g=>g.launch&&g.access==='closed'&&g.status!=='maintenance'?{title:g.title+' is closed for now',text:g.note||'This test is not open at the moment. Your save is safe.'}
+    :{title:g.title+(g.status==='maintenance'?' is under repair':" isn't ready"),text:g.status==='maintenance'?'It will be back when the repairs are done. Your save is safe.':'This one is not built yet, so there is nothing to play.'},
+  members:g=>({title:g.title+' needs an account',text:'This test is open to players who are signed in. An account is free and needs no email address.',yes:'Sign in or join',go:()=>{visit++;window.name='';location.hash=accountLink()}}),
+  saving:g=>({title:'Saving your progress',text:'One second. It goes to your account, and then this tab closes.'}),
+  fetching:g=>({title:'Getting your newest save',text:'One second. '+g.title+' starts right after.'}),
+  newer:g=>({title:'Your save comes from a newer version',text:'You played '+g.title+' somewhere with a newer version of this site. Reload the page to get that version here too. Your save is safe.',yes:'Reload the page',go:()=>location.reload()}),
+  clash:g=>({title:'Which save do you want?',text:g.title+' was played on this computer and on another one, and the two saves are different. The one you do not pick stays in your account as an older version.',extra:twoSaves(Rules.slotOfGame(g.id))})
 };
 function showHold(g,kind){
   const h=HOLDS[kind](g);
   hold.style.setProperty('--game',g.accent);
-  hold.innerHTML='<div class="hold-box">'+DRAWINGS.duck+'<h2 id="holdTitle" tabindex="-1">'+escText(h.title)+'</h2><p>'+escText(h.text)+'</p><div class="hold-row">'+
+  hold.innerHTML='<div class="hold-box">'+DRAWINGS.duck+'<h2 id="holdTitle" tabindex="-1">'+escText(h.title)+'</h2><p>'+escText(h.text)+'</p>'+(h.extra||'')+'<p class="wrong" id="holdWrong" role="alert" hidden></p><div class="hold-row">'+
     (h.yes?'<button type="button" class="btn go" id="holdYes">'+h.yes+'</button>':'')+'<button type="button" class="btn ghost" id="holdNo">Back to the games</button></div></div>';
   hold.hidden=false;
-  if(h.yes)$('#holdYes').onclick=()=>bringHere(g);
+  if(h.yes)$('#holdYes').onclick=h.go||(()=>bringHere(g));
+  hold.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickSave(g,b.dataset.pick));
   $('#holdNo').onclick=leaveGame;
   (h.yes?$('#holdYes'):$('#holdTitle')).focus({preventScroll:true});
   announce(h.title);
+}
+// Two different saves: the game starts with the one the player picks.
+async function pickSave(g,which){
+  const mine=visit,buttons=hold.querySelectorAll('[data-pick]'),wrong=$('#holdWrong');
+  buttons.forEach(b=>{b.disabled=true});wrong.hidden=true;tone([523,784],.07);
+  try{await Cloud.choose(Rules.slotOfGame(g.id),which,g.id)}
+  catch(e){if(mine===visit){wrong.textContent=Api.why(e);wrong.hidden=false;buttons.forEach(b=>{b.disabled=false})}return}
+  if(mine===visit)startGame(g);
 }
 async function bringHere(g){
   const mine=++visit,stop=new AbortController();
@@ -139,7 +165,7 @@ async function bringHere(g){
   const release=await waitTurn(g.id,stop.signal);
   clearTimeout(slow);clearInterval(watch);
   if(mine!==visit||!release){if(release)release();return}
-  startGame(g,release);
+  await begin(g,release,mine);
 }
 // Another tab wants this game: close it (it saves), give the lock back, say where it went.
 onWire.give=m=>{
@@ -155,7 +181,8 @@ async function leaveGame(){
   const closed=stopGame();
   if(openedByLauncher&&window.opener&&!window.opener.closed){
     try{window.opener.focus()}catch{}
-    await closed;window.close();
+    const slow=setTimeout(()=>{if(g&&!running)showHold(g,'saving')},450);
+    await closed;await uploading;clearTimeout(slow);window.close();
   }
   // Still here? Then this tab wasn't opened by the launcher, so show the launcher in it.
   setTimeout(()=>{
