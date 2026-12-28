@@ -1,0 +1,59 @@
+'use strict';
+// The rules the website and the server share: which value belongs to which save, how two versions go together, who won what.
+const {suite}=require('../driver.cjs'),{Rules,Logic,source,wheelie,drift}=require('../server.cjs');
+const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
+(async()=>{const t=suite('Rules for saves and achievements'),games=JSON.parse(source('src/data/games.json')).games;
+
+  await t('every saved value belongs to exactly one kind of save, and all of them are part of the backup too',async()=>{
+    const keys={wheelie:['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.my-rider_1','wheelie-rush.bay.v1'],drift:['portAzure.save.v3','portAzure.save.v3.backup'],username:[H+'nameCollection',H+'equippedName'],minis:[H+'fewestTurns.memory',H+'best.snake',H+'best.pig'],launcher:[H+'favorites',H+'recent',H+'setting.theme',H+'seenUpdate',H+'readNews']};
+    for(const [slot,list] of Object.entries(keys))for(const k of list){t.same(Rules.SLOT_IDS.filter(s=>Rules.SLOTS[s].owns(k)),[slot],k);t.ok(Logic.ownsKey(k),k)}
+    for(const k of [H+'setting.fx',H+'profile',H+'best.',H+'best.memory','berbs.account.session','sfwl.vault.','sfwl.vault.A B','sfwl.save.3','toString','',null,5])t.same(Rules.slotOf(k),'',String(k));
+  });
+  await t('every game that can be played has a place for its save, and every achievement a real game',async()=>{
+    for(const g of games.filter(g=>g.launch))t.ok(Rules.slotOfGame(g.id),g.id+' has no save');t.same(Rules.slotOfGame('evil'),'');
+    const ids=new Set();for(const a of Rules.ACHIEVEMENTS){t.ok(!ids.has(a.id),a.id+' twice');ids.add(a.id);t.ok(a.goal>0&&a.title&&a.text&&Rules.SLOTS[a.slot],a.id);t.ok(!a.game||games.some(g=>g.id===a.game&&g.launch)&&Rules.SLOTS[a.slot].games.includes(a.game),a.id+' is about '+a.game)}t.ok(ids.size>=24,ids.size+' achievements');
+    const arcade=source('games/mini/arcade.js');for(const k of Object.keys(Rules.TOP))t.ok(arcade.includes("'"+k+"'")||arcade.includes('"'+k+'"')||arcade.includes(k),k+' is not in the arcade any more');
+  });
+  await t('the fingerprint: same content, same mark; Drift’s own second copy does not count',async()=>{
+    const a={x:'1',y:'2'};t.same(Rules.sum(a),Rules.sum({y:'2',x:'1'}));t.ok(Rules.sum(a)!==Rules.sum({x:'2',y:'1'})&&Rules.sum({})!==Rules.sum(a)&&Rules.sum({ab:'c'})!==Rules.sum({a:'bc'}));
+    const d=drift();t.same(Rules.sum(d),Rules.sum({...d,'portAzure.save.v3.backup':'{"old":1}'}));const marks=new Set();for(let i=0;i<20000;i++)marks.add(Rules.sum({'sfwl.save.2':'{"cash":'+i+'}'}));t.same(marks.size,20000,'two different saves with the same mark');
+  });
+
+  // ---- two computers
+  await t('a big game: whoever did not change anything gives way, two real changes ask the player',async()=>{
+    const base=drift({money:100}),mine=drift({money:200}),theirs=drift({money:300}),m=(b,x,y)=>Rules.merge('drift',b,x,y);
+    t.same(m(base,mine,base),mine);t.same(m(base,base,theirs),theirs);t.same(m(null,{},theirs),theirs);t.same(m(null,mine,{}),mine);t.same(m(base,mine,theirs),null);t.same(m(null,mine,theirs),null);t.same(m(null,mine,mine),mine);
+  });
+  await t('records: the best of both, whichever way round',async()=>{
+    const a={[H+'best.snake']:'100',[H+'fewestTurns.memory']:'20',[H+'best.pig']:'9000'},b={[H+'best.snake']:'50',[H+'best.dash']:'700',[H+'fewestTurns.memory']:'12'},want={[H+'best.dash']:'700',[H+'best.snake']:'100',[H+'fewestTurns.memory']:'12'};
+    for(const r of [Rules.merge('minis',null,a,b),Rules.merge('minis',null,b,a),Rules.merge('minis',a,b,a)])t.same(Object.fromEntries(Object.entries(r).sort()),want);
+  });
+  await t('saved names: all of them, sixty at most, the rare ones and the one you wear stay',async()=>{
+    const list=(n,tier,p)=>Array.from({length:n},(_,i)=>({name:p+i,tier})),slot=(names,on)=>({[H+'nameCollection']:J(names),...(on?{[H+'equippedName']:J(on)}:{})});
+    const r=Rules.merge('username',null,slot([...list(40,0,'Common'),{name:'Mine',tier:0}],'Mine'),slot([...list(30,2,'Rare'),{name:'Mythic1',tier:5}])),names=read(r,'nameCollection');t.same(names.length,60);t.ok(names.some(n=>n.name==='Mine')&&names.some(n=>n.name==='Mythic1')&&names.filter(n=>n.tier===2).length===30);t.same(read(r,'equippedName'),'Mine');
+    const base=slot(list(2,1,'A'),'A0');t.same(read(Rules.merge('username',base,slot(list(2,1,'A'),'A0'),slot(list(2,1,'A'),'A1')),'equippedName'),'A1','the newer choice of the other computer');t.same(read(Rules.merge('username',null,slot([{name:'<b>',tier:1},{name:'ok',tier:9},{name:'Fine',tier:1}]),slot([])),'nameCollection'),[{name:'Fine',tier:1}]);
+  });
+  await t('favorites and settings: what one side changed counts, what one side took off is gone',async()=>{
+    const f=(...x)=>({[H+'favorites']:J(x)}),m=(b,x,y,k='favorites')=>read(Rules.merge('launcher',b,x,y),k);t.same(m(f('a','b'),f('a','b','c'),f('b','d')).sort(),['b','c','d']);t.same(m(null,f('a'),f('b')).sort(),['a','b']);t.same(m(f('a'),f(),f('a')),[]);
+    const s=(theme,sounds)=>({[H+'setting.theme']:J(theme),[H+'sounds']:J(sounds)}),r=Rules.merge('launcher',s('dark',true),s('light',true),s('dark',false));t.same([read(r,'setting.theme'),read(r,'sounds')],['light',false]);
+  });
+  await t('recently played: newest time, all plays counted once',async()=>{
+    const r=(...x)=>({[H+'recent']:J(x.map(([id,at,n])=>({id,at,n})))}),out=read(Rules.merge('launcher',r(['snake',10,3],['pig',5,1]),r(['snake',30,5],['pig',5,1]),r(['snake',20,4],['chess',25,1])),'recent');t.same(out,[{id:'snake',at:30,n:6},{id:'chess',at:25,n:1}]);
+  });
+  await t('hidden announcements: both lists together, and "show again" really shows them again',async()=>{
+    const h=(...x)=>({[H+'hiddenNews']:J(x)});t.same(read(Rules.merge('launcher',h('a'),h('a','b'),h('a','c')),'hiddenNews').sort(),['a','b','c']);t.same(read(Rules.merge('launcher',h('a','b'),h(),h('a','b')),'hiddenNews'),[]);t.same(read(Rules.merge('launcher',h('a','b'),h(),h('a','b','c')),'hiddenNews'),['c']);
+  });
+
+  // ---- judging a save
+  await t('a new game is not progress, a played one is',async()=>{
+    t.same([Rules.hasProgress('wheelie',wheelie()),Rules.hasProgress('drift',drift()),Rules.hasProgress('minis',{}),Rules.hasProgress('username',{}),Rules.hasProgress('launcher',{[H+'sounds']:'true'})],[false,false,false,false,false]);
+    t.same([Rules.hasProgress('wheelie',wheelie({best:3})),Rules.hasProgress('wheelie',{'sfwl.vault.rider':'{}'}),Rules.hasProgress('drift',drift({runs:1})),Rules.hasProgress('minis',{[H+'best.pig']:'1'})],[true,true,true,true]);
+  });
+  await t('achievements count up honestly and stop at the goal',async()=>{
+    const p=Object.fromEntries(Rules.progress('wheelie',wheelie({best:54.9,distance:12345,owned:[0,0,3],trip39:{done:{1:1,2:1,99:1},found:Object.fromEntries(Array.from({length:50},(_,i)=>[i+1,1]))}})).map(x=>[x.id,x]));
+    t.same([p['wheelie-100'].now,p['wheelie-100'].done,p['wheelie-10km'].now,p['wheelie-10km'].done,p['wheelie-bikes'].now,p['wheelie-story'].now,p['wheelie-secrets-all'].done],[54,false,10,true,2,2,true]);
+    t.ok(!Rules.progress('drift',drift({best:9000,total:1,runs:1})).some(x=>x.done),'a save that cannot be true wins something');for(const [slot,items] of [['wheelie',{'sfwl.save.2':'[]'}],['drift',{'portAzure.save.v3':'5'}],['username',{[H+'nameCollection']:'{}'}],['launcher',{[H+'recent']:'"x"'}],['minis',{}]]){t.same(Rules.won(slot,items),[],slot);t.ok(typeof Rules.summary(slot,items)==='string')}
+  });
+  await t('build numbers are compared as numbers',async()=>{for(const [a,b,want] of [['2026.12.27.2','2026.12.27.1',true],['2026.12.27','2026.12.27.1',false],['2026.12.100','2026.12.99',true],['2027.1.1','2026.12.31',true],['2026.12.22','2026.12.22',false],['','2026.1.1',false],['x','1',false]])t.same(Rules.newerBuild(a,b),want,a+' > '+b)});
+  process.exitCode=t.done()?1:0;
+})();

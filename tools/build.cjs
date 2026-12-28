@@ -1,7 +1,7 @@
 'use strict';
-// Puts the whole site back together into one index.html.
-//   node tools/build.cjs            writes index.html
-//   node tools/build.cjs --check    only says whether index.html matches the sources
+// Puts the whole site back together: index.html, admin.html and the server function backend/berbs-api/index.ts.
+//   node tools/build.cjs            writes all three
+//   node tools/build.cjs --check    only says whether they match the sources
 // Needs nothing but Node 18 or newer. No packages, no network.
 const fs=require('node:fs');
 const path=require('node:path');
@@ -55,6 +55,30 @@ function checkGames(data){
   }
 }
 
+// ---- the server function: everything in one file, because Supabase's editor takes one file by copy and paste
+const API_PARTS=['base','players','saves','public','admin','serve'];
+function buildApi(){
+  const part=p=>'// ======== '+p+'\n'+text(p).trimEnd();
+  const code=[
+    "// @ts-nocheck\n// The server function of Berb's Games, for Supabase Edge Functions. It is put together by node tools/build.cjs,\n// so change the files named below and not this one. How to put it online: docs/ACCOUNTS-SETUP.md",
+    part('src/js/logic.js'),part('src/shared/rules.js'),
+    'function createApi(options){',...API_PARTS.map(p=>part('backend/src/'+p+'.js')),'}',
+    "if(typeof Deno!=='undefined'&&Deno.serve)Deno.serve(createApi({env:name=>Deno.env.get(name)}));"
+  ].join('\n\n')+'\n';
+  try{new Function(code)}catch(e){stop('The server function does not parse: '+e.message)}
+  return code;
+}
+
+// Where the accounts live. Both values are public by design; the secret key must never be in here.
+function checkBackend(b){
+  if(!b||typeof b.url!=='string'||typeof b.key!=='string')stop('backend.json needs "url" and "key"');
+  if(/secret|service/i.test(b.key))stop('backend.json has the SECRET key in it. Take it out right now and make a new one in Supabase. Only the publishable key belongs here');
+  if(!b.url&&!b.key)return b;
+  if(!b.test&&!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(b.url))stop('backend.json: "url" must look like https://abcdefgh.supabase.co');
+  if(!/^sb_publishable_[\w-]{10,}$/.test(b.key))stop('backend.json: "key" must be the publishable key (sb_publishable_...)');
+  return b;
+}
+
 function build(){
   const games=json('src/data/games.json'),updates=json('src/data/updates.json'),content=json('content/announcements.json');
   checkGames(games);
@@ -96,18 +120,21 @@ function build(){
   return page;
 }
 
-module.exports={build,sha,PAYLOADS,root};
+const OUTPUT=[['index.html',build],['backend/berbs-api/index.ts',buildApi]];
+module.exports={build,buildApi,OUTPUT,sha,PAYLOADS,root};
 if(require.main===module){
   try{
-    const page=build(),target=file('index.html');
-    if(process.argv.includes('--check')){
-      const same=fs.existsSync(target)&&fs.readFileSync(target,'utf8')===page;
-      console.log(same?'index.html matches the sources.':'index.html is out of date. Run: node tools/build.cjs');
-      process.exitCode=same?0:1;
-    }else{
-      fs.writeFileSync(target,page);
-      console.log('index.html written, '+(Buffer.byteLength(page)/1048576).toFixed(2)+' MB');
-      for(const [id,f] of PAYLOADS)console.log('  '+id+' '+sha(fs.readFileSync(file(f))).slice(0,16)+'  '+f);
+    const made=OUTPUT.map(([name,make])=>[name,make()]);
+    for(const [name,page] of made){
+      if(process.argv.includes('--check')){
+        const same=fs.existsSync(file(name))&&fs.readFileSync(file(name),'utf8')===page;
+        console.log(name+(same?' matches the sources.':' is out of date. Run: node tools/build.cjs'));
+        if(!same)process.exitCode=1;
+      }else{
+        fs.mkdirSync(path.dirname(file(name)),{recursive:true});fs.writeFileSync(file(name),page);
+        console.log(name+' written, '+(Buffer.byteLength(page)/1024).toFixed(0)+' KB');
+      }
     }
+    if(!process.argv.includes('--check'))for(const [id,f] of PAYLOADS)console.log('  '+id+' '+sha(fs.readFileSync(file(f))).slice(0,16)+'  '+f);
   }catch(e){console.error('Build stopped. '+e.message);process.exitCode=1}
 }

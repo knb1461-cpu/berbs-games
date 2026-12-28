@@ -3,7 +3,7 @@
 // Run this before every upload. The browser tests are in tests/ and are started with node tests/run.cjs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
-const {build,sha,PAYLOADS,root}=require('./build.cjs');
+const {OUTPUT,sha,PAYLOADS,root}=require('./build.cjs');
 
 const text=(...p)=>fs.readFileSync(path.join(root,...p),'utf8').replace(/\r\n?/g,'\n');
 const data=(...p)=>JSON.parse(text(...p));
@@ -18,7 +18,7 @@ function check(label,fn){
 const at=s=>new Date(s).getTime(),HOUR=36e5,DAY=864e5;
 
 // ---- the page
-check('index.html was built from these sources',()=>assert.ok(build()===page,'Run: node tools/build.cjs'));
+for(const [name,make] of OUTPUT)check(name+' was built from these sources',()=>assert.ok(make()===text(name),'Run: node tools/build.cjs'));
 
 // The two big games are packed, never changed. If a new version of a game is meant to go in, update its line here.
 const GAME_FILES={wheelieData:'c29ff6d53481e24eb7049502961316b139cbebecb3003efce11f97f826797e2a',driftData:'b34aa207c914f2d44aa3043d873595ab3f3b98df9bcaeeb320d4379e75424c6b'};
