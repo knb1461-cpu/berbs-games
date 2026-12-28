@@ -147,6 +147,7 @@ osReduced.addEventListener('change',applyLook);
 window.addEventListener('resize',sizeNews);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeNews);
 
+goodbyeLast();
 applyLook();showSound();
 go();
 turnNews();

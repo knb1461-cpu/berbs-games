@@ -1,13 +1,10 @@
 // Shared helpers. The mini-game engine (games/mini/arcade.js) uses these by name:
 // $, $$, ns, read, save, tone, sprite, celebration, integer, pick, escText, stage, prefersReduced.
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+// $, $$ and escText come from src/shared/page.js.
 const ns='http://www.w3.org/2000/svg';
 const root=document.documentElement;
 const homeTitle=document.title;
 const integer=n=>Math.floor(Math.random()*n),pick=items=>items[integer(items.length)];
-const escText=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
-const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-const icon=(id,cls='')=>'<svg aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'><use href="#'+id+'"/></svg>';
 
 // ---- saves. Same prefix and keys as every earlier version of the site.
 const SAVE_PREFIX='berbs.games.';
@@ -22,14 +19,6 @@ function setting(name){const v=read('setting.'+name,null);return CHOICES[name].i
 
 const osReduced=matchMedia('(prefers-reduced-motion: reduce)');
 const prefersReduced={get matches(){return osReduced.matches||setting('motion')==='off'}};
-
-// ---- short messages
-let tipTimer;
-function tell(message,time=2600){
-  const tip=$('#notice');tip.textContent=message;tip.hidden=false;
-  clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},time);
-}
-const announce=text=>{$('#live').textContent=text};
 
 // ---- sound
 let sounds=read('sounds',true)!==false,audio;

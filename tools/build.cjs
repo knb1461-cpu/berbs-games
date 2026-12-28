@@ -13,9 +13,9 @@ const text=(...p)=>fs.readFileSync(file(...p),'utf8').replace(/^\uFEFF/,'').repl
 const base64=(...p)=>fs.readFileSync(file(...p)).toString('base64');
 const sha=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 
-const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
+const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','src/styles/news.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
 // The order matters. store.js finishes a swap that was cut off, so it comes before anything reads a save.
-const SCRIPTS=['logic','src/shared/rules.js','core','store','catalog','cards','tabs','api','cloud','account','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
+const SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','core','src/shared/dialog.js','store','catalog','cards','tabs','api','cloud','account','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
 const POSTERS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'];
 // Photos and painted art, added after the script so the menu can show before they arrive.
 const ART=[['sky','sky.webp'],['pig','pig.webp'],['stickers','stickers.webp'],['eye-star','eye-star.jpg'],['grapes','grapes.jpg'],['shush','shush.webp']];
@@ -87,11 +87,22 @@ function backendOf(options){
   return checkBackend(b);
 }
 
+// All sources of a page as one text each. The values come from src/data and content.
+const styles=files=>put(files.map(f=>text(f)).join('\n'),'%%FONT%%','data:font/ttf;base64,'+base64('src/art/berb-pixel.ttf'));
+function scripts(files,values){
+  let js=files.map(f=>{const p=f.includes('/')?f:'src/js/'+f+'.js';return '// ======== '+p+'\n'+text(p).trimEnd()}).join('\n\n');
+  for(const [name,value] of Object.entries(values))js=put(js,'%%'+name+'%%',inline(value));
+  if(/<\/script|<!--/i.test(js))stop('The scripts contain text that would end the script tag early');
+  try{new Function(js)}catch(e){stop('The scripts do not parse: '+e.message)}
+  return js;
+}
+const favicon=()=>'data:image/svg+xml;base64,'+base64('src/art/favicon.svg');
+function whole(page){const left=page.match(/%%[A-Z]+%%/);if(left)stop('Marker '+left[0]+' was not filled in');return page}
+
 function build(options={}){
   const games=json('src/data/games.json'),updates=json('src/data/updates.json'),content=json('content/announcements.json');
   checkGames(games);
-
-  const css=put(STYLES.map(f=>text(f)).join('\n'),'%%FONT%%','data:font/ttf;base64,'+base64('src/art/berb-pixel.ttf'));
+  const css=styles(STYLES);
 
   // The drift cover uses named gradients. They move to one shared place, because the cover is drawn several times.
   let shared='';
@@ -103,30 +114,20 @@ function build(options={}){
   };
   const icons=tight(text('src/art/icons.svg'))+tight(text('src/art/icons-launcher.svg'))+'<svg class="defs" aria-hidden="true"><defs>'+tight(shared)+'</defs></svg>';
 
-  let js=SCRIPTS.map(f=>{const p=f.includes('/')?f:'src/js/'+f+'.js';return '// ======== '+p+'\n'+text(p).trimEnd()}).join('\n\n');
-  js=put(js,'%%DRAWINGS%%',inline(drawings));
-  js=put(js,'%%GAMES%%',inline(games));
-  js=put(js,'%%UPDATES%%',inline(updates));
-  js=put(js,'%%CONTENT%%',inline(content));
-  js=put(js,'%%BACKEND%%',inline(backendOf(options)));
-  if(/<\/script|<!--/i.test(js))stop('The scripts contain text that would end the script tag early');
-  try{new Function(js)}catch(e){stop('The scripts do not parse: '+e.message)}
+  const js=scripts(SCRIPTS,{DRAWINGS:drawings,GAMES:games,UPDATES:updates,CONTENT:content,BACKEND:backendOf(options)});
 
   const art=ART.map(([name,f])=>'<script type="text/plain" id="art-'+name+'" data-mime="'+MIME[path.extname(f)]+'">'+base64('src/art/'+f)+'</script><script>window.berbArt&&berbArt("'+name+'")</script>').join('\n');
   const payloads=PAYLOADS.map(([id,f])=>'<script id="'+id+'" type="application/octet-stream">'+base64(f)+'</script>').join('\n');
 
   let page=text('src/index.template.html');
-  page=put(page,'%%FAVICON%%','data:image/svg+xml;base64,'+base64('src/art/favicon.svg'));
+  page=put(page,'%%FAVICON%%',favicon());
   page=put(page,'%%CSS%%',css.trimEnd());
   page=put(page,'%%ICONS%%',icons);
   page=put(page,'%%DUCK%%',drawings.duck);
   page=put(page,'%%ARROW%%',tight(text('src/art/arrow.svg')));
   page=put(page,'%%JS%%',js);
   page=put(page,'%%ART%%',art);
-  page=put(page,'%%PAYLOADS%%',payloads);
-  const left=page.match(/%%[A-Z]+%%/);
-  if(left)stop('Marker '+left[0]+' was not filled in');
-  return page;
+  return whole(put(page,'%%PAYLOADS%%',payloads));
 }
 
 const OUTPUT=[['index.html',()=>build()],['backend/berbs-api/index.ts',buildApi]];

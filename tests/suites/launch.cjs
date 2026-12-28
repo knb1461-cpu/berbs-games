@@ -3,9 +3,10 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
 (async()=>{
   const b=await launch(),t=suite('Launching games');
   try{
-    const home=await b.open(BASE,[1366,768]);
+    // The page notes itself whether the loading screen was there. On a busy computer a look from outside can come too late.
+    const home=await b.open(null,[1366,768]);await home.send('Page.addScriptToEvaluateOnNewDocument',{source:"new MutationObserver(()=>{const e=document.querySelector('#boot');if(e&&e.offsetHeight>400)window.sawBoot=true}).observe(document,{childList:true,subtree:true})"});await home.go(BASE);
     await t('first visit shows the loading screen, then Home',async()=>{
-      t.ok(await home.eval("!!document.querySelector('#boot')"),'no loading screen');
+      t.ok(await home.eval('window.sawBoot===true'),'no loading screen');
       await home.until("!document.querySelector('#boot')");
       t.same(await home.eval("document.title"),"Berb's Games Home Page");
       t.same(await home.eval("document.querySelectorAll('.shelf.main .card').length"),4);
@@ -84,10 +85,25 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
       await sleep(400);t.ok(!await q.eval("document.body.classList.contains('gaming')"),'started while the first one was still open');
       await p.close();await q.until("document.body.classList.contains('gaming')&&document.querySelector('#hold').hidden",5000);await q.close();
     });
+    // Chrome itself sometimes keeps the lock of a closed tab for many seconds, so the page has to give it back by hand.
+    // Here the page is only told that it goes away and stays, so the browser cannot do that part for it.
+    await t('a game tab that closes saves first, then gives its turn back; coming back with the Back button starts it fresh',async()=>{
+      const p=await b.open(BASE+'?t#drift-rng',[1366,768]);await p.gameUp("typeof data==='object'&&data.money>0");await sleep(300);await p.game('data.money=4321;1');
+      await p.eval("window.old=1;navigator.locks.request('berbs.games.play.drift',()=>{window.seen=JSON.parse(localStorage.getItem('portAzure.save.v3')).money});1");
+      await sleep(200);t.same(await p.eval('window.seen||0'),0,'the lock was free while the game was running');
+      await p.eval("dispatchEvent(new PageTransitionEvent('pagehide'));1");await p.until('window.seen',1500);t.same(await p.eval('window.seen'),4321);
+      await p.eval("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));1");await p.until('!window.old',12000);await p.gameUp("typeof data==='object'&&data.money===4321");await p.close();
+      // The same for a mini game: a new best score that was not written down yet.
+      const q=await b.open(BASE+'?t#stack',[1366,768]);await q.until("document.body.classList.contains('gaming')");await q.eval("localStorage.removeItem('berbs.games.best.stack');1");
+      await q.click('#restartMini');for(let i=0;i<4;i++){await q.key(' ');await sleep(120)}
+      const score=await q.eval("document.querySelector('#points').textContent");t.ok(Number(score)>0,'no points yet: '+score);t.same(await q.eval("localStorage.getItem('berbs.games.best.stack')"),null);
+      await q.eval("navigator.locks.request('berbs.games.play.stack',()=>{window.seen=String(localStorage.getItem('berbs.games.best.stack'))});dispatchEvent(new PageTransitionEvent('pagehide'));1");
+      await q.until('window.seen',1500);t.same(await q.eval('window.seen'),score,'the best score was written too late');await q.close();
+    });
     await t('Ctrl-click and middle click still open a normal new tab',async()=>{
       const n=b.pages.size;
-      await home.click('.shelf.minis [data-game=snake] .btn',{modifiers:2});await sleep(900);
-      t.same(b.pages.size,n+1);
+      await home.click('.shelf.minis [data-game=snake] .btn',{modifiers:2});for(let i=0;i<60&&b.pages.size===n;i++)await sleep(100);
+      await sleep(300);t.same(b.pages.size,n+1);
       const g=[...b.pages.values()].pop();await g.until("!document.querySelector('#arcade').hidden");
       t.same(await g.eval("document.querySelector('#gameName').textContent"),'Grape Snake');await g.close();
     });

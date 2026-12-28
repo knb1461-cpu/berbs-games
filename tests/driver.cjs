@@ -109,9 +109,11 @@ class Page{
     await this.send('Input.dispatchKeyEvent',{type:'keyUp',...o});
   }
   async type(text){for(const ch of text)await this.key(ch)}
-  // Pictures are only taken when SHOTS=<folder> is set in the environment.
-  async shot(name,opt={}){if(!process.env.SHOTS)return;fs.mkdirSync(process.env.SHOTS,{recursive:true});const r=await this.send('Page.captureScreenshot',{format:'png',...opt});fs.writeFileSync(path.join(process.env.SHOTS,name+'.png'),Buffer.from(r.data,'base64'))}
-  async close(){await this.browser.send('Target.closeTarget',{targetId:this.info.targetId})}
+  // Picks files in a file field, like a person in the file window.
+  async files(sel,paths){const r=await this.send('Runtime.evaluate',{expression:'document.querySelector('+JSON.stringify(sel)+')'});await this.send('DOM.setFileInputFiles',{files:paths,objectId:r.result.objectId})}
+  // Pictures are only taken when SHOTS=<folder> is set in the environment. Chrome never draws a tab that is behind another one.
+  async shot(name,opt={}){if(!process.env.SHOTS)return;fs.mkdirSync(process.env.SHOTS,{recursive:true});const r=await Promise.race([this.send('Page.captureScreenshot',{format:'png',...opt}),sleep(9000).then(()=>null)]);if(!r)throw Error('no picture of '+name+': the page is behind another one');fs.writeFileSync(path.join(process.env.SHOTS,name+'.png'),Buffer.from(r.data,'base64'))}
+  async close(){await this.browser.send('Target.closeTarget',{targetId:this.info.targetId});for(let i=0;i<100&&!this.closed;i++)await sleep(20)}
 }
 
 // A minimal test list with clear output.

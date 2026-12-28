@@ -1,0 +1,33 @@
+/* The announcement bar. The dashboard uses it for its preview. */
+.news{grid-column:1/-1;position:sticky;top:0;z-index:40;background:var(--on);color:var(--on-ink);box-shadow:0 3px 0 var(--hard);overflow:hidden}
+.news[data-type=news]{--on:#2563f5;--on-ink:#fff}
+.news[data-type=update]{--on:#ffdc3d;--on-ink:#241038}
+.news[data-type=urgent]{--on:#d8143c;--on-ink:#fff}
+.news[data-type=release]{--on:#35d983;--on-ink:#06281a}
+.news[data-type=event]{--on:#8b31ea;--on-ink:#fff}
+.news::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(118deg,#ffffff24 0 16px,transparent 16px 44px);animation:slide 3.4s linear infinite;width:calc(100% + 60px)}
+@keyframes slide{to{transform:translateX(-49.84px)}}
+.news-in{position:relative;display:flex;align-items:center;gap:8px 14px;min-height:38px;padding:4px clamp(10px,1.4vw,18px);font-weight:700;line-height:1.35}
+.news-tag{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:5px 11px;border-radius:8px;background:var(--on-ink);color:var(--on);font:400 .74rem/1.15 var(--pixel);text-transform:uppercase;white-space:nowrap;transform:rotate(-1.4deg)}
+.news[data-type=urgent] .news-tag{color:#c30f34}
+.news[data-type=news] .news-tag{color:#1a4fd0}
+.news-tag svg{width:16px;height:16px}
+.news-dot{width:9px;height:9px;border-radius:50%;background:#ff2d55;box-shadow:0 0 0 2px #ffffffb0;animation:onair 1.5s ease-in-out infinite}
+@keyframes onair{50%{opacity:.25}}
+.news-text{flex:1;min-width:0;font-size:.98rem;animation:rise .35s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.news-text a{margin-left:6px;font-weight:700;text-underline-offset:3px;white-space:nowrap}
+.news-tools{display:flex;align-items:center;gap:4px;flex-shrink:0;font-size:.86rem}
+.news-tools button{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:2px solid transparent}
+.news-tools button svg{width:16px;height:16px;stroke-width:3}
+.news :focus-visible{outline-color:currentColor!important;outline-offset:1px}
+
+@media(hover:hover){.news-tools button:hover{border-color:currentColor}}
+@media(max-width:760px){
+ .news{position:relative}
+ .news-in{flex-wrap:wrap;gap:6px 8px;padding:7px 12px 8px}
+ .news-tag{padding:5px 9px;font-size:.64rem;gap:6px}
+ .news-tools{gap:2px;margin-left:auto;font-size:.8rem}
+ .news-tools button{width:28px}
+ .news-text{order:3;flex-basis:100%;font-size:.93rem}
+}

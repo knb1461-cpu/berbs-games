@@ -501,13 +501,7 @@ body.gaming {overflow:hidden}
  .is-patrol .playfield,.is-blitz .playfield,.is-lander .playfield{width:min(55vw,max(255px,calc(var(--maxboard)*var(--w)/var(--h))))}
 }
 
-/* Everything around the page: announcement bar, side menu, top bar, clock, phone menu and dialogs. */
-html[data-mode=game] #launcher{display:none}
-#launcher{display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;min-height:100dvh}
-.skip{position:absolute;left:12px;top:-60px;z-index:90;padding:10px 16px;border-radius:10px;background:var(--yellow);color:#20052f;font-weight:700;transition:top .15s}
-.skip:focus{top:12px}
-
-/* ---- announcement bar */
+/* The announcement bar. The dashboard uses it for its preview. */
 .news{grid-column:1/-1;position:sticky;top:0;z-index:40;background:var(--on);color:var(--on-ink);box-shadow:0 3px 0 var(--hard);overflow:hidden}
 .news[data-type=news]{--on:#2563f5;--on-ink:#fff}
 .news[data-type=update]{--on:#ffdc3d;--on-ink:#241038}
@@ -530,6 +524,22 @@ html[data-mode=game] #launcher{display:none}
 .news-tools button{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:2px solid transparent}
 .news-tools button svg{width:16px;height:16px;stroke-width:3}
 .news :focus-visible{outline-color:currentColor!important;outline-offset:1px}
+
+@media(hover:hover){.news-tools button:hover{border-color:currentColor}}
+@media(max-width:760px){
+ .news{position:relative}
+ .news-in{flex-wrap:wrap;gap:6px 8px;padding:7px 12px 8px}
+ .news-tag{padding:5px 9px;font-size:.64rem;gap:6px}
+ .news-tools{gap:2px;margin-left:auto;font-size:.8rem}
+ .news-tools button{width:28px}
+ .news-text{order:3;flex-basis:100%;font-size:.93rem}
+}
+
+/* Everything around the page: announcement bar, side menu, top bar, clock, phone menu and dialogs. */
+html[data-mode=game] #launcher{display:none}
+#launcher{display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;min-height:100dvh}
+.skip{position:absolute;left:12px;top:-60px;z-index:90;padding:10px 16px;border-radius:10px;background:var(--yellow);color:#20052f;font-weight:700;transition:top .15s}
+.skip:focus{top:12px}
 
 /* ---- side menu */
 .side{position:sticky;top:var(--news-h);height:calc(100vh - var(--news-h));height:calc(100dvh - var(--news-h));display:flex;flex-direction:column;padding:12px;overflow:hidden auto;scrollbar-width:thin;background:var(--glass);border-right:2px solid var(--rim)}
@@ -627,7 +637,6 @@ body:has(dialog[open]){overflow:hidden}
  .brand:hover .duck{transform:rotate(-9deg) translateY(-2px)}
  .chaos:hover .big-red{filter:brightness(1.18)}
  .who:hover{border-color:var(--rim-2);background:var(--hover)}
- .news-tools button:hover{border-color:currentColor}
  .find-clear:hover{background:var(--hover)}
 }
 
@@ -655,13 +664,6 @@ body:has(dialog[open]){overflow:hidden}
 /* ---- phones */
 @media(max-width:760px){
  #launcher{display:block;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
- .news{position:relative}
- .news-in{flex-wrap:wrap;gap:6px 8px;padding:7px 12px 8px}
- .news-tag{padding:5px 9px;font-size:.64rem;gap:6px}
- .news-tools{gap:2px;font-size:.8rem}
- .news-tools button{width:28px}
- .news-text{order:3;flex-basis:100%;font-size:.93rem}
- .news-tools{margin-left:auto}
  .side{display:none}
  .bar{top:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px 8px;padding:8px 14px 10px}
  .brand-small{display:flex;grid-column:1;grid-row:1}
@@ -1910,17 +1912,65 @@ const Rules=(()=>{
   return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();
 
+// ======== src/shared/page.js
+// Small helpers that both pages use: the website and the admin dashboard.
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+// Everything that did not come from our own files goes through this before it becomes part of a page.
+const escText=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+const icon=(id,cls='')=>'<svg aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'><use href="#'+id+'"/></svg>';
+
+// ---- turns: what only one tab of this browser may do at a time
+// A browser gives back the locks of a closed tab by itself, but Chrome sometimes needs many seconds for that. Until then a
+// game that was just closed would look as if it were still open. So a page that goes away gives them back by hand, and
+// that has to be the last thing it does: whoever waits for the turn must find everything saved.
+const canLock=!!(navigator.locks&&navigator.locks.request);
+let goodbye;
+const gone=new Promise(done=>{goodbye=()=>done()});
+const holdLock=(name,options,job)=>navigator.locks.request(name,options,lock=>Promise.race([job(lock),gone]));
+// Listeners run in the order in which they were added, so this goes to the end of the line again after others were added.
+function goodbyeLast(){removeEventListener('pagehide',goodbye);addEventListener('pagehide',goodbye)}
+goodbyeLast();
+// A page that comes back from the browser's memory (the Back button) has lost its turns and missed what other tabs did.
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
+// ---- short messages
+let tipTimer;
+function tell(message,time=2600){
+  const tip=$('#notice');tip.textContent=message;tip.hidden=false;
+  clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},time);
+}
+const announce=text=>{$('#live').textContent=text};
+
+// ---- files for the visitor to keep
+const dateStamp=(now=new Date())=>{const two=n=>String(n).padStart(2,'0');return now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())};
+function download(name,text,type){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
+}
+
+// ---- one announcement, the way the bar shows it. The dashboard's preview is drawn by the same code.
+function newsLink(n){
+  if(!n.link||!Logic.safeLink(n.link.to)||typeof n.link.label!=='string')return '';
+  const away=n.link.to[0]!=='#';
+  return '<a href="'+escText(n.link.to)+'"'+(away?' target="_blank" rel="noopener noreferrer"':'')+'>'+escText(n.link.label)+'</a>';
+}
+const newsIcon=n=>{
+  const own=typeof n.icon==='string'&&/^[a-z]+$/.test(n.icon)&&document.getElementById('i-'+n.icon)?n.icon:Logic.NEWS[n.type].icon;
+  return icon(own==='spark'?'spark':'i-'+own);
+};
+const newsLine=n=>'<span class="news-tag">'+(n.type==='urgent'&&!n.icon?'<i class="news-dot"></i>':newsIcon(n))+"Berb's Games: "+Logic.NEWS[n.type].label+'</span><p class="news-text">'+
+  (n.title?'<strong>'+escText(n.title)+(/[.!?:]$/.test(n.title)?'':'.')+'</strong> ':'')+escText(n.message)+newsLink(n)+'</p>';
+
 // ======== src/js/core.js
 // Shared helpers. The mini-game engine (games/mini/arcade.js) uses these by name:
 // $, $$, ns, read, save, tone, sprite, celebration, integer, pick, escText, stage, prefersReduced.
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+// $, $$ and escText come from src/shared/page.js.
 const ns='http://www.w3.org/2000/svg';
 const root=document.documentElement;
 const homeTitle=document.title;
 const integer=n=>Math.floor(Math.random()*n),pick=items=>items[integer(items.length)];
-const escText=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
-const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-const icon=(id,cls='')=>'<svg aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'><use href="#'+id+'"/></svg>';
 
 // ---- saves. Same prefix and keys as every earlier version of the site.
 const SAVE_PREFIX='berbs.games.';
@@ -1935,14 +1985,6 @@ function setting(name){const v=read('setting.'+name,null);return CHOICES[name].i
 
 const osReduced=matchMedia('(prefers-reduced-motion: reduce)');
 const prefersReduced={get matches(){return osReduced.matches||setting('motion')==='off'}};
-
-// ---- short messages
-let tipTimer;
-function tell(message,time=2600){
-  const tip=$('#notice');tip.textContent=message;tip.hidden=false;
-  clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},time);
-}
-const announce=text=>{$('#live').textContent=text};
 
 // ---- sound
 let sounds=read('sounds',true)!==false,audio;
@@ -2037,6 +2079,61 @@ function takeArt(name){
 }
 window.berbArt=takeArt;
 const picture=(name,alt,cls='')=>'<img data-art="'+name+'"'+(artURL[name]?' src="'+artURL[name]+'"':'')+' alt="'+escText(alt)+'"'+(cls?' class="'+cls+'"':'')+' draggable="false">';
+
+// ======== src/shared/dialog.js
+// The box that asks something. The website and the admin dashboard share it; the <dialog id="ask"> is in both templates.
+const ask=$('#ask');
+// A tap outside a dialog closes it.
+const closeOutside=d=>d.addEventListener('click',e=>{
+  if(e.target!==d)return;
+  const r=d.getBoundingClientRect();
+  if(d.dataset.must!=='yes'&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
+});
+closeOutside(ask);
+ask.addEventListener('cancel',e=>{if(ask.dataset.must==='yes')e.preventDefault()});
+// A yes or no question. Resolves with true only when the yes button was pressed.
+const question=(title,html,yes='OK')=>dialog({title,html,yes}).then(v=>v!==null);
+// The same box with fields in it. Resolves with their values, or with null when it was called off.
+//   run(values)  may do the work and answer with a sentence; then the box stays open and shows it
+//   must         no way out except the yes button: for things that are shown only once
+//   ready(box)   runs when the box is on screen
+//   risky        a red yes button, for things that cannot be undone
+let boxes=Promise.resolve(),closeAsk=()=>{};   // closeAsk() takes the open box away, whatever it says
+function dialog(options){const mine=boxes.then(()=>showBox(options));boxes=mine.catch(()=>{});return mine}
+function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false,risky=false,ready=null}){
+  $('#askTitle').textContent=title;$('#askBody').innerHTML='<form id="askForm" novalidate>'+html+'</form><p class="wrong" id="askWrong" role="alert" hidden></p>';
+  const good=$('#askYes'),bad=$('#askNo'),form=$('#askForm'),wrong=$('#askWrong');
+  good.textContent=yes;good.disabled=false;good.classList.toggle('risky',risky);bad.textContent=no;bad.hidden=must||!no;
+  ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
+  return new Promise(done=>{
+    let answer=null,busy=false,gone=false;
+    const go=async()=>{
+      if(busy)return;
+      const values=Object.fromEntries(new FormData(form));let problem='';
+      if(run){
+        busy=true;good.disabled=true;wrong.hidden=true;ask.dataset.must='yes';
+        try{problem=await run(values)||''}catch(e){problem=Api.why(e)}
+        if(gone)return;
+        busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
+      }
+      if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
+      answer=values;ask.close();
+    };
+    form.onsubmit=e=>{e.preventDefault();go()};
+    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
+    // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
+    const end=()=>{
+      if(!answer&&!gone&&(must||busy)){ask.showModal();return}
+      ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};$('#askBody').replaceChildren();done(answer);
+    };
+    ask.addEventListener('close',end);
+    closeAsk=()=>{gone=true;ask.close()};
+    ask.showModal();
+    if(ready)ready(form);
+    const field=form.querySelector('input:not([type=radio],[type=checkbox])');
+    (field||(must?good:bad)).focus({preventScroll:true});ask.scrollTop=0;   // a long box starts at its top
+  });
+}
 
 // ======== src/js/store.js
 // Whose saves are in this browser right now?
@@ -2309,16 +2406,18 @@ window.addEventListener('storage',e=>{
   if(m&&m.from!==TAB_ID&&(!m.to||m.to===TAB_ID)&&Object.prototype.hasOwnProperty.call(onWire,m.type))onWire[m.type](m);
 });
 
-// ---- the lock. Browsers give it back by themselves when a tab closes or crashes.
+// ---- the lock (holdLock is in src/shared/page.js)
 const LOCK='berbs.games.play.';
-const canLock=!!(navigator.locks&&navigator.locks.request);
 let running='';       // the game open in this tab right now
 let letGo=()=>{};     // gives its lock back
+// The tab is closing. A big game saves when its own page goes away, but that comes after the page around it, too late for
+// the last upload (cloud.js) and for whoever waits for the turn. So it is told here, before everything else.
+window.addEventListener('pagehide',()=>{if(running)tellFrame()});
 
 // Waits in line for the lock. Resolves with a function that gives it back, rejects when the signal says stop.
 function askLock(id,signal){
   return new Promise((resolve,reject)=>{
-    navigator.locks.request(LOCK+id,{signal},()=>new Promise(done=>resolve(done))).catch(reject);
+    holdLock(LOCK+id,{signal},()=>new Promise(done=>resolve(done))).catch(reject);
   });
 }
 // Without locks (a plain http address, very old browsers) the other tabs are asked instead.
@@ -2355,7 +2454,7 @@ async function waitTurn(id,signal){
 async function takeTurns(ids){
   if(!canLock)return ids.length&&await someoneHas('*')?null:()=>{};
   const got=await Promise.all(ids.map(id=>new Promise(ok=>{
-    navigator.locks.request(LOCK+id,{ifAvailable:true},lock=>lock?new Promise(done=>ok(done)):ok(null)).catch(()=>ok(null));
+    holdLock(LOCK+id,{ifAvailable:true},lock=>lock?new Promise(done=>ok(done)):ok(null)).catch(()=>ok(null));
   })));
   const back=()=>got.forEach(f=>{if(f)f()});
   if(got.every(Boolean))return back;
@@ -2381,7 +2480,7 @@ const Api=(()=>{
   const offline=()=>new Problem('offline','The account server is not answering. Check your internet and try again in a moment.');
   const signedOut=()=>new Problem('signed-out','You are signed out. Please sign in again.');
   // Two tabs must never use the same refresh token at the same moment, so they take turns.
-  const inTurn=(name,job)=>canLock?navigator.locks.request(Store.BOX+name,job):job();
+  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):job();
 
   async function send(path,body,headers,{timeout=12000,keepalive=false}={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
@@ -2660,13 +2759,10 @@ const Cloud=(()=>{
   setInterval(()=>{if(!document.hidden&&!running&&on()&&!pause&&Date.now()-lastGood>=3e5)look()},6e4);
 
   // The page is closing: one last upload, sent without waiting for the answer. An upload that is on its way right now
-  // stops together with the page, so those saves are sent once more.
+  // stops together with the page, so those saves are sent once more. The game has written its save by now (tabs.js).
   window.addEventListener('pagehide',()=>{
     if(!on())return;
-    if(running){
-      if(!player.hidden)try{const w=screenBox.querySelector('iframe').contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
-      const slot=Rules.slotOfGame(running);if(slot)dirty.add(slot);
-    }
+    if(running){const slot=Rules.slotOfGame(running);if(slot)dirty.add(slot)}
     for(const slot of new Set([...dirty,...flying])){
       const k=Store.known(slot),mine=Store.slot(slot),sum=Rules.sum(mine);
       if(!k||!Number.isInteger(k.rev)||k.sum===sum||!Object.keys(mine).length||state[slot]==='clash'||state[slot]==='newer')continue;
@@ -3037,6 +3133,7 @@ function startGame(g){
   hold.hidden=true;hold.replaceChildren();
   remember(g.id);
   if(g.launch.type==='frame')openFrame(g);else openArcade(g);
+  goodbyeLast();   // behind the mini game's own "the page is closing"
 }
 // The lock is given back only when the game is really gone, so the next tab always finds a finished save.
 let closing=Promise.resolve(),uploading=Promise.resolve();
@@ -3064,13 +3161,18 @@ function openFrame(g){
   document.body.classList.add('riding');player.hidden=false;
   screenBox.replaceChildren(frame);
 }
-// The big games save when their page goes away. They are told first and removed a moment later, because
-// riders who are signed in save through encryption, and that needs a few milliseconds to finish.
+// The big games save when their page goes away. This tells them that it does.
+function tellFrame(){
+  const frame=screenBox.querySelector('iframe');
+  if(frame)try{const w=frame.contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
+}
+// They are told first and removed a moment later, because riders who are signed in save through encryption, and that needs
+// a few milliseconds to finish.
 async function closeFrame(){
   const frame=screenBox.querySelector('iframe');
   player.hidden=true;document.body.classList.remove('riding');
   if(!frame)return;
-  try{const w=frame.contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
+  tellFrame();
   await new Promise(r=>setTimeout(r,250));
   frame.remove();
 }
@@ -4303,25 +4405,15 @@ let newsAt=0,newsShown='',newsTimer;
 const hiddenNews=()=>{const v=read('hiddenNews',[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
 const newsNow=()=>Logic.liveNews(content.announcements,Date.now(),hiddenNews());
 
-function newsLink(n){
-  if(!n.link||!Logic.safeLink(n.link.to)||typeof n.link.label!=='string')return '';
-  const away=n.link.to[0]!=='#';
-  return '<a href="'+escText(n.link.to)+'"'+(away?' target="_blank" rel="noopener noreferrer"':'')+'>'+escText(n.link.label)+'</a>';
-}
-const newsIcon=n=>{
-  const own=typeof n.icon==='string'&&/^[a-z]+$/.test(n.icon)&&document.getElementById('i-'+n.icon)?n.icon:Logic.NEWS[n.type].icon;
-  return icon(own==='spark'?'spark':'i-'+own);
-};
 function showNews(){
   const list=newsNow();
   if(!list.length){newsBar.hidden=true;newsBar.replaceChildren();newsShown='';sizeNews();return}
   newsAt=(newsAt%list.length+list.length)%list.length;
-  const n=list[newsAt],stamp=n.id+'|'+newsAt+'|'+list.length+'|'+n.message+'|'+(n.title||'');
+  const n=list[newsAt],stamp=JSON.stringify([newsAt,list.length,n]);
   if(stamp===newsShown){sizeNews();return}
   newsShown=stamp;newsBar.hidden=false;newsBar.dataset.type=n.type;
   const held=document.activeElement&&newsBar.contains(document.activeElement)?document.activeElement.dataset.news:'';
-  newsBar.innerHTML='<div class="news-in"><span class="news-tag">'+(n.type==='urgent'?'<i class="news-dot"></i>':newsIcon(n))+
-    "Berb's Games: "+Logic.NEWS[n.type].label+'</span><p class="news-text">'+(n.title?'<strong>'+escText(n.title)+'.</strong> ':'')+escText(n.message)+newsLink(n)+'</p><div class="news-tools">'+
+  newsBar.innerHTML='<div class="news-in">'+newsLine(n)+'<div class="news-tools">'+
     (list.length>1?'<button type="button" data-news="-1" aria-label="Previous announcement">'+icon('i-prev')+'</button><span>'+(newsAt+1)+'/'+list.length+'</span><button type="button" data-news="1" aria-label="Next announcement">'+icon('i-next')+'</button>':'')+
     (n.dismissible!==false?'<button type="button" data-news="hide" aria-label="Hide this announcement" title="Hide">'+icon('i-x')+'</button>':'')+'</div></div>';
   if(held){const again=newsBar.querySelector('[data-news="'+held+'"]');if(again)again.focus()}
@@ -4454,61 +4546,14 @@ function drawWho(){
 }
 $('#buildTag').textContent='v'+UPDATES.launcher.version+' '+UPDATES.launcher.channel+' · build '+UPDATES.launcher.build+(BACKEND.test?' · test server':'');
 
-const sheet=$('#sheet'),ask=$('#ask');
+const sheet=$('#sheet');
 document.addEventListener('click',e=>{
   if(e.target.closest('#moreKnob')){tone([659,784],.07);sheet.showModal()}
   else if(e.target.closest('#sheetMenu a'))sheet.close();
   else if(e.target.closest('#ask a[href^="#/"]'))ask.close();
 });
 $('#sheetClose').onclick=()=>sheet.close();
-// A tap outside a dialog closes it.
-for(const d of [sheet,ask])d.addEventListener('click',e=>{
-  if(e.target!==d)return;
-  const r=d.getBoundingClientRect();
-  if(d.dataset.must!=='yes'&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
-});
-ask.addEventListener('cancel',e=>{if(ask.dataset.must==='yes')e.preventDefault()});
-// A yes or no question. Resolves with true only when the yes button was pressed.
-const question=(title,html,yes='OK')=>dialog({title,html,yes}).then(v=>v!==null);
-// The same box with fields in it. Resolves with their values, or with null when it was called off.
-//   run(values)  may do the work and answer with a sentence; then the box stays open and shows it
-//   must         no way out except the yes button: for things that are shown only once
-//   ready(box)   runs when the box is on screen
-//   risky        a red yes button, for things that cannot be undone
-let boxes=Promise.resolve();
-function dialog(options){const mine=boxes.then(()=>showBox(options));boxes=mine.catch(()=>{});return mine}
-function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false,risky=false,ready=null}){
-  $('#askTitle').textContent=title;$('#askBody').innerHTML='<form id="askForm" novalidate>'+html+'</form><p class="wrong" id="askWrong" role="alert" hidden></p>';
-  const good=$('#askYes'),bad=$('#askNo'),form=$('#askForm'),wrong=$('#askWrong');
-  good.textContent=yes;good.disabled=false;good.classList.toggle('risky',risky);bad.textContent=no;bad.hidden=must||!no;
-  ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
-  return new Promise(done=>{
-    let answer=null,busy=false;
-    const go=async()=>{
-      if(busy)return;
-      const values=Object.fromEntries(new FormData(form));let problem='';
-      if(run){
-        busy=true;good.disabled=true;wrong.hidden=true;ask.dataset.must='yes';
-        try{problem=await run(values)||''}catch(e){problem=Api.why(e)}
-        busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
-      }
-      if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
-      answer=values;ask.close();
-    };
-    form.onsubmit=e=>{e.preventDefault();go()};
-    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
-    // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
-    const end=()=>{
-      if(!answer&&(must||busy)){ask.showModal();return}
-      ask.removeEventListener('close',end);ask.dataset.must='no';done(answer);
-    };
-    ask.addEventListener('close',end);
-    ask.showModal();
-    if(ready)ready(form);
-    const field=form.querySelector('input:not([type=radio],[type=checkbox])');
-    (field||(must?good:bad)).focus({preventScroll:true});ask.scrollTop=0;   // a long box starts at its top
-  });
-}
+closeOutside(sheet);
 
 $('#themeKnob').onclick=()=>{
   const list=CHOICES.theme,next=list[(list.indexOf(setting('theme'))+1)%list.length];
@@ -4643,12 +4688,6 @@ function makeBackup(now=new Date()){
   const all=savedItems(),items={},damaged=[];
   for(const k of Object.keys(all).sort()){try{JSON.parse(all[k]);items[k]=all[k]}catch{damaged.push(k)}}
   return {file:{app:'berbs-games',kind:'save-backup',version:1,createdAt:now.toISOString(),items},damaged};
-}
-const dateStamp=(now=new Date())=>{const two=n=>String(n).padStart(2,'0');return now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())};
-function download(name,text,type){
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
 }
 function downloadBackup(){
   const now=new Date(),{file,damaged}=makeBackup(now);
@@ -5530,6 +5569,7 @@ osReduced.addEventListener('change',applyLook);
 window.addEventListener('resize',sizeNews);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeNews);
 
+goodbyeLast();
 applyLook();showSound();
 go();
 turnNews();

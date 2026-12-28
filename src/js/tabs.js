@@ -16,16 +16,18 @@ window.addEventListener('storage',e=>{
   if(m&&m.from!==TAB_ID&&(!m.to||m.to===TAB_ID)&&Object.prototype.hasOwnProperty.call(onWire,m.type))onWire[m.type](m);
 });
 
-// ---- the lock. Browsers give it back by themselves when a tab closes or crashes.
+// ---- the lock (holdLock is in src/shared/page.js)
 const LOCK='berbs.games.play.';
-const canLock=!!(navigator.locks&&navigator.locks.request);
 let running='';       // the game open in this tab right now
 let letGo=()=>{};     // gives its lock back
+// The tab is closing. A big game saves when its own page goes away, but that comes after the page around it, too late for
+// the last upload (cloud.js) and for whoever waits for the turn. So it is told here, before everything else.
+window.addEventListener('pagehide',()=>{if(running)tellFrame()});
 
 // Waits in line for the lock. Resolves with a function that gives it back, rejects when the signal says stop.
 function askLock(id,signal){
   return new Promise((resolve,reject)=>{
-    navigator.locks.request(LOCK+id,{signal},()=>new Promise(done=>resolve(done))).catch(reject);
+    holdLock(LOCK+id,{signal},()=>new Promise(done=>resolve(done))).catch(reject);
   });
 }
 // Without locks (a plain http address, very old browsers) the other tabs are asked instead.
@@ -62,7 +64,7 @@ async function waitTurn(id,signal){
 async function takeTurns(ids){
   if(!canLock)return ids.length&&await someoneHas('*')?null:()=>{};
   const got=await Promise.all(ids.map(id=>new Promise(ok=>{
-    navigator.locks.request(LOCK+id,{ifAvailable:true},lock=>lock?new Promise(done=>ok(done)):ok(null)).catch(()=>ok(null));
+    holdLock(LOCK+id,{ifAvailable:true},lock=>lock?new Promise(done=>ok(done)):ok(null)).catch(()=>ok(null));
   })));
   const back=()=>got.forEach(f=>{if(f)f()});
   if(got.every(Boolean))return back;

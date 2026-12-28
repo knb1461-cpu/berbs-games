@@ -6,25 +6,15 @@ let newsAt=0,newsShown='',newsTimer;
 const hiddenNews=()=>{const v=read('hiddenNews',[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
 const newsNow=()=>Logic.liveNews(content.announcements,Date.now(),hiddenNews());
 
-function newsLink(n){
-  if(!n.link||!Logic.safeLink(n.link.to)||typeof n.link.label!=='string')return '';
-  const away=n.link.to[0]!=='#';
-  return '<a href="'+escText(n.link.to)+'"'+(away?' target="_blank" rel="noopener noreferrer"':'')+'>'+escText(n.link.label)+'</a>';
-}
-const newsIcon=n=>{
-  const own=typeof n.icon==='string'&&/^[a-z]+$/.test(n.icon)&&document.getElementById('i-'+n.icon)?n.icon:Logic.NEWS[n.type].icon;
-  return icon(own==='spark'?'spark':'i-'+own);
-};
 function showNews(){
   const list=newsNow();
   if(!list.length){newsBar.hidden=true;newsBar.replaceChildren();newsShown='';sizeNews();return}
   newsAt=(newsAt%list.length+list.length)%list.length;
-  const n=list[newsAt],stamp=n.id+'|'+newsAt+'|'+list.length+'|'+n.message+'|'+(n.title||'');
+  const n=list[newsAt],stamp=JSON.stringify([newsAt,list.length,n]);
   if(stamp===newsShown){sizeNews();return}
   newsShown=stamp;newsBar.hidden=false;newsBar.dataset.type=n.type;
   const held=document.activeElement&&newsBar.contains(document.activeElement)?document.activeElement.dataset.news:'';
-  newsBar.innerHTML='<div class="news-in"><span class="news-tag">'+(n.type==='urgent'?'<i class="news-dot"></i>':newsIcon(n))+
-    "Berb's Games: "+Logic.NEWS[n.type].label+'</span><p class="news-text">'+(n.title?'<strong>'+escText(n.title)+'.</strong> ':'')+escText(n.message)+newsLink(n)+'</p><div class="news-tools">'+
+  newsBar.innerHTML='<div class="news-in">'+newsLine(n)+'<div class="news-tools">'+
     (list.length>1?'<button type="button" data-news="-1" aria-label="Previous announcement">'+icon('i-prev')+'</button><span>'+(newsAt+1)+'/'+list.length+'</span><button type="button" data-news="1" aria-label="Next announcement">'+icon('i-next')+'</button>':'')+
     (n.dismissible!==false?'<button type="button" data-news="hide" aria-label="Hide this announcement" title="Hide">'+icon('i-x')+'</button>':'')+'</div></div>';
   if(held){const again=newsBar.querySelector('[data-news="'+held+'"]');if(again)again.focus()}

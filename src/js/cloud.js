@@ -197,13 +197,10 @@ const Cloud=(()=>{
   setInterval(()=>{if(!document.hidden&&!running&&on()&&!pause&&Date.now()-lastGood>=3e5)look()},6e4);
 
   // The page is closing: one last upload, sent without waiting for the answer. An upload that is on its way right now
-  // stops together with the page, so those saves are sent once more.
+  // stops together with the page, so those saves are sent once more. The game has written its save by now (tabs.js).
   window.addEventListener('pagehide',()=>{
     if(!on())return;
-    if(running){
-      if(!player.hidden)try{const w=screenBox.querySelector('iframe').contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
-      const slot=Rules.slotOfGame(running);if(slot)dirty.add(slot);
-    }
+    if(running){const slot=Rules.slotOfGame(running);if(slot)dirty.add(slot)}
     for(const slot of new Set([...dirty,...flying])){
       const k=Store.known(slot),mine=Store.slot(slot),sum=Rules.sum(mine);
       if(!k||!Number.isInteger(k.rev)||k.sum===sum||!Object.keys(mine).length||state[slot]==='clash'||state[slot]==='newer')continue;

@@ -64,6 +64,7 @@ function startGame(g){
   hold.hidden=true;hold.replaceChildren();
   remember(g.id);
   if(g.launch.type==='frame')openFrame(g);else openArcade(g);
+  goodbyeLast();   // behind the mini game's own "the page is closing"
 }
 // The lock is given back only when the game is really gone, so the next tab always finds a finished save.
 let closing=Promise.resolve(),uploading=Promise.resolve();
@@ -91,13 +92,18 @@ function openFrame(g){
   document.body.classList.add('riding');player.hidden=false;
   screenBox.replaceChildren(frame);
 }
-// The big games save when their page goes away. They are told first and removed a moment later, because
-// riders who are signed in save through encryption, and that needs a few milliseconds to finish.
+// The big games save when their page goes away. This tells them that it does.
+function tellFrame(){
+  const frame=screenBox.querySelector('iframe');
+  if(frame)try{const w=frame.contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
+}
+// They are told first and removed a moment later, because riders who are signed in save through encryption, and that needs
+// a few milliseconds to finish.
 async function closeFrame(){
   const frame=screenBox.querySelector('iframe');
   player.hidden=true;document.body.classList.remove('riding');
   if(!frame)return;
-  try{const w=frame.contentWindow;w.dispatchEvent(new w.Event('pagehide'))}catch{}
+  tellFrame();
   await new Promise(r=>setTimeout(r,250));
   frame.remove();
 }

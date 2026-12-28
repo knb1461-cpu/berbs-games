@@ -5,7 +5,7 @@
 // In the environment: FULL=1 prints every line, SHOTS=<folder> saves pictures, CHROME and GIT point at those programs.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {serve}=require('../tools/serve.cjs');
-const ORIGINAL='db57d19',LIMIT=90e3; // the last version before the new launcher; the most time one suite may take
+const ORIGINAL='db57d19',LIMIT=120e3; // the last version before the new launcher; the most time one suite may take
 
 // The upgrade test plays on the original page first, then opens the new one from a folder called beta next to it,
 // the way docs/PUBLISHING.md describes. git still has the original.

@@ -8,7 +8,7 @@ const Api=(()=>{
   const offline=()=>new Problem('offline','The account server is not answering. Check your internet and try again in a moment.');
   const signedOut=()=>new Problem('signed-out','You are signed out. Please sign in again.');
   // Two tabs must never use the same refresh token at the same moment, so they take turns.
-  const inTurn=(name,job)=>canLock?navigator.locks.request(Store.BOX+name,job):job();
+  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):job();
 
   async function send(path,body,headers,{timeout=12000,keepalive=false}={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);

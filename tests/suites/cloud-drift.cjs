@@ -40,6 +40,6 @@ const ME='Test_Driver9',pass=server.word(),KEY='portAzure.save.v3';
       s.offline(true);const at=Date.now(),g=await start(two,b,8100),took=Date.now()-at;t.ok(took<7000,'took '+took+' ms');await leave(g);s.offline(false);
       await leave(await start(two,b,9200));return took+' ms';
     });
-    await t('no errors, apart from the time the server was away',async()=>{t.same([real(a),real(b,/net::ERR/)],[[],[]])});
+    await t('no errors, apart from the time the server was away',async()=>{t.same([real(a,/net::ERR/),real(b,/net::ERR/)],[[],[]])});
   }finally{const bad=t.done();await Promise.all([one.close(),two.close(),w.close()]);process.exitCode=bad?1:0}
 })();

@@ -26,12 +26,6 @@ function makeBackup(now=new Date()){
   for(const k of Object.keys(all).sort()){try{JSON.parse(all[k]);items[k]=all[k]}catch{damaged.push(k)}}
   return {file:{app:'berbs-games',kind:'save-backup',version:1,createdAt:now.toISOString(),items},damaged};
 }
-const dateStamp=(now=new Date())=>{const two=n=>String(n).padStart(2,'0');return now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())};
-function download(name,text,type){
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
-}
 function downloadBackup(){
   const now=new Date(),{file,damaged}=makeBackup(now);
   if(!Object.keys(file.items).length){tell('There is nothing saved in this browser yet.');return}
