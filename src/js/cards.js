@@ -29,10 +29,10 @@ function metaLine(g){
   if(g.version)bits.push('v'+g.version);
   if(g.tagline)bits.push(g.tagline);
   if(g.working)bits.push('Working title');
-  if(g.shelf==='mini'){const best=bestScore(g.id);if(best)bits.push('Best '+best)}
+  if(g.shelf==='mini')bits.push(bestLine(g.id));
   if(!bits.length)bits.push('Not built yet');
   const pic=g.icon||(g.version?'':'i-cone');
-  return '<p class="meta">'+(pic?icon(pic,pic==='spark'?'filled':''):'')+escText(bits.join(' · '))+'</p>';
+  return '<p class="meta">'+(pic?icon(pic,pic==='spark'?'filled':''):'')+escText(bits.filter(Boolean).join(' · '))+(g.shelf==='mini'?medalTag(g.id):'')+'</p>';
 }
 
 // The first sentence is set in bold; the words themselves are untouched.
@@ -60,9 +60,9 @@ function ticket(g){
 }
 
 function resumeStrip(r){
-  const g=gameById(r.id),best=g.shelf==='mini'?bestScore(g.id):'';
+  const g=gameById(r.id),best=g.shelf==='mini'?bestLine(g.id):'';
   return '<a class="resume" data-game="'+g.id+'" style="'+tint(g)+'" '+playAttrs(g)+'><span class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</span>'+
-    '<span class="resume-in"><span class="sr">Keep playing </span><b>'+escText(g.title)+'</b><small>'+escText(playedWhen(r))+(best?' · Best '+best:'')+'</small><span class="sr">, opens in a new tab</span></span>'+
+    '<span class="resume-in"><span class="sr">Keep playing </span><b>'+escText(g.title)+'</b><small>'+escText(playedWhen(r))+(best?' · '+best:'')+'</small><span class="sr">, opens in a new tab</span></span>'+
     '<span class="resume-go" aria-hidden="true">'+icon('start')+'</span></a>';
 }
 

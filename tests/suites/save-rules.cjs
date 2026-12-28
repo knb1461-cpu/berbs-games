@@ -12,7 +12,7 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
   await t('every game that can be played has a place for its save, and every achievement a real game',async()=>{
     for(const g of games.filter(g=>g.launch))t.ok(Rules.slotOfGame(g.id),g.id+' has no save');t.same(Rules.slotOfGame('evil'),'');
     const ids=new Set();for(const a of Rules.ACHIEVEMENTS){t.ok(!ids.has(a.id),a.id+' twice');ids.add(a.id);t.ok(a.goal>0&&a.title&&a.text&&Rules.SLOTS[a.slot],a.id);t.ok(!a.game||games.some(g=>g.id===a.game&&g.launch)&&Rules.SLOTS[a.slot].games.includes(a.game),a.id+' is about '+a.game)}t.ok(ids.size>=24,ids.size+' achievements');
-    const arcade=source('games/mini/arcade.js');for(const k of Object.keys(Rules.TOP))t.ok(arcade.includes("'"+k+"'")||arcade.includes('"'+k+'"')||arcade.includes(k),k+' is not in the arcade any more');
+    for(const k of Rules.MINIS)t.ok(source('games/mini/'+k+'.js').includes(k in Rules.TOP?'Mini.games.'+k+'=':'function start'),k+' is not in the arcade any more');
   });
   await t('the fingerprint: same content, same mark; Drift’s own second copy does not count',async()=>{
     const a={x:'1',y:'2'};t.same(Rules.sum(a),Rules.sum({y:'2',x:'1'}));t.ok(Rules.sum(a)!==Rules.sum({x:'2',y:'1'})&&Rules.sum({})!==Rules.sum(a)&&Rules.sum({ab:'c'})!==Rules.sum({a:'bc'}));
@@ -87,6 +87,16 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
     const p=Object.fromEntries(Rules.progress('wheelie',wheelie({best:54.9,distance:12345,owned:[0,0,3],trip39:{done:{1:1,2:1,99:1},found:Object.fromEntries(Array.from({length:50},(_,i)=>[i+1,1]))}})).map(x=>[x.id,x]));
     t.same([p['wheelie-100'].now,p['wheelie-100'].done,p['wheelie-10km'].now,p['wheelie-10km'].done,p['wheelie-bikes'].now,p['wheelie-story'].now,p['wheelie-secrets-all'].done],[54,false,10,true,2,2,true]);
     t.ok(!Rules.progress('drift',drift({best:9000,total:1,runs:1})).some(x=>x.done),'a save that cannot be true wins something');for(const [slot,items] of [['wheelie',{'sfwl.save.2':'[]'}],['drift',{'portAzure.save.v3':'5'}],['username',{[H+'nameCollection']:'{}'}],['launcher',{[H+'recent']:'"x"'}],['minis',{}]]){t.same(Rules.won(slot,items),[],slot);t.ok(typeof Rules.summary(slot,items)==='string')}
+  });
+  await t('medals: three steps for eight games, fewer turns are better in Match Mix, and nothing for nothing',async()=>{
+    t.same(Object.keys(Rules.MEDALS).sort(),[...Object.keys(Rules.TOP),'memory'].sort());
+    for(const [g,l] of Object.entries(Rules.MEDALS)){const miss=g==='memory'?1:-1;t.same([l.map(n=>Rules.medal(g,n)),l.map(n=>Rules.medal(g,n+miss))],[[1,2,3],[0,1,2]],g);t.same([0,-5,undefined,NaN].map(n=>Rules.medal(g,n)),[0,0,0,0],g)}
+    t.same([Rules.medal('chess',900),Rules.medal('toString',5)],[0,0]);
+  });
+  await t('mini game achievements: crowns from Chess and Four in a Row, a medal in all eight games, gold in three',async()=>{
+    const crown=(g,...ids)=>({[H+g+'.save']:J({version:1,best:{},low:{},count:Object.fromEntries(ids.map(x=>['beat-'+x,2])),has:[],set:{}})}),won=o=>Rules.won('minis',o).filter(x=>/^(chess|four|mini)-/.test(x)),step=n=>Object.fromEntries(Object.entries(Rules.MEDALS).map(([g,l])=>[g==='memory'?H+'fewestTurns.memory':H+'best.'+g,String(l[n])])),some=(o,n)=>Object.fromEntries(Object.entries(o).slice(0,n));
+    t.same([won(crown('chess','duck','pig')),won(crown('chess','rage')),won(crown('chess','shush')),won(crown('four','rage')),won(crown('four','shush'))],[[],['chess-hard'],['chess-hard'],[],['four-boss']]);
+    t.same([won(some(step(0),7)),won(step(0)),won(some(step(2),2)),won(some(step(2),3)),won(step(2)).sort()],[[],['mini-medals'],[],['mini-gold'],['mini-gold','mini-medals']]);t.same(Rules.progress('minis',some(step(0),7)).find(x=>x.id==='mini-medals').now,7);
   });
   await t('build numbers are compared as numbers',async()=>{for(const [a,b,want] of [['2026.12.27.2','2026.12.27.1',true],['2026.12.27','2026.12.27.1',false],['2026.12.100','2026.12.99',true],['2027.1.1','2026.12.31',true],['2026.12.22','2026.12.22',false],['','2026.1.1',false],['x','1',false]])t.same(Rules.newerBuild(a,b),want,a+' > '+b)});
   process.exitCode=t.done()?1:0;

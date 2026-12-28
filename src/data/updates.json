@@ -2,6 +2,30 @@
   "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
   "updates": [
     {
+      "id": "mini-games-2.0", "game": "site", "title": "All ten mini games, version 2.0", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "Every mini game has a mode for 2 players on one keyboard: WASD against the arrow keys",
+        "Grape Snake: a field without walls, and eight mazes",
+        "Duck Dash: ducking, holes, fences, flying pigs, a bubble, a magnet, and four skies",
+        "Pig Panic: golden pigs, angry ducks, and an endless mode with three hearts",
+        "Star Stack: next shapes, a shape to keep, combos, and 20 rows against the clock",
+        "Brick Blitz: eight walls, steel, bombs, six kinds of gifts, and a wall that keeps coming down",
+        "Star Patrol: ten waves with two bosses, shields, bombs, and a patrol that never ends",
+        "Moon Lander: eight moons with wind, flying rocks and moving pads, and a speed run",
+        "Chess and Four in a Row: four bots from Easy to Boss, and hints. Normal Chess tells you how good your move was",
+        "Match Mix: three sizes and 18 different pictures",
+        "Bronze, silver and gold medals in eight of the games, and four new achievements"
+      ],
+      "changed": [
+        "The picture is sharp on every screen, and the games run at the same speed on every computer",
+        "The games pause by themselves when you switch to another tab"
+      ],
+      "fixed": [],
+      "known": [
+        "Your old best scores still count. Some games give points a little differently now, so they may be easier or harder to beat"
+      ]
+    },
+    {
       "id": "username-0.2", "game": "username", "title": "Roll a Username is open", "version": "0.2", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
         "No code needed any more. Everybody can roll",

@@ -1,6 +1,5 @@
-// Shared helpers. The mini-game engine (games/mini/arcade.js) uses these by name:
-// $, $$, ns, read, save, tone, sprite, celebration, integer, pick, escText, stage, prefersReduced.
-// $, $$ and escText come from src/shared/page.js.
+// Shared helpers. The games in games/ use these by name: read, save, tone, celebration, integer, pick, prefersReduced,
+// and $, $$ and escText from src/shared/page.js.
 const ns='http://www.w3.org/2000/svg';
 const root=document.documentElement;
 const homeTitle=document.title;

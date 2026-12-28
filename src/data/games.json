@@ -60,64 +60,64 @@
     },
 
     {
-      "id": "lander", "shelf": "mini", "fresh": true, "title": "Moon Lander", "status": "playable",
-      "launch": { "type": "arcade", "route": "lander" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#ffce6e", "back": "#462596", "cover": "poster", "blurb": "Touch down softly. Save fuel.",
-      "categories": ["arcade"], "find": ["space", "rocket", "gravity"]
+      "id": "lander", "shelf": "mini", "fresh": true, "title": "Moon Lander", "status": "beta",
+      "launch": { "type": "arcade", "route": "lander" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#ffce6e", "back": "#462596", "cover": "poster", "blurb": "Touch down softly on eight moons.",
+      "categories": ["arcade", "friends"], "find": ["space", "rocket", "gravity", "2 player", "two player", "wasd"]
     },
     {
-      "id": "blitz", "shelf": "mini", "fresh": true, "title": "Brick Blitz", "status": "playable",
-      "launch": { "type": "arcade", "route": "blitz" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#ff90aa", "back": "#7d164a", "cover": "poster", "blurb": "Bounce the ball. Break every brick.",
-      "categories": ["arcade"], "find": ["ball", "paddle", "breaker"]
+      "id": "blitz", "shelf": "mini", "fresh": true, "title": "Brick Blitz", "status": "beta",
+      "launch": { "type": "arcade", "route": "blitz" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#ff90aa", "back": "#7d164a", "cover": "poster", "blurb": "Eight walls, gifts, bombs and a duel.",
+      "categories": ["arcade", "friends"], "find": ["ball", "paddle", "breaker", "2 player", "two player", "wasd"]
     },
     {
-      "id": "memory", "shelf": "mini", "fresh": true, "title": "Match Mix", "status": "playable",
-      "launch": { "type": "arcade", "route": "memory" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#90eccb", "back": "#055b78", "cover": "poster", "blurb": "Find all eight pairs in fewer turns.",
-      "categories": ["board"], "find": ["memory", "cards", "pairs", "tiles"]
+      "id": "memory", "shelf": "mini", "fresh": true, "title": "Match Mix", "status": "beta",
+      "launch": { "type": "arcade", "route": "memory" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#90eccb", "back": "#055b78", "cover": "poster", "blurb": "Find the pairs, alone or in turns.",
+      "categories": ["board", "friends"], "find": ["memory", "cards", "pairs", "tiles", "2 player", "two player", "wasd"]
     },
     {
-      "id": "patrol", "shelf": "mini", "fresh": true, "title": "Star Patrol", "status": "playable",
-      "launch": { "type": "arcade", "route": "patrol" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#70deff", "back": "#173e98", "cover": "poster", "blurb": "Blast space rocks. Guard your ship.",
-      "categories": ["arcade"], "find": ["space", "ship", "laser", "asteroid"]
+      "id": "patrol", "shelf": "mini", "fresh": true, "title": "Star Patrol", "status": "beta",
+      "launch": { "type": "arcade", "route": "patrol" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#70deff", "back": "#173e98", "cover": "poster", "blurb": "Ten waves, two bosses, one small ship.",
+      "categories": ["arcade", "friends"], "find": ["space", "ship", "laser", "asteroid", "2 player", "two player", "wasd"]
     },
     {
-      "id": "four", "shelf": "mini", "fresh": true, "title": "Four in a Row", "status": "playable",
-      "launch": { "type": "arcade", "route": "four" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#d6a8ff", "back": "#6330a9", "cover": "poster", "blurb": "Link four discs. Beat a bot or friend.",
-      "categories": ["board", "friends"], "find": ["discs", "connect", "bot"]
+      "id": "four", "shelf": "mini", "fresh": true, "title": "Four in a Row", "status": "beta",
+      "launch": { "type": "arcade", "route": "four" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#d6a8ff", "back": "#6330a9", "cover": "poster", "blurb": "Link four discs. Four bots, or a friend.",
+      "categories": ["board", "friends"], "find": ["discs", "connect", "bot", "2 player", "two player", "wasd"]
     },
     {
-      "id": "stack", "shelf": "mini", "title": "Star Stack", "status": "playable",
-      "launch": { "type": "arcade", "route": "stack" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "id": "stack", "shelf": "mini", "title": "Star Stack", "status": "beta",
+      "launch": { "type": "arcade", "route": "stack" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
       "accent": "#ffce39", "back": "#6627c1", "cover": "poster", "blurb": "Spin the shapes. Clear the rows.",
-      "categories": ["arcade", "board"], "find": ["blocks", "falling", "rows"]
+      "categories": ["arcade", "board", "friends"], "find": ["blocks", "falling", "rows", "2 player", "two player", "wasd"]
     },
     {
-      "id": "chess", "shelf": "mini", "title": "Chess", "status": "playable",
-      "launch": { "type": "arcade", "route": "chess" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#71ffed", "back": "#046676", "cover": "poster", "blurb": "Normal or Crazy. Bot or friend.",
-      "categories": ["board", "friends"], "find": ["king", "queen", "brilliant", "bot"]
+      "id": "chess", "shelf": "mini", "title": "Chess", "status": "beta",
+      "launch": { "type": "arcade", "route": "chess" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#71ffed", "back": "#046676", "cover": "poster", "blurb": "Normal or Crazy. Four bots, or a friend.",
+      "categories": ["board", "friends"], "find": ["king", "queen", "brilliant", "bot", "2 player", "two player", "wasd"]
     },
     {
-      "id": "snake", "shelf": "mini", "title": "Grape Snake", "status": "playable",
-      "launch": { "type": "arcade", "route": "snake" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "id": "snake", "shelf": "mini", "title": "Grape Snake", "status": "beta",
+      "launch": { "type": "arcade", "route": "snake" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
       "accent": "#bbf856", "back": "#392697", "cover": "poster", "blurb": "Eat grapes. Dodge your tail.",
-      "categories": ["arcade"], "find": ["grapes", "tail"]
+      "categories": ["arcade", "friends"], "find": ["grapes", "tail", "2 player", "two player", "wasd"]
     },
     {
-      "id": "dash", "shelf": "mini", "title": "Duck Dash", "status": "playable",
-      "launch": { "type": "arcade", "route": "dash" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "accent": "#67d3ff", "back": "#254ec3", "cover": "poster-duck", "blurb": "Jump the cones. Get the stars.",
-      "categories": ["arcade"], "find": ["duck", "jump", "runner", "berb"]
+      "id": "dash", "shelf": "mini", "title": "Duck Dash", "status": "beta",
+      "launch": { "type": "arcade", "route": "dash" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "accent": "#67d3ff", "back": "#254ec3", "cover": "poster-duck", "blurb": "Jump the cones. Duck the pigs.",
+      "categories": ["arcade", "friends"], "find": ["duck", "jump", "runner", "berb", "2 player", "two player", "wasd"]
     },
     {
-      "id": "pig", "shelf": "mini", "title": "Pig Panic", "status": "playable",
-      "launch": { "type": "arcade", "route": "pig" }, "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "id": "pig", "shelf": "mini", "title": "Pig Panic", "status": "beta",
+      "launch": { "type": "arcade", "route": "pig" }, "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
       "accent": "#ff7fbb", "back": "#a41663", "cover": "poster-pig", "blurb": "Tag the pigs before time runs out.",
-      "categories": ["arcade"], "find": ["pigs", "aim", "click", "fast"]
+      "categories": ["arcade", "friends"], "find": ["pigs", "aim", "click", "fast", "2 player", "two player", "wasd"]
     },
 
     {

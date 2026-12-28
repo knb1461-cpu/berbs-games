@@ -13,6 +13,7 @@
 .meta svg{width:18px;height:18px;margin-top:.08em;stroke-width:2.2}
 .shelf.main .meta{font-size:.86rem;gap:6px;letter-spacing:-.01em}
 .meta svg.filled{fill:currentColor;stroke:none}
+.meta .medal{font-size:1.12em;margin-top:.1em}
 html[data-theme=light] .meta{color:#6b2fb3;color:color-mix(in srgb,var(--accent) 34%,#35106b)}
 .desc{margin:7px 0 16px;color:var(--soft);line-height:1.42}
 .card .btn{width:100%;margin-top:auto;--btn:var(--accent)}

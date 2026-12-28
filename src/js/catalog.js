@@ -77,6 +77,22 @@ function bestScore(id){
   return n>0?n.toLocaleString('en-US'):'';
 }
 
+// Chess and Four in a Row have no score. There the strongest bot that was beaten counts.
+function beaten(id){
+  if(id!=='chess'&&id!=='four')return '';
+  const book=openBook(id),b=[...BOTS].reverse().find(b=>book.count('beat-'+b.id));
+  return b?b.label:'';
+}
+// All of it in a few words: "Best 440", "Best 11 turns", "Beat Hard".
+const bestLine=id=>{const best=bestScore(id),bot=beaten(id);return best?'Best '+best:bot?'Beat '+bot:''};
+
+// The medal that goes with it, as a small picture. Eight of the ten mini games have them.
+const MEDAL_NAME=['','Bronze','Silver','Gold'];
+function medalTag(id){
+  const n=Rules.medal(id,Number(read(id==='memory'?'fewestTurns.memory':'best.'+id,0))||0);
+  return n?'<i class="medal is-'+MEDAL_NAME[n].toLowerCase()+'" title="'+MEDAL_NAME[n]+' medal"></i><span class="sr"> '+MEDAL_NAME[n]+' medal</span>':'';
+}
+
 const AVATARS=[
   {id:'duck',label:'Berb'},{id:'love',label:'Love duck'},{id:'rage',label:'Rage duck'},
   {id:'pig',label:'Pig'},{id:'star',label:'Eye star'},{id:'shush',label:'Shush'}

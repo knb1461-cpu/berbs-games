@@ -1,7 +1,7 @@
 // Starting and leaving games. A game normally runs in its own tab; that tab is this same page with the
 // game's name after the # sign, so links like index.html#drift-rng keep working.
 const launcher=$('#launcher'),player=$('#player'),screenBox=$('#screen'),arcade=$('#arcade'),hold=$('#hold');
-const stage=$('#stage');   // games/mini/arcade.js draws in here
+const stage=$('#stage');   // the games that run inside this page draw in here
 const openedByLauncher=root.dataset.mode==='game'&&!!window.opener;
 const pageReady=new Promise(done=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',done,{once:true}):done());
 let visit=0;               // goes up on every page change, so late answers can be ignored
@@ -108,8 +108,8 @@ async function closeFrame(){
   frame.remove();
 }
 
-// The games that run inside this page. Each start function returns its own clean-up function.
-const arcadeGames={stack:startCasual,snake:startCasual,dash:startCasual,pig:startCasual,chess:startChess,username:startRoll,lander:startCasual,blitz:startCasual,patrol:startCasual,memory:startPairs,four:startFour,tennis:startTennis};
+// The games that run inside this page. Each start function returns its own clean-up function. The seven action games share one.
+const arcadeGames={lander:Mini.run,blitz:Mini.run,patrol:Mini.run,stack:Mini.run,snake:Mini.run,dash:Mini.run,pig:Mini.run,chess:startChess,four:startFour,memory:startPairs,username:startRoll,tennis:startTennis};
 let disposeGame=()=>{};
 function openArcade(g){
   $('#gameName').textContent=g.title;

@@ -45,7 +45,7 @@ const H='berbs.games.',W='2026.12.22',D='2026.12.20';
 
   // ---- records
   await t('mini game records only get better, and impossible ones are dropped',async()=>{
-    const r=await put('minis',{[H+'best.snake']:'300',[H+'fewestTurns.memory']:'15',[H+'best.pig']:'9999',[H+'best.lander']:'751',[H+'best.dash']:'-5',[H+'best.blitz']:'1.5',[H+'best.nope']:'3'},0);
+    const r=await put('minis',{[H+'best.snake']:'300',[H+'fewestTurns.memory']:'15',[H+'best.pig']:'9999',[H+'best.lander']:'2511',[H+'best.dash']:'-5',[H+'best.blitz']:'1.5',[H+'best.nope']:'3'},0);
     t.same([r.items,r.dropped.length],[{[H+'best.snake']:'300',[H+'fewestTurns.memory']:'15'},5]);
     const worse=await put('minis',{[H+'best.snake']:'100',[H+'fewestTurns.memory']:'30',[H+'best.stack']:'50'},1);t.same(worse.items,{[H+'best.snake']:'300',[H+'best.stack']:'50',[H+'fewestTurns.memory']:'15'});
     t.same((await put('minis',{[H+'fewestTurns.memory']:'7'},2)).code,'empty','seven turns cannot happen');

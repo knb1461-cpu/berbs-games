@@ -52,10 +52,10 @@ function cardPage(){
       return '<label'+(open?'':' class="shut"')+'><input type="radio" name="card" value="'+c.id+'"'+(c.id===cardOf(p)?' checked':'')+(open?'':' disabled')+'><span class="card-pick" data-card="'+c.id+'">'+(open?'':icon('lock'))+'</span><b>'+c.label+'</b>'+(open?'':'<small>'+c.needs+' achievements</small>')+'</label>';
     }).join('')+'</div></fieldset></section>'+
     '<div class="stack">'+accountBox()+'<section class="pane"><h2>Your numbers</h2><div class="tiles">'+statsHTML()+'</div><p class="fine">Counted since the new launcher came out. Older play time was never recorded, so it is not here.</p></section>'+
-    '<section class="pane"><h2>Mini game records</h2><table class="scores"><tbody>'+shelf('mini').map(g=>'<tr><th scope="row">'+escText(g.title)+'</th><td'+(bestScore(g.id)?'>'+bestScore(g.id):' class="none">None yet')+'</td></tr>').join('')+'</tbody></table></section></div></div>';
+    '<section class="pane"><h2>Mini game records</h2><table class="scores"><tbody>'+shelf('mini').map(g=>'<tr><th scope="row">'+escText(g.title)+'</th><td'+(bestLine(g.id)?'>'+medalTag(g.id)+(bestScore(g.id)||bestLine(g.id)):' class="none">None yet')+'</td></tr>').join('')+'</tbody></table></section></div></div>';
 }
 function statsHTML(){
-  const played=recent.filter(r=>r.n>0),opens=played.reduce((n,r)=>n+r.n,0),records=shelf('mini').filter(g=>bestScore(g.id)).length;
+  const played=recent.filter(r=>r.n>0),opens=played.reduce((n,r)=>n+r.n,0),records=shelf('mini').filter(g=>bestLine(g.id)).length;
   return [[played.length,'games tried'],[opens,'times opened'],[favorites.size,'favorites'],[records+'/'+shelf('mini').length,'mini records']].map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('');
 }
 // Shows the card as it is stored, also after the server said no to a change.
@@ -102,7 +102,7 @@ function readyCard(){
 // ---- the library: every game this player has, and what there still is to try
 function libraryRow(g,cups){
   const slot=Rules.slotOfGame(g.id),r=recent.find(r=>r.id===g.id),mine=cups.filter(t=>t.game===g.id),got=mine.filter(t=>t.won).length;
-  const save=g.shelf==='mini'?(bestScore(g.id)?'Best '+bestScore(g.id):''):Rules.summary(slot,Store.slot(slot));
+  const save=g.shelf==='mini'?bestLine(g.id):Rules.summary(slot,Store.slot(slot));
   return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+escText(g.title)+'</h2><p>'+
     escText([r?cap(playedWhen(r)):save?'':'Not played yet',r&&r.n?'Opened '+r.n+(r.n===1?' time':' times'):'',save].filter(Boolean).join(' · '))+'</p>'+
     (mine.length?'<p class="cups">'+icon('i-cup')+meter(got,mine.length,got+' of '+mine.length+' achievements')+'<small aria-hidden="true">'+got+'/'+mine.length+'</small></p>':'')+'</div>'+playButton(g)+'</article>';

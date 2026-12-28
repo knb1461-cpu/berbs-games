@@ -5,7 +5,9 @@
 | `sf-wheelie-life/game.html` | SF Wheelie Life 3.9, complete in one file | In its own frame, unchanged |
 | `drift-rng/game.html` | Drift RNG! 1.0, complete in one file | In its own frame, unchanged |
 | `table-tennis/` | Table Tennis 0.1 beta. [Its own guide](table-tennis/README.md) | Inside the page, started by `src/js/play.js` |
-| `mini/` | Ten mini games and Roll a Username | Inside the page, started by `src/js/play.js` |
+| `username/` | Roll a Username 0.2 beta. [Its own guide](username/README.md) | Inside the page, started by `src/js/play.js` |
+| `mini/` | The ten mini games 2.0 beta. [Their own guide](mini/README.md) | Inside the page, started by `src/js/play.js` |
+| `shared/people.js` | The duck, the pig and the other characters, so that games can draw them on a canvas | Used by the games inside the page |
 
 `sf-wheelie/` in the main folder holds SF Wheelie Life's changelog, checks and crew server. It stays where it is because its commands and links use that place.
 
@@ -20,9 +22,9 @@ All progress is in the browser's `localStorage`. These names must never change:
 | `sfwl.ranks`, `sfwl.bump.v1` | SF Wheelie Life records and one-time markers |
 | `wheelie-rush.bay.v1` | An older Wheelie game. Only read, never written |
 | `portAzure.save.v3`, `portAzure.save.v3.backup` | Drift RNG! |
-| `berbs.games.<game>.save` | A game's book of progress, see below. Used by `tennis` |
-| `berbs.games.best.<game>` | Best score of a mini game |
-| `berbs.games.fewestTurns.memory` | Match Mix record |
+| `berbs.games.<game>.save` | A game's book of progress, see below. Used by `tennis`, `username` and the ten mini games |
+| `berbs.games.best.<game>` | Best score of a mini game, in its first mode |
+| `berbs.games.fewestTurns.memory` | Match Mix record on the small field |
 | `berbs.games.nameCollection`, `berbs.games.equippedName` | Roll a Username |
 | `berbs.games.favorites`, `.sounds`, `.recent`, `.profile`, `.setting.*`, `.hiddenNews`, `.readNews`, `.seenUpdate` | The launcher |
 | `berbs.account.*` | Who is signed in, notes for the cloud, and the guest's saves while somebody is signed in. Never part of a backup |
@@ -89,12 +91,12 @@ Money, prizes or scores that players share with each other need more than this, 
 
 ## Add a small game
 
-1. Write a start function in `games/mini/arcade.js`. It draws into `stage` and returns a function that cleans up: timers, animation frames and sounds.
-2. Add the game to `arcadeGames` in `src/js/play.js`.
+1. Write `games/mini/<game>.js`. [mini/README.md](mini/README.md#write-an-action-game) shows what an action game needs. Any other kind is a start function that draws into `stage` and returns a function that cleans up: timers, animation frames and sounds.
+2. Add the file to `SCRIPTS` in `tools/build.cjs`, and the game to `arcadeGames` in `src/js/play.js`.
 3. Draw a cover as `games/mini/posters/<game>.svg` and add its name to `POSTERS` in `tools/build.cjs`.
 4. Add an entry to `src/data/games.json` with status `beta`, a version, a build number and both dates.
 5. Add an entry to `src/data/updates.json`.
-6. Want its record in the cloud? Add its id to `BEST`, `TOP` and the `minis` slot in `src/shared/rules.js`.
+6. Want its record in the cloud? Add its id to `MINIS`, `BEST`, `TOP` (the highest score that can really happen) and `MEDALS` in `src/shared/rules.js`.
 7. Build, check, test.
 
 ## Put a new version of a big game in

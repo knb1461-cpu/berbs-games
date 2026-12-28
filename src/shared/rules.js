@@ -56,7 +56,12 @@ const Rules=(()=>{
   const MINIS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'],BEST=['lander','blitz','patrol','stack','snake','dash','pig'];
   // The highest score that can really happen, worked out from each game's own scoring. Duck Dash and Star Stack never
   // end by themselves, so theirs is what a whole day without a single break would bring.
-  const TOP={lander:750,blitz:425,patrol:950,snake:2520,pig:600,dash:5e6,stack:1e8};
+  const TOP={lander:2510,blitz:6250,patrol:3680,snake:4020,pig:1000,dash:5e6,stack:1e8};
+  // Bronze, silver and gold for the first way to play each game. The games show them, the achievements count them. In Match
+  // Mix the lower number is the better one.
+  const MEDALS={lander:[600,1200,1800],blitz:[400,1800,4500],patrol:[700,1800,3300],stack:[2000,6000,15000],snake:[150,400,900],dash:[700,2000,5000],pig:[25,45,70],memory:[18,14,12]};
+  // 0 none, 1 bronze, 2 silver, 3 gold.
+  const medal=(game,n)=>{const l=own(MEDALS,game)?MEDALS[game]:null;return l&&n>0?l.filter(x=>l[0]>l[2]?n<=x:n>=x).length:0};
   const FEWEST_TURNS=8;
   // ---- a game's own book of progress: one saved value, berbs.games.<game>.save, always in this shape. A game that keeps its
   // progress this way gets cloud saves, putting two computers together and backups without any code of its own.
@@ -224,6 +229,7 @@ const Rules=(()=>{
   // ---- achievements. "of" reads the number from the opened save; the server awards one when it reaches "goal".
   const opened=(l,ids)=>ids.filter(id=>l.recent.some(r=>r.id===id&&num(r.n)>0)).length;
   const tier=n=>u=>u.names.filter(x=>x.tier>=n).length;
+  const medals=least=>m=>Object.keys(MEDALS).filter(g=>medal(g,m[g])>=least).length,beat=(m,game,...bots)=>bots.reduce((n,b)=>n+inBook(m.books[game],'count','beat-'+b),0);
   const ACHIEVEMENTS=[
     {id:'wheelie-first',slot:'wheelie',game:'wheelie',title:'First flight',text:'Hold a wheelie for 5 meters.',goal:5,of:s=>num(s.profile.best)},
     {id:'wheelie-100',slot:'wheelie',game:'wheelie',title:'Century rider',text:'One wheelie, 100 meters long.',goal:100,of:s=>num(s.profile.best)},
@@ -255,9 +261,13 @@ const Rules=(()=>{
     {id:'stack-2000',slot:'minis',game:'stack',title:'High rise',text:'Score 2,000 in Star Stack.',goal:2000,of:m=>m.stack},
     {id:'pig-25',slot:'minis',game:'pig',title:'Pig wrangler',text:'Catch 25 pigs in one round.',goal:25,of:m=>m.pig},
     {id:'lander-450',slot:'minis',game:'lander',title:'Soft landing',text:'Score 450 in Moon Lander.',goal:450,of:m=>m.lander},
-    {id:'blitz-all',slot:'minis',game:'blitz',title:'Not one brick left',text:'Clear the whole wall in Brick Blitz.',goal:375,of:m=>m.blitz},
+    {id:'blitz-all',slot:'minis',game:'blitz',title:'Not one brick left',text:'Clear the first wall in Brick Blitz.',goal:375,of:m=>m.blitz},
     {id:'patrol-700',slot:'minis',game:'patrol',title:'Clear skies',text:'Score 700 in Star Patrol.',goal:700,of:m=>m.patrol},
     {id:'memory-12',slot:'minis',game:'memory',title:'Elephant memory',text:'Match everything in 12 turns or fewer.',goal:1,of:m=>m.memory>=FEWEST_TURNS&&m.memory<=12?1:0},
+    {id:'chess-hard',slot:'minis',game:'chess',title:'Checkmate, boss',text:'Beat Hard or Boss in Chess, without Undo and Hint.',goal:1,of:m=>beat(m,'chess','rage','shush')},
+    {id:'four-boss',slot:'minis',game:'four',title:'Told you so',text:'Beat the Boss in Four in a Row, without Undo and Hint.',goal:1,of:m=>beat(m,'four','shush')},
+    {id:'mini-medals',slot:'minis',game:'',title:'Shiny things',text:'Win a medal in all eight mini games that have them.',goal:8,of:medals(1)},
+    {id:'mini-gold',slot:'minis',game:'',title:'Heavy pockets',text:'Win gold in three mini games.',goal:3,of:medals(3)},
 
     {id:'name-epic',slot:'username',game:'username',title:'Rare air',text:'Save an Epic name or better.',goal:1,of:tier(3)},
     {id:'name-mythic',slot:'username',game:'username',title:'One of one',text:'Save a Mythic name.',goal:1,of:tier(5)},
@@ -372,5 +382,5 @@ const Rules=(()=>{
   const FEEDBACK=['bug','idea','other'];
   const NEWS_ICONS=['horn','calendar','warn','party','spark','cone','gear','pad','screen','check','sun','moon','grape'];
 
-  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,book,bookUsed,LIMIT,sizeOf,TOP,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
+  return {HOME,RESERVED,usernameProblem,passwordProblem,cleanName,nameKey,AVATARS,CARDS,cardOpen,SLOTS,SLOT_IDS,slotOf,slotOfGame,book,bookUsed,LIMIT,sizeOf,TOP,MEDALS,MINIS,medal,clean,sum,open,summary,hasProgress,doubts,ACHIEVEMENTS,progress,won,merge,withRiders,adds,newerBuild,FEEDBACK,NEWS_ICONS,isObject};
 })();

@@ -89,8 +89,8 @@ VIEWS.mini={
   title:'Mini Games',
   html(){
     const g=dailyMini();
-    return pageTop(['Mini','Games'],'Ten small games. Your best scores are saved in this browser.','mint')+
-      (g?'<section class="pane daily" data-game="'+g.id+'" style="'+tint(g)+'"><div class="'+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="daily-in"><div><p class="when">Mini game of the day</p><h2>'+escText(g.title)+'</h2><p>'+escText(g.blurb)+(bestScore(g.id)?' Your best: '+bestScore(g.id)+'.':' No record yet.')+'</p></div>'+playButton(g)+'</div></section>':'')+
+    return pageTop(['Mini','Games'],'Ten small games, and every one of them has a mode for two players on one keyboard. Your best scores are saved in this browser.','mint')+
+      (g?'<section class="pane daily" data-game="'+g.id+'" style="'+tint(g)+'"><div class="'+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="daily-in"><div><p class="when">Mini game of the day</p><h2>'+escText(g.title)+'</h2><p>'+escText(g.blurb)+(bestScore(g.id)?' Your best: '+bestScore(g.id)+'. '+medalTag(g.id):beaten(g.id)?' You beat '+beaten(g.id)+'.':' No record yet.')+'</p></div>'+playButton(g)+'</div></section>':'')+
       '<section class="shelf minis five" aria-label="Mini games">'+shelf('mini').map(x=>gameCard(x,'h2')).join('')+'</section>';
   }
 };
@@ -102,9 +102,9 @@ VIEWS.recent={
     const list=recent.filter(r=>gameById(r.id));
     if(!list.length)return pageTop(['Recently','Played'])+emptyBox('Nothing played yet','Every game you open shows up here, newest first.','<a class="btn go" href="#/games">'+icon('i-grid')+'Pick a game</a>',true);
     return pageTop(['Recently','Played'],'Newest first. Taking a game off this list never touches its save.')+'<section class="history" aria-label="Recently played games">'+list.map(r=>{
-      const g=gameById(r.id),best=bestScore(g.id);
+      const g=gameById(r.id),best=bestLine(g.id);
       return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+escText(g.title)+'</h2><p>'+
-        escText(cap(playedWhen(r)))+(r.n?' · Opened '+r.n+(r.n===1?' time':' times'):'')+(g.shelf==='mini'&&best?' · Best '+best:'')+'</p></div>'+playButton(g)+
+        escText(cap(playedWhen(r)))+(r.n?' · Opened '+r.n+(r.n===1?' time':' times'):'')+(g.shelf==='mini'&&best?' · '+best:'')+'</p></div>'+playButton(g)+
         '<button type="button" class="knob" data-forget="'+g.id+'" aria-label="Take '+escText(g.title)+' off this list" title="Take off this list">'+icon('i-x')+'</button></article>';
     }).join('')+'</section>';
   }
