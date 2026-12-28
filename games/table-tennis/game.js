@@ -51,7 +51,7 @@ const startTennis=(()=>{
   }
 
   const face=id=>id==='pig'?'<canvas class="tt-pig" width="200" height="200"></canvas>':avatar(id);
-  const drawPigs=box=>box.querySelectorAll('.tt-pig').forEach(cv=>{const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,100,100);TennisView.drawPig(c)});
+  const drawPigs=box=>box.querySelectorAll('.tt-pig').forEach(cv=>{const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,100,100);People.drawPig(c)});
   const kmh=v=>Math.round(v*3.6);
   const cap=(k,cls='')=>'<kbd'+(cls?' class="'+cls+'"':'')+'>'+k+'</kbd>';
   const wasd='<span class="tt-keys">'+cap('W')+cap('A')+cap('S')+cap('D')+'</span>',arrows='<span class="tt-keys">'+cap('↑')+cap('←')+cap('↓')+cap('→')+'</span>';
@@ -328,7 +328,7 @@ const startTennis=(()=>{
     const watch=new ResizeObserver(()=>layout());watch.observe(area);
     // The lettering on the boards and the characters may arrive a moment after the game.
     document.fonts&&document.fonts.ready.then(()=>{if(!gone){views.forEach(v=>v.view.repaint());layout()}});
-    ORDER.forEach(TennisView.person);
+    ORDER.forEach(id=>People.get(id));
     newMatch({kind:'demo'});home();last=performance.now();request();
     return ()=>{gone=true;cancelAnimationFrame(raf);clearTimeout(callTimer);clearTimeout(tipTimer);watch.disconnect();views.forEach(v=>v.off.abort())};
   };
