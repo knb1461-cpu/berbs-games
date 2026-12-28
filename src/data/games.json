@@ -33,13 +33,13 @@
     },
     {
       "id": "username", "shelf": "main", "title": "Roll a Username", "status": "beta",
-      "launch": { "type": "arcade", "route": "username", "needsCode": true },
-      "version": "0.1", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
-      "tagline": "Local multiplayer", "icon": "group", "accent": "#5df7ee", "cover": "question-star",
-      "blurb": "Roll rare names solo or challenge a friend on this device.",
-      "pitch": "Every roll makes a brand new name. Most are common. A few are mythic. Bring your beta code.",
+      "launch": { "type": "arcade", "route": "username" },
+      "version": "0.2", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
+      "tagline": "Open for everybody", "icon": "group", "accent": "#5df7ee", "cover": "question-star",
+      "blurb": "Roll rare names. Solo, or against a friend.",
+      "pitch": "Every roll makes a brand new name. Most are common, one in 200 is Mythic, and some come out glitching. No code needed any more.",
       "categories": ["friends", "arcade"],
-      "find": ["name", "luck", "rng", "gamertag", "random", "code"]
+      "find": ["name", "luck", "rng", "gamertag", "random", "code", "wasd", "two player", "2 player"]
     },
     {
       "id": "drift", "shelf": "main", "title": "Drift RNG!", "status": "playable",

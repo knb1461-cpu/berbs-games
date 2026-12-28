@@ -31,7 +31,7 @@ check('SF Wheelie Life and Drift RNG are byte for byte the versions we expect',(
   }
 });
 check('every save key the games use is still the same, and is part of the backup',()=>{
-  const uses={'games/sf-wheelie-life/game.html':['sfwl.save.2','sfwl.ranks','sfwl.vault.'],'games/drift-rng/game.html':['portAzure.save.v3'],'games/mini/arcade.js':['nameCollection','equippedName','fewestTurns.memory'],'src/js/core.js':['berbs.games.']};
+  const uses={'games/sf-wheelie-life/game.html':['sfwl.save.2','sfwl.ranks','sfwl.vault.'],'games/drift-rng/game.html':['portAzure.save.v3'],'games/mini/arcade.js':['fewestTurns.memory'],'games/username/game.js':['nameCollection','equippedName'],'src/js/core.js':['berbs.games.']};
   for(const [file,keys] of Object.entries(uses))for(const k of keys)assert.ok(text(file).includes(k),file+' no longer mentions '+k);
   for(const k of ['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.rider','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup','berbs.games.best.snake','berbs.games.nameCollection'])assert.ok(Logic.ownsKey(k),k+' is not in the backup');
   for(const k of ['sfwl.other','someone.else','berbs.games.','',null,'berbs.wire'])assert.ok(!Logic.ownsKey(k),k+' should not be in the backup');

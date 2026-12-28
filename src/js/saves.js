@@ -2,7 +2,7 @@
 const SAVE_GROUPS=[
   {name:'SF Wheelie Life',has:k=>k.startsWith('sfwl.')||k==='wheelie-rush.bay.v1'},
   {name:'Drift RNG!',has:k=>k.startsWith('portAzure.')},
-  {name:'Roll a Username',has:k=>k==='berbs.games.nameCollection'||k==='berbs.games.equippedName'},
+  {name:'Roll a Username',has:k=>['berbs.games.nameCollection','berbs.games.equippedName','berbs.games.username.save'].includes(k)},
   {name:'Mini game records',has:k=>k.startsWith('berbs.games.best.')||k.startsWith('berbs.games.fewestTurns.')},
   {name:'Launcher settings and favorites',has:()=>true}
 ];

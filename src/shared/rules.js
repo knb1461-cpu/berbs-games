@@ -153,6 +153,7 @@ const Rules=(()=>{
     return {favorites:list(parse(items[HOME+'favorites'],[])).filter(x=>typeof x==='string'),recent:list(parse(items[HOME+'recent'],[])).filter(goodRecent)};
   }
   const goodRoll=v=>isObject(v)&&typeof v.name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v.name)&&Number.isInteger(v.tier)&&v.tier>=0&&v.tier<6;
+  const finish=v=>Number.isInteger(v.fx)&&v.fx>0&&v.fx<5?v.fx:0;   // Shiny, Neon, Holo, Glitch
   const goodRecent=r=>isObject(r)&&typeof r.id==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(r.id)&&Number.isFinite(r.at)&&r.at>=0;
   const doneIn=(p,k)=>isObject(p.trip39)&&isObject(p.trip39[k])?Object.keys(p.trip39[k]).filter(i=>p.trip39[k][i]&&+i>=1&&+i<=50).length:0;
   const driftLevel=d=>1+Math.floor(Math.sqrt(Math.max(0,num(d.xp))/480));
@@ -170,7 +171,7 @@ const Rules=(()=>{
     }
     if(slot==='drift')return items['portAzure.save.v3']?[cash(s.money),'level '+driftLevel(s),say(cars(s),'car')].join(' · '):'';
     if(slot==='tennis'){const rally=inBook(s.book,'best','rally'),won=inBook(s.book,'count','won');return [s.beaten?s.beaten+' of 6 rivals beaten':won?say(won,'win'):'',rally?'rally of '+rally:''].filter(Boolean).join(' · ')}
-    if(slot==='username')return s.names.length?say(s.names.length,'saved name'):'';
+    if(slot==='username'){const n=inBook(s.book,'count','rolls');return [s.names.length?say(s.names.length,'saved name'):'',n?say(n,'roll'):''].filter(Boolean).join(' · ')}
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
   }
@@ -260,6 +261,9 @@ const Rules=(()=>{
 
     {id:'name-epic',slot:'username',game:'username',title:'Rare air',text:'Save an Epic name or better.',goal:1,of:tier(3)},
     {id:'name-mythic',slot:'username',game:'username',title:'One of one',text:'Save a Mythic name.',goal:1,of:tier(5)},
+    {id:'name-100',slot:'username',game:'username',title:'One more, then bed',text:'Roll 100 names.',goal:100,of:u=>inBook(u.book,'count','rolls')},
+    {id:'name-words',slot:'username',game:'username',title:'Walking dictionary',text:'Find 100 words for the album.',goal:100,of:u=>u.book.has.filter(w=>/^[abc]-/.test(w)).length},
+    {id:'name-finish',slot:'username',game:'username',title:'Extra sauce',text:'Save a name with a finish.',goal:1,of:u=>u.names.filter(v=>finish(v)>0).length},
 
     {id:'site-hearts',slot:'launcher',game:'',title:'Big heart',text:'Put a heart on 3 games.',goal:3,of:l=>new Set(l.favorites).size},
     {id:'site-minis',slot:'launcher',game:'',title:'One of each',text:'Open all ten mini games.',goal:10,of:l=>opened(l,SLOTS.minis.games)}
@@ -292,12 +296,13 @@ const Rules=(()=>{
     }
     if(slot==='username'){
       const a=open(slot,mine),b=open(slot,theirs),was=base?open(slot,base):null,out=new Map();
-      for(const v of [...a.names,...b.names])if(!out.has(v.name))out.set(v.name,{name:v.name,tier:v.tier});
+      for(const v of [...a.names,...b.names]){const fx=Math.max(finish(v),out.has(v.name)?finish(out.get(v.name)):0);if(!out.has(v.name)||fx)out.set(v.name,{name:v.name,tier:v.tier,...(fx?{fx}:{})})}
       const equipped=was&&a.equipped===was.equipped?b.equipped:a.equipped||b.equipped;
       let names=[...out.values()];
-      // The game keeps 60 names. Over that, the most common of the oldest ones go first, never the one being worn.
-      while(names.length>60){
-        let worst=-1;names.forEach((v,i)=>{if(v.name!==equipped&&(worst<0||v.tier<=names[worst].tier))worst=i});
+      // The game keeps 200 names. Over that, the most common of the oldest ones go first, never the one being worn.
+      const worth=v=>[1,2,3,4,5,8][v.tier]+[0,4,6,8,10][finish(v)];
+      while(names.length>200){
+        let worst=-1;names.forEach((v,i)=>{if(v.name!==equipped&&(worst<0||worth(v)<=worth(names[worst])))worst=i});
         names.splice(worst,1);
       }
       const next={};
@@ -321,7 +326,7 @@ const Rules=(()=>{
     const a=open(slot,mine),b=open(slot,theirs);
     if(slot==='tennis')return bookAdds(a.book,b.book);
     if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])))||MINIS.some(g=>bookAdds(a.books[g],b.books[g]));
-    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name))||bookAdds(a.book,b.book);
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name&&finish(w)>=finish(v)))||bookAdds(a.book,b.book);
     return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
   }
   function mergeLauncher(base,mine,theirs){

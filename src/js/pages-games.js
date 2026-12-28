@@ -14,7 +14,7 @@ function spotCard(g){
   const mini=g.shelf==='mini';
   return '<article class="spot-card" data-game="'+g.id+'"><div class="spot-art '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="spot-in">'+
     '<p class="spot-tag">'+(mini?'Mini game of the day':'Featured')+' '+statusChip(g)+'</p><h2>'+escText(g.title)+'</h2>'+metaLine(g)+
-    '<p class="spot-pitch">'+escText(g.pitch||g.blurb)+'</p>'+playButton(g,g.launch.needsCode?'':'Play now')+'</div></article>';
+    '<p class="spot-pitch">'+escText(g.pitch||g.blurb)+'</p>'+playButton(g,'Play now')+'</div></article>';
 }
 function spotHTML(){
   const list=spotGames();

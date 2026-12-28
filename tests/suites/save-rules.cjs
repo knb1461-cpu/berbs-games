@@ -47,9 +47,9 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
     t.same(Rules.won('tennis',s({best:{rally:40},count:{won:6,clean:1,duck:1,love:1,pig:1,star:1,rage:1,shush:1}})).sort(),['tennis-all','tennis-clean','tennis-first','tennis-rally']);t.same(Rules.won('tennis',s({best:{rally:39},count:{won:0}})),[]);
     t.same(Rules.won('tennis',s({count:{won:1,shush:1}})),[],'the last rival before the first one');t.same(Rules.won('tennis',s({count:{won:1,duck:1,love:1}})),[],'two rivals with one win');
   });
-  await t('saved names: all of them, sixty at most, the rare ones and the one you wear stay',async()=>{
+  await t('saved names: all of them, two hundred at most, the rare ones, the finishes and the one you wear stay',async()=>{
     const list=(n,tier,p)=>Array.from({length:n},(_,i)=>({name:p+i,tier})),slot=(names,on)=>({[H+'nameCollection']:J(names),...(on?{[H+'equippedName']:J(on)}:{})});
-    const r=Rules.merge('username',null,slot([...list(40,0,'Common'),{name:'Mine',tier:0}],'Mine'),slot([...list(30,2,'Rare'),{name:'Mythic1',tier:5}])),names=read(r,'nameCollection');t.same(names.length,60);t.ok(names.some(n=>n.name==='Mine')&&names.some(n=>n.name==='Mythic1')&&names.filter(n=>n.tier===2).length===30);t.same(read(r,'equippedName'),'Mine');
+    const r=Rules.merge('username',null,slot([...list(140,0,'Common'),{name:'Mine',tier:0},{name:'Holo1',tier:0,fx:3},{name:'Both',tier:1}],'Mine'),slot([...list(90,2,'Rare'),{name:'Mythic1',tier:5},{name:'Both',tier:1,fx:2},{name:'Odd',tier:1,fx:9}])),names=read(r,'nameCollection');t.same(names.length,200);t.ok(names.some(n=>n.name==='Mine')&&names.some(n=>n.name==='Mythic1')&&names.some(n=>n.name==='Holo1'&&n.fx===3)&&names.filter(n=>n.tier===2).length===90);t.same(names.filter(n=>n.name==='Both'||n.name==='Odd'),[{name:'Both',tier:1,fx:2},{name:'Odd',tier:1}]);t.same(read(r,'equippedName'),'Mine');
     const base=slot(list(2,1,'A'),'A0');t.same(read(Rules.merge('username',base,slot(list(2,1,'A'),'A0'),slot(list(2,1,'A'),'A1')),'equippedName'),'A1','the newer choice of the other computer');t.same(read(Rules.merge('username',null,slot([{name:'<b>',tier:1},{name:'ok',tier:9},{name:'Fine',tier:1}]),slot([])),'nameCollection'),[{name:'Fine',tier:1}]);
   });
   await t('favorites and settings: what one side changed counts, what one side took off is gone',async()=>{
@@ -70,7 +70,7 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
   });
   await t('is there anything the account does not have yet?',async()=>{
     const best=(k,n)=>({[H+k]:String(n)}),adds=(slot,x,y)=>[Rules.adds(slot,x,y),Rules.adds(slot,y,x)];t.same(adds('minis',best('best.snake',50),best('best.snake',40)),[true,false]);t.same(adds('minis',best('fewestTurns.memory',12),best('fewestTurns.memory',14)),[true,false]);t.same(adds('minis',best('best.pig',5),best('best.dash',5)),[true,true]);
-    const names=(...n)=>({[H+'nameCollection']:J(n.map(name=>({name,tier:1})))});t.same(adds('username',names('A','B'),names('A')),[true,false]);t.same(adds('launcher',{[H+'favorites']:'["pig"]'},{[H+'favorites']:'["pig"]',[H+'recent']:J([{id:'snake',at:5,n:1}])}),[false,true]);
+    const names=(...n)=>({[H+'nameCollection']:J(n.map(name=>({name,tier:1})))});t.same(adds('username',names('A','B'),names('A')),[true,false]);t.same(adds('username',{[H+'nameCollection']:J([{name:'A',tier:1,fx:1}])},names('A')),[true,false]);t.same(adds('launcher',{[H+'favorites']:'["pig"]'},{[H+'favorites']:'["pig"]',[H+'recent']:J([{id:'snake',at:5,n:1}])}),[false,true]);
     t.same([adds('drift',drift(),drift()),adds('drift',drift({money:1}),drift())],[[false,false],[true,true]]);
   });
 

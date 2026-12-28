@@ -13,9 +13,9 @@ const text=(...p)=>fs.readFileSync(file(...p),'utf8').replace(/^\uFEFF/,'').repl
 const base64=(...p)=>fs.readFileSync(file(...p)).toString('base64');
 const sha=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 
-const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','games/table-tennis/table-tennis.css','src/styles/news.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
+const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','games/table-tennis/table-tennis.css','games/username/username.css','src/styles/news.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
 // The order matters. store.js finishes a swap that was cut off, so it comes before anything reads a save.
-const SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','core','src/shared/dialog.js','store','catalog','cards','tabs','api','cloud','account',...['engine','view','game'].map(f=>'games/table-tennis/'+f+'.js'),'play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
+const SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','core','src/shared/dialog.js','store','catalog','cards','tabs','api','cloud','account',...['engine','view','game'].map(f=>'games/table-tennis/'+f+'.js'),'games/username/names.js','games/username/game.js','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
 // The admin dashboard is a page of its own, made from the same shared parts.
 const ADMIN_STYLES=['tokens','base','news','shell','cards','pages','account'].map(f=>'src/styles/'+f+'.css').concat('src/admin/admin.css');
 const ADMIN_SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','src/shared/dialog.js','src/admin/core.js','api',...['keyfile','door','announcements','games','changelog','feedback','website','keys','main'].map(f=>'src/admin/'+f+'.js')];

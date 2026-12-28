@@ -1,4 +1,4 @@
-// The ten mini games and Roll a Username, moved here from index.html.
+// The ten mini games, moved here from index.html.
 // Game rules, scoring and save keys are unchanged. Two lines differ from the original page:
 // the duck comes from duckNode() and the Match Mix pictures come from posterSVG(), because the
 // old versions copied them out of menu cards that no longer exist inside a game tab.
@@ -790,106 +790,6 @@ function startChess(key,on){
     position=current().s;options=rules.legal(position);end='';selected=-1;blocks=null;promotion.hidden=true;render()
   };
   setup();return ()=>clearTimeout(timer)
-}
-
-// An offline beta invitation, checked each time the player enters.
-function startRoll(key,on){
-  let timer=0,rolling=false,duo=false,turn=0,rounds=0,players=[[],[]],current=null;
-  const grades=['Common','Uncommon','Rare','Epic','Legendary','Mythic'];
-  const colors=['#e4d6ff','#aafa73','#55e7fa','#db96ff','#ffe052','#ff79a7'];
-  const beginnings=['Frost','Ghost','Pixel','Turbo','Sleepy','Orbit','Neon','Mango','Goose','Night','Static','Tiny','Grape','Sky','Blitz','Velvet','Wild','Dusty','Sunny','Lunar','Rocket','Cyber','Jelly','Cloud','Sonic','Zero','Lowkey','Spicy','Secret','Silly','Quick','Glitch','Plasma','Storm','Nova','Silent','Lucky','Crazy','Purple','Flying'];
-  const endings=['Pilot','Kiwi','Duck','Toast','Berb','Rider','Panda','Spark','Bee','Cat','Drive','Drift','Waffle','Vortex','Star','Axle','Echo','Wheel','Orbit','Shift','Ninja','Wolf','Bird','Chick','Cobra','Dash','Rocket','Peach','Banana','Potato','Skater','Tide','Whale','Ace','Runner','Fox','Bean','Pebble','Shark','Gecko'];
-  const good=v=>v&&typeof v.name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v.name)&&Number.isInteger(v.tier)&&v.tier>=0&&v.tier<6;
-  const raw=read('nameCollection',[]);let collection=Array.isArray(raw)?raw.filter(good).slice(0,60):[];
-  let equipped=read('equippedName','');if(!collection.some(c=>c.name===equipped))equipped='';
-  function generate(){
-    const n=Math.random(),tier=n<.435?0:n<.72?1:n<.886?2:n<.968?3:n<.995?4:5;
-    const a=pick(beginnings),b=pick(endings);
-    return {name:[a+b+(100+integer(900)),a+'_'+b+(1+integer(9)),a+b,'x'+a+b+'x',pick(['OG','Ultra','Prime'])+b,pick(['Berb','Quack','Nova','Rift','Halo','Vex','Zap','Zen','Echo','Jet'])][tier],tier}
-  }
-  stage.innerHTML='<form class="arc-panel gate" id="betaGate" autocomplete="off"><div class="lock-art"><svg aria-hidden="true"><use href="#lock"/></svg></div><span class="eyebrow">Private beta</span><h3>Roll a Username</h3><label for="invite">Enter your beta code</label><input aria-label="Beta code" id="invite" type="password" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" required><div role="alert" id="codeError"></div><button type="submit" class="primary">Unlock beta</button></form>';
-  const field=$('#invite');
-  field.focus({preventScroll:true});
-  $('#betaGate').onsubmit=e=>{
-    e.preventDefault();
-    if(field.value.trim()!=='Diddy'){
-      $('#codeError').textContent='Wrong code. Try again.';field.setAttribute('aria-invalid','true');field.select();tone([310,185],.1);return;
-    }
-    field.value='';tone([493,740,988]);openLobby()
-  };
-  function collect(){
-    if(!current)return;
-    const i=collection.findIndex(x=>x.name===current.name);
-    if(i<0){
-      if(collection.length>=60){
-        const last=collection.at(-1)?.name===equipped?collection.length-2:collection.length-1;
-        collection.splice(last,1)
-      }
-      collection.unshift(current);save('nameCollection',collection);
-      if(!equipped){equipped=current.name;save('equippedName',equipped)}
-      tone([784,1047]);list();
-    }
-    $('#keep').disabled=true;$('#keep').textContent='Saved';
-  }
-  function list(){
-    $('#equipped').textContent=equipped?'@'+equipped:'No name equipped';
-    $('#nameCount').textContent=collection.length+' / 60';
-    $('#nameList').innerHTML=collection.length?collection.map((v,i)=>'<button type="button" data-equip="'+i+'" style="--rarity:'+colors[v.tier]+'" aria-pressed="'+(equipped===v.name)+'"><span>@'+escText(v.name)+'</span><small>'+(equipped===v.name?'Equipped':grades[v.tier])+'</small></button>').join(''):'<p>Save a name you like, then tap it here to equip it.</p>';
-  }
-  function duel(){
-    $('#duel').hidden=!duo;
-    if(!duo)return;
-    $('#duel').innerHTML=players.map((rolls,i)=>'<div class="'+(i===turn&&rounds<6?'active':'')+'"><b>Player '+(i+1)+'</b> · '+rolls.length+'/3<p>'+rolls.reduce((s,x)=>s+x.tier+1,0)+' pts</p></div>').join('');
-  }
-  function reset(){
-    rounds=turn=0;players=[[],[]];current=null;
-    $('#nameResult').textContent='@???';$('#nameResult').style.color='white';$('#rarity').textContent='Ready';
-    $('#roundNote').textContent=duo?'Take three rolls each. Rarer names earn more points.':'Roll a new name. Save the best ones.';
-    $('#keep').textContent='Save name';$('#keep').disabled=true;$('#roll').textContent=duo?'Player 1 roll':'Roll';
-    $('#solo').setAttribute('aria-pressed',String(!duo));$('#pair').setAttribute('aria-pressed',String(duo));duel()
-  }
-  function finish(){
-    current=generate();rolling=false;
-    const display=$('#nameResult');display.textContent='@'+current.name;display.style.color=colors[current.tier];$('#rarity').textContent=grades[current.tier];
-    const known=collection.some(v=>v.name===current.name);
-    $('#keep').disabled=known;$('#keep').textContent=known?'Saved':'Save name';$('#roll').disabled=false;
-    tone([440,554,659,880,1047,1318].slice(0,current.tier+1),.084);if(current.tier>=2)celebration(display);
-    if(duo){
-      players[turn].push(current);
-      let message='Player '+(turn+1)+' got '+(current.tier+1)+(current.tier?' points.':' point.');
-      turn=1-turn;rounds++;
-      if(rounds===6){
-        const score=players.map(a=>a.reduce((sum,v)=>sum+v.tier+1,0));
-        message+=' '+(score[0]===score[1]?'It’s a tie!':'Player '+(score[0]>score[1]?1:2)+' wins!');$('#roll').textContent='Rematch';
-      }else{
-        message+=' Pass to Player '+(turn+1)+'.';$('#roll').textContent='Player '+(turn+1)+' roll';
-      }
-      $('#roundNote').textContent=message;duel();
-    }
-    $('#roll').focus({preventScroll:true})
-  }
-  function roll(){
-    if(rolling)return;if(duo&&rounds===6){reset();return}
-    rolling=true;$('#roll').disabled=true;$('#keep').disabled=true;$('#keep').textContent='Save name';$('#rarity').textContent='Rolling…';
-    let count=0;
-    function animate(){
-      if(++count>7||prefersReduced.matches){finish();return}
-      $('#nameResult').textContent='@'+pick(beginnings)+pick(endings);$('#nameResult').style.color='#f4e7ff';
-      tone([250+count*50],.035,.014);timer=setTimeout(animate,54+count*5);
-    }
-    animate()
-  }
-  function openLobby(){
-    stage.innerHTML='<div id="lobby"><div class="arc-panel roll-main"><div class="choose"><button id="solo">Solo</button><button id="pair">2 players</button></div><div class="currentName">Equipped <strong id="equipped"></strong></div>'+
-      '<div class="roll-hero"><div id="rarity"></div><strong id="nameResult" aria-live="polite"></strong></div><div id="duel"></div><p id="roundNote" role="status"></p><div class="roll-actions"><button class="primary" id="roll">Roll</button><button class="chip" id="keep">Save name</button></div></div>'+
-      '<aside class="arc-panel collection"><h3>My names</h3><div class="count"><span>Saved on this device</span><span id="nameCount"></span></div><div id="nameList"></div><p class="collectionNote">At 60 names, saving replaces your oldest unequipped name.</p></aside></div>';
-    $('#roll').onclick=roll;$('#keep').onclick=collect;
-    $('#solo').onclick=()=>{if(!rolling&&duo){duo=false;reset()}};
-    $('#pair').onclick=()=>{if(!rolling&&!duo){duo=true;reset()}};
-    $('#nameList').onclick=e=>{const b=e.target.closest('[data-equip]');if(!b)return;equipped=collection[+b.dataset.equip].name;save('equippedName',equipped);list();tone([659,988])};
-    reset();list();$('#roll').focus({preventScroll:true});
-  }
-  return ()=>clearTimeout(timer)
 }
 
 // Additional mini games

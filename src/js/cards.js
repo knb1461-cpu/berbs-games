@@ -21,8 +21,7 @@ function playButton(g,text){
     return '<button type="button" class="btn go" disabled>'+icon(down||shut?'i-cone':'lock')+(down?'Under repair':shut?'Closed for now':'Coming soon')+'</button>';
   }
   if(membersOnly(g))return '<a class="btn go" href="'+accountLink()+'">'+icon('lock')+'Account needed<span class="sr"> for '+escText(g.title)+'</span></a>';
-  const code=g.launch.needsCode;
-  return '<a class="btn go" '+playAttrs(g)+'>'+icon(code?'lock':'start')+(text||(code?'Enter code':'Play'))+'<span class="sr"> '+(code?'for ':'')+escText(g.title)+', opens in a new tab</span></a>';
+  return '<a class="btn go" '+playAttrs(g)+'>'+icon('start')+(text||'Play')+'<span class="sr"> '+escText(g.title)+', opens in a new tab</span></a>';
 }
 
 function metaLine(g){

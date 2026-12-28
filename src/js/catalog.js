@@ -33,8 +33,8 @@ let favorites=loadFavorites();
 
 // A game's own book of progress (src/shared/rules.js says what is in it). Every change is stored right away.
 function openBook(id){
-  let b=Rules.book(read(id+'.save',null),id);
-  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),of=(part,k)=>own(b[part],k)?b[part][k]:0,store=()=>{b=Rules.book(b,id);return save(id+'.save',b)};
+  let b=Rules.book(read(id+'.save',null),id),held=0;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),of=(part,k)=>own(b[part],k)?b[part][k]:0,store=()=>{if(held)return true;b=Rules.book(b,id);return save(id+'.save',b)};
   return {
     best:k=>of('best',k),low:k=>of('low',k),count:k=>of('count',k),has:k=>b.has.includes(k),get:(k,other)=>own(b.set,k)?b.set[k]:other,
     // The next four answer whether anything changed: a new record, a lower number, the new total, something unlocked.
@@ -42,7 +42,8 @@ function openBook(id){
     under(k,n){const old=of('low',k);if(!(n>0)||old&&n>=old)return false;b.low[k]=n;store();return true},
     add(k,n=1){b.count[k]=of('count',k)+n;store();return b.count[k]},
     win(k){if(b.has.includes(k))return false;b.has.push(k);store();return true},
-    put(k,v){b.set[k]=v;store()}
+    put(k,v){b.set[k]=v;store()},
+    all(work){held++;try{work()}finally{held--}return store()}   // several changes, stored once
   };
 }
 const bookStarted=id=>Rules.bookUsed(Rules.book(read(id+'.save',null),id));
@@ -86,6 +87,11 @@ function loadProfile(){
 }
 let profile=loadProfile();
 const rolledName=()=>{const n=read('equippedName','');return typeof n==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(n)?n:''};
+// The rolled name the way the game shows it: in the color of its tier and with its finish.
+function rolledTag(){
+  const n=rolledName(),all=n?read('nameCollection',[]):[],v=(Array.isArray(all)?all:[]).find(v=>v&&v.name===n)||{},f=Names.FINISHES[v.fx],t=Names.TIERS[v.tier];
+  return n?'<span class="rolled"><span class="uname'+(f&&f.id?' fx-'+f.id:'')+'"'+(t?' style="--rarity:'+t.color+'"':'')+' data-text="@'+n+'">@'+n+'</span></span>':'';
+}
 const displayName=()=>{const p=person();return p.name||p.username||(rolledName()?'@'+rolledName():'Guest')};
 function avatar(id){
   if(id==='love'||id==='rage')return '<span class="sticker '+(id==='rage'?'ragebird':'lovebird')+'"></span>';

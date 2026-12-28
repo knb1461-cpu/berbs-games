@@ -41,6 +41,7 @@ html[data-theme=light] .pane>h2 svg{color:#7a1fd1}
 [data-card=checker]{background:linear-gradient(#0b0713b8,#0b0713b8),repeating-conic-gradient(#0d0a14 0 25%,#ece7f5 0 50%) 0 0/34px 34px!important}
 [data-card=gold]{--card-ink:#2b1700;background:linear-gradient(135deg,#e0a11b,#ffe07a 46%,#d8930f)!important}
 .id-card .id-text small{color:inherit;opacity:.92}
+.rolled{display:inline-block;margin:5px 8px 0 0;padding:2px 10px 3px;border-radius:8px;background:#0b0619d9;border:1px solid #ffffff2e;font-size:1rem}
 .id-card .id-text strong{text-shadow:0 2px #0000004d}
 [data-card=gold] .id-text strong{text-shadow:0 1px #ffffff8c}
 /* Long words get smaller letters, so a name is not cut in half. */

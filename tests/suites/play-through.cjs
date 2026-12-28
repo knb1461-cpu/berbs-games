@@ -1,7 +1,6 @@
 'use strict';
 // Plays small games to a real result and checks that the launcher notices. Same steps on the original page.
-const {launch,sleep,suite,BASE,ROOT}=require('../driver.cjs'),fs=require('node:fs');
-const CODE=/field\.value\.trim\(\)!=='([^']+)'/.exec(fs.readFileSync(ROOT+'/games/mini/arcade.js','utf8'))[1];
+const {launch,sleep,suite,BASE}=require('../driver.cjs');
 (async()=>{const b=await launch(),t=suite('Playing small games to the end');try{
   const home=await b.open(BASE+'#/home',[1366,768]);await home.until("!document.querySelector('#boot')");
   const gone=async g=>{for(let i=0;i<40&&!g.closed;i++)await sleep(80);t.ok(g.closed,'tab stayed open')};
@@ -17,10 +16,8 @@ const CODE=/field\.value\.trim\(\)!=='([^']+)'/.exec(fs.readFileSync(ROOT+'/game
     t.same(await g.eval("localStorage.getItem('berbs.games.fewestTurns.memory')"),String(turns));t.same(g.problems,[]);await g.click('#leaveGame');await gone(g);
     await home.until("document.querySelector('.minis [data-game=memory] .meta').textContent.includes('Best "+turns+" turns')",2500);return turns+' turns';
   });
-  await t('Roll a Username: wrong code refused, right code opens it, a kept name becomes the profile name',async()=>{
-    const g=await start('username');await g.eval("document.querySelector('#invite').focus();1");await g.type('nope');await g.key('Enter');await sleep(80);
-    t.ok(/Wrong code/.test(await g.eval("document.querySelector('#codeError').textContent")));
-    await g.eval("document.querySelector('#invite').value='';1");await g.type(CODE);await g.key('Enter');await g.until("!!document.querySelector('#roll')");await g.click('#roll');
+  await t('Roll a Username: opens without a code, and a kept name becomes the profile name',async()=>{
+    const g=await start('username');await g.until("!!document.querySelector('#roll')");await g.click('#roll');
     await g.until("!document.querySelector('#keep').disabled");await g.click('#keep');const name=await g.eval("JSON.parse(localStorage.getItem('berbs.games.equippedName'))");t.ok(/^\w+$/.test(name),'name '+name);t.same(g.problems,[]);
     await g.click('#leaveGame');await gone(g);await home.until("document.querySelector('#who').textContent==='@"+name+"'",2500);
   });

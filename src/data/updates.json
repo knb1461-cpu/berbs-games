@@ -2,6 +2,23 @@
   "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
   "updates": [
     {
+      "id": "username-0.2", "game": "username", "title": "Roll a Username is open", "version": "0.2", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "No code needed any more. Everybody can roll",
+        "Four finishes: Shiny, Neon, Holo and Glitch. Any name can have one, even a Common",
+        "An album with 140 words. Every new word makes you a little luckier",
+        "Every 10th roll is a Lucky roll, every 100th a Super roll. A Legendary comes within 90 rolls, a Mythic within 600",
+        "Auto roll, fast roll, and names can be kept by themselves",
+        "A new duel for 2 players on one keyboard, WASD against the arrow keys, with re-rolls",
+        "The real odds, right in the game"
+      ],
+      "changed": [
+        "Your collection has room for 200 names instead of 60, and can be sorted",
+        "The old beta code still does something: 10 % more luck. Everybody who already has names gets that without typing it"
+      ],
+      "fixed": [], "known": []
+    },
+    {
       "id": "table-tennis-0.1", "game": "tennis", "title": "New: Table Tennis", "version": "0.1", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
         "A real table tennis game: real sizes, real gravity, spin, the net and the official rules",

@@ -169,49 +169,6 @@ body.gaming {overflow:hidden}
  .movesWrap{grid-row:3}
  #verdict{min-height:74px}
 }
-/* Username game */
-#arcade[data-id=username]{--game:#5df7ee}
-.gate{text-align:center;width:min(93vw,420px);padding:clamp(24px,4vw,44px) clamp(20px,3.1vw,39px);background:radial-gradient(ellipse at top,#532296,#1d1039 75%)}
-.gate .eyebrow{font-size:.93rem;color:#62ffef}
-#arcade .gate h3{font-size:clamp(1.18rem,3vw,1.61rem);margin-top:10px;margin-bottom:28px;color:#fff}
-.gate label{display:block;margin-bottom:9px}
-.lock-art{position:relative;width:88px;aspect-ratio:1;border-radius:26px;border:3px solid #130321;box-shadow:0 6px #150422,0 0 30px #55fcf872;display:grid;place-items:center;margin:0 auto 26px;transform:rotate(-8deg);background:var(--game)}
-.lock-art svg{stroke:#150523;width:50px;height:50px}
-.gate input{display:block;box-sizing:border-box;width:100%;font:bold 1.4rem var(--comic);color:white;letter-spacing:.18em;text-align:center;border-radius:11px;background:#120625;border:2px solid #b580fc;outline:none;padding:10px}
-.gate input:focus{border-color:var(--game)}
-.gate input[aria-invalid=true]{border-color:#ff83ac}
-#codeError{min-height:34px;color:#ff95bf;padding-block:6px;font-weight:bold}
-.gate button{width:100%;min-height:48px}
-#lobby{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;width:min(94vw,940px)}
-.roll-main,.collection{padding:clamp(17px,2.4vw,29px)}
-.currentName{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;overflow-wrap:anywhere;font-size:1rem;color:#d7bdf9;margin:18px auto}
-.currentName strong{color:#fff}
-.roll-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse,#351a77,#0c0721 84%);min-height:clamp(144px,24vh,234px);border:2px solid #895aed;border-radius:14px;display:grid;place-content:center;gap:10px;text-align:center;padding:14px 5px}
-.roll-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff8 1px,transparent 1.5px) 0 0/33px 27px,repeating-conic-gradient(from 15deg,transparent 0deg 8deg,#ae60ff30 9deg 10deg);mask-image:radial-gradient(ellipse,transparent 18%,black 100%)}
-#nameResult{font-size:clamp(1.31rem,3vw,2rem);line-height:1.25;text-shadow:0 2px 0 #250836;overflow-wrap:anywhere}
-#rarity{color:#efdbff;letter-spacing:.06em;font-size:1rem}
-#roundNote{text-align:center;min-height:48px;margin:16px 0 9px}
-.roll-actions,#duel{display:grid;gap:12px;grid-template-columns:1.15fr 1fr}
-#duel{grid-template-columns:1fr 1fr;text-align:center;margin-top:16px}
-#duel div{padding:8px 4px;border:2px solid #543577;border-radius:9px}
-#duel .active{border-color:var(--mint)}
-#duel p{color:var(--mint)}
-.roll-actions button{min-height:48px}
-.collection{display:flex;flex-direction:column}
-.collection .count{display:flex;justify-content:space-between;color:#d7bcfc;font-size:.94rem;margin-bottom:13px}
-#nameList{background:#140624;border:1px solid #60428f;border-radius:11px;overflow-y:auto;padding:9px;max-height:min(46vh,428px);flex:auto}
-#nameList p{margin:12px;color:#d9c4fd}
-#nameList button{display:flex;width:100%;flex-direction:column;padding:10px;border-radius:7px;font-weight:bold;text-align:left;color:var(--rarity);overflow-wrap:anywhere}
-#nameList small{color:#dfcff2;font-size:.9rem}
-#nameList button[aria-pressed=true],#nameList button:hover{background:#46296e}
-.collectionNote{margin-top:14px;font-size:.9rem;color:#cbb2eb}
-@media(max-width:740px){
- #lobby{width:min(93vw,490px);display:flex;flex-direction:column}
- #nameList{max-height:240px}
- .roll-actions button{font-size:.92rem;padding-inline:6px}
- #duel{font-size:.88rem}
-}
-
 /* Pass-and-play boards */
 .table-game{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(20px,3vw,48px)}
 .board-wing{width:min(62vw,calc(100dvh - 197px),615px);min-width:320px}

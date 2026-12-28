@@ -35,15 +35,16 @@ function accountBox(){
 // ---- the player card
 const cardOf=p=>Rules.CARDS.some(c=>c.id===p.card)?p.card:'midnight';
 const nameSize=name=>{const n=Math.max(...name.split(' ').map(w=>[...w].length));return n>14?'longer':n>9?'long':''};
+// Finished HTML: the account's name, and the name from Roll a Username in its colors.
 function underName(){
   const p=Account.player();
-  if(!p)return rolledName()?'Rolled username: @'+rolledName():'Guest player';
+  if(!p)return rolledTag()||'Guest player';
   const since=Date.parse(p.since);
-  return p.username+(Number.isFinite(since)?' · Player since '+new Date(since).toLocaleDateString('en-US',{month:'long',year:'numeric'}):'');
+  return escText(p.username+(Number.isFinite(since)?' · Player since '+new Date(since).toLocaleDateString('en-US',{month:'long',year:'numeric'}):''))+rolledTag();
 }
 function cardPage(){
   const p=person(),list=trophies(),n=list.filter(t=>t.won).length,off=Account.state()==='over'?' disabled':'',signed=!!Account.player();
-  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+escText(displayName())+'</strong><small>'+escText(underName())+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
+  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+escText(displayName())+'</strong><small>'+underName()+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
     '<label class="field">Display name<input id="nameBox" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+escText(signed?p.username:rolledName()?'@'+rolledName():'Guest')+'" value="'+escText(p.name)+'"'+off+'></label><p class="fine" id="nameNote" role="status">This is the name on your card. Better not use your real one.</p>'+
     '<fieldset class="field"'+off+'><legend>Picture</legend><div class="faces">'+AVATARS.map(a=>'<label><input type="radio" name="face" value="'+a.id+'"'+(a.id===p.avatar?' checked':'')+' aria-label="'+a.label+'"><span class="face">'+avatar(a.id)+'</span></label>').join('')+'</div></fieldset>'+
     '<fieldset class="field"'+off+'><legend>Card theme</legend><div class="card-picks">'+Rules.CARDS.map(c=>{

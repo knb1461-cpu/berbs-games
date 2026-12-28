@@ -386,49 +386,6 @@ body.gaming {overflow:hidden}
  .movesWrap{grid-row:3}
  #verdict{min-height:74px}
 }
-/* Username game */
-#arcade[data-id=username]{--game:#5df7ee}
-.gate{text-align:center;width:min(93vw,420px);padding:clamp(24px,4vw,44px) clamp(20px,3.1vw,39px);background:radial-gradient(ellipse at top,#532296,#1d1039 75%)}
-.gate .eyebrow{font-size:.93rem;color:#62ffef}
-#arcade .gate h3{font-size:clamp(1.18rem,3vw,1.61rem);margin-top:10px;margin-bottom:28px;color:#fff}
-.gate label{display:block;margin-bottom:9px}
-.lock-art{position:relative;width:88px;aspect-ratio:1;border-radius:26px;border:3px solid #130321;box-shadow:0 6px #150422,0 0 30px #55fcf872;display:grid;place-items:center;margin:0 auto 26px;transform:rotate(-8deg);background:var(--game)}
-.lock-art svg{stroke:#150523;width:50px;height:50px}
-.gate input{display:block;box-sizing:border-box;width:100%;font:bold 1.4rem var(--comic);color:white;letter-spacing:.18em;text-align:center;border-radius:11px;background:#120625;border:2px solid #b580fc;outline:none;padding:10px}
-.gate input:focus{border-color:var(--game)}
-.gate input[aria-invalid=true]{border-color:#ff83ac}
-#codeError{min-height:34px;color:#ff95bf;padding-block:6px;font-weight:bold}
-.gate button{width:100%;min-height:48px}
-#lobby{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;width:min(94vw,940px)}
-.roll-main,.collection{padding:clamp(17px,2.4vw,29px)}
-.currentName{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;overflow-wrap:anywhere;font-size:1rem;color:#d7bdf9;margin:18px auto}
-.currentName strong{color:#fff}
-.roll-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse,#351a77,#0c0721 84%);min-height:clamp(144px,24vh,234px);border:2px solid #895aed;border-radius:14px;display:grid;place-content:center;gap:10px;text-align:center;padding:14px 5px}
-.roll-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff8 1px,transparent 1.5px) 0 0/33px 27px,repeating-conic-gradient(from 15deg,transparent 0deg 8deg,#ae60ff30 9deg 10deg);mask-image:radial-gradient(ellipse,transparent 18%,black 100%)}
-#nameResult{font-size:clamp(1.31rem,3vw,2rem);line-height:1.25;text-shadow:0 2px 0 #250836;overflow-wrap:anywhere}
-#rarity{color:#efdbff;letter-spacing:.06em;font-size:1rem}
-#roundNote{text-align:center;min-height:48px;margin:16px 0 9px}
-.roll-actions,#duel{display:grid;gap:12px;grid-template-columns:1.15fr 1fr}
-#duel{grid-template-columns:1fr 1fr;text-align:center;margin-top:16px}
-#duel div{padding:8px 4px;border:2px solid #543577;border-radius:9px}
-#duel .active{border-color:var(--mint)}
-#duel p{color:var(--mint)}
-.roll-actions button{min-height:48px}
-.collection{display:flex;flex-direction:column}
-.collection .count{display:flex;justify-content:space-between;color:#d7bcfc;font-size:.94rem;margin-bottom:13px}
-#nameList{background:#140624;border:1px solid #60428f;border-radius:11px;overflow-y:auto;padding:9px;max-height:min(46vh,428px);flex:auto}
-#nameList p{margin:12px;color:#d9c4fd}
-#nameList button{display:flex;width:100%;flex-direction:column;padding:10px;border-radius:7px;font-weight:bold;text-align:left;color:var(--rarity);overflow-wrap:anywhere}
-#nameList small{color:#dfcff2;font-size:.9rem}
-#nameList button[aria-pressed=true],#nameList button:hover{background:#46296e}
-.collectionNote{margin-top:14px;font-size:.9rem;color:#cbb2eb}
-@media(max-width:740px){
- #lobby{width:min(93vw,490px);display:flex;flex-direction:column}
- #nameList{max-height:240px}
- .roll-actions button{font-size:.92rem;padding-inline:6px}
- #duel{font-size:.88rem}
-}
-
 /* Pass-and-play boards */
 .table-game{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(20px,3vw,48px)}
 .board-wing{width:min(62vw,calc(100dvh - 197px),615px);min-width:320px}
@@ -642,6 +599,162 @@ body.gaming {overflow:hidden}
 @media(prefers-reduced-motion:reduce){.tt-call.is-on{animation-duration:1.5s;animation-name:tt-calm}}
 @keyframes tt-calm{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
 html[data-motion=off] .tt-call.is-on{animation-name:tt-calm}
+
+/* Roll a Username */
+#arcade[data-id=username]{--game:#5df7ee}
+
+/* ---- a name in its color, and the four finishes. The player card in the launcher uses these too. */
+.uname{color:var(--rarity,#fff);overflow-wrap:anywhere}
+.fx-shiny,.fx-holo{color:transparent;-webkit-background-clip:text;background-clip:text;text-shadow:none!important}
+.fx-shiny{background-image:linear-gradient(105deg,var(--rarity,#ffe9a8) 42%,#fff 50%,var(--rarity,#ffe9a8) 58%);background-size:260% 100%;animation:fx-slide 2.8s linear infinite}
+.fx-holo{background-image:linear-gradient(90deg,#ff7ab8,#ffe66d,#7dffb0,#6ddcff,#c58bff,#ff7ab8);background-size:300% 100%;animation:fx-slide 5s linear infinite}
+.fx-neon{color:#fff;text-shadow:0 0 3px #fff,0 0 9px var(--rarity,#5df7ee),0 0 20px var(--rarity,#5df7ee)!important;animation:fx-neon 3.4s linear infinite}
+.fx-glitch{position:relative;display:inline-block}
+.fx-glitch::before,.fx-glitch::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.fx-glitch::before{color:#ff2e7e;transform:translate(-2px,1px);animation:fx-glitch 1.7s steps(1) infinite}
+.fx-glitch::after{color:#29f0ff;transform:translate(2px,-1px);animation:fx-glitch 2.3s steps(1) infinite reverse}
+@keyframes fx-slide{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes fx-neon{0%,7%,11%,100%{opacity:1}9%{opacity:.55}}
+@keyframes fx-glitch{0%{clip-path:inset(8% 0 62% 0)}20%{clip-path:inset(70% 0 8% 0);transform:translate(3px,1px)}40%{clip-path:inset(38% 0 40% 0)}60%{clip-path:inset(0 0 82% 0);transform:translate(-4px,0)}80%{clip-path:inset(55% 0 25% 0)}100%{clip-path:inset(20% 0 55% 0)}}
+
+/* ---- solo */
+.roll-game{width:min(95vw,1040px)}
+.roll-solo{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px}
+.roll-main,.collection{position:relative;padding:clamp(15px,2vw,24px);min-width:0}
+.roll-main{display:flex;flex-direction:column;overflow:hidden}
+.roll-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:14px}
+.roll-worn{color:#cdb6ee;font-size:.96rem;min-width:0;overflow-wrap:anywhere}
+.roll-worn strong{color:#fff}
+.roll-hero{position:relative;isolation:isolate;overflow:hidden;flex:1;min-height:clamp(168px,31vh,292px);display:grid;place-content:center;justify-items:center;gap:9px;text-align:center;padding:14px 10px;border-radius:15px;border:3px solid var(--rarity,#8f6fd0);background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--rarity,#8f6fd0) 24%,#1b0c3c),#0a0519 78%);box-shadow:inset 0 0 46px #05010e,0 0 24px -8px var(--rarity,#8f6fd0);transition:border-color .16s,box-shadow .3s;cursor:pointer}
+.roll-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#ffffff0d 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,#ffffff0d 1px,transparent 1px) 0 0/26px 26px;-webkit-mask-image:radial-gradient(ellipse,transparent 12%,#000);mask-image:radial-gradient(ellipse,transparent 12%,#000)}
+.roll-eye{position:absolute;z-index:-1;left:50%;top:50%;height:118%;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:.17;transition:opacity .3s,transform .6s cubic-bezier(.3,1.4,.5,1)}
+.is-rolling .roll-eye{opacity:.34;animation:eye-turn 5s linear infinite}
+.roll-hero[data-turbo="2"] .roll-eye,.roll-hero[data-turbo="10"] .roll-eye{opacity:.42}
+.roll-hero[data-tier="4"],.roll-hero[data-tier="5"]{box-shadow:inset 0 0 60px color-mix(in srgb,var(--rarity) 40%,transparent),0 0 40px -6px var(--rarity)}
+#nameResult,.duel-side strong{font-size:clamp(1.3rem,3.1vw,2.3rem);line-height:1.2;text-shadow:0 3px #14062c}
+#rarity,.duel-kind{font:400 1rem/1.25 var(--pixel);text-transform:uppercase;color:var(--rarity);min-height:1.25em}
+#oneIn,.duel-side .roll-hero>div:last-child{min-height:1.4em;font-weight:700;color:#d8c7f3}
+@keyframes eye-turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.roll-luck{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:13px}
+.pips{display:flex;gap:5px}
+.pips i{width:13px;height:13px;border-radius:4px;background:#150726;border:2px solid #6a469b}
+.pips i.on{background:var(--game);border-color:#d8fffb}
+.pips i.ten{border-color:#ffe052;transform:rotate(45deg)}
+#luck{font-size:.93rem;color:#cdb6ee}
+#luck b{color:var(--game)}
+#roundNote{min-height:2.7em;margin:8px 0 6px;line-height:1.35;color:#fff}
+.roll-actions{display:grid;grid-template-columns:1.9fr 1.2fr 1fr 1fr;gap:10px}
+.roll-actions button{min-height:50px;padding-inline:8px}
+.roll-actions .primary{font-size:1.12rem}
+.roll-actions .is-lucky{background:#ffe052;animation:lucky .9s ease-in-out infinite alternate}
+.chip[aria-pressed=true]{color:#12081c;background:var(--game);border-color:#eafffd}
+@keyframes lucky{to{box-shadow:0 4px #a5802a,0 6px 0 #13021c,0 0 26px #ffe052}}
+.roll-last{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px;height:62px;overflow:hidden;align-content:flex-start}
+.roll-last button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 9px;border-radius:8px;font:700 .84rem/1.3 var(--comic);color:var(--rarity);background:#150726;border:1px solid #553580}
+.roll-last p{font-size:.9rem;line-height:1.5;color:#a88ccc}
+.roll-last kbd{padding:1px 6px;border-radius:5px;font:700 .85rem/1.3 var(--comic);color:#fff;background:#150726;border:1px solid #6a469b}
+.roll-last i{width:8px;height:8px;border-radius:3px;background:var(--rarity)}
+
+/* ---- the show for a Legendary, a Mythic and the rarest finishes */
+.roll-show{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:14px;border-radius:17px;overflow:hidden;background:#04010b;cursor:pointer;animation:show-in .18s}
+.roll-show .rays{position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rarity) 46%,transparent) 0 7deg,transparent 7deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 6%,transparent 58%);mask-image:radial-gradient(circle,#000 6%,transparent 58%);animation:show-rays 9s linear infinite,show-fade 1s}
+.roll-show[data-tier="5"] .rays{background:repeating-conic-gradient(from 0deg,#ff79a777 0 7deg,transparent 7deg 13deg,#5df7ee66 13deg 20deg,transparent 20deg 26deg,#ffe05266 26deg 33deg,transparent 33deg 40deg)}
+/* The star flashes up, then steps back so that the name on top of it can be read. */
+.show-eye{position:absolute;left:50%;top:50%;height:104%;translate:-50% -50%;mix-blend-mode:screen;opacity:.42;animation:show-eye 1s cubic-bezier(.2,1.5,.4,1) both,show-dim 1.1s}
+.roll-show::after{content:"";position:absolute;inset:50% 0 auto;height:210px;translate:0 -50%;background:radial-gradient(ellipse at 50% 50%,#04010bd9 20%,#04010b00 70%);animation:show-fade .9s}
+.roll-show b,.roll-show strong,.roll-show small{position:relative;z-index:1}
+.roll-show b{font:400 clamp(1rem,2.3vw,1.5rem)/1.2 var(--pixel);text-transform:uppercase;color:var(--rarity);text-shadow:0 3px #04010b;animation:show-pop .3s .55s both}
+.roll-show strong{font-size:clamp(1.7rem,5vw,3.3rem);line-height:1.15;color:#fff;text-shadow:0 0 18px var(--rarity),0 4px #04010b;overflow-wrap:anywhere}
+.roll-show strong span{display:inline-block;animation:show-pop .34s calc(.62s + var(--i)*.055s) both}
+.roll-show small{font:700 1.05rem/1.2 var(--comic);color:#e8dcfb;animation:show-pop .3s calc(.8s + var(--n)*.055s) both}
+.roll-show[data-tier="5"]{animation:show-in .18s,show-shake .5s .5s}
+.roll-show.is-gone{opacity:0;transition:opacity .24s}
+@keyframes show-in{from{opacity:0}}
+@keyframes show-fade{from{opacity:0}}
+@keyframes show-dim{0%,45%{opacity:1}}
+@keyframes show-rays{to{rotate:360deg}}
+@keyframes show-eye{from{scale:.02;rotate:-140deg}}
+@keyframes show-pop{from{opacity:0;transform:translateY(26px) scale(1.7)}}
+@keyframes show-shake{20%{translate:-7px 4px}40%{translate:6px -5px}60%{translate:-5px -3px}80%{translate:4px 3px}}
+
+/* ---- names, album, odds */
+.collection{display:flex;flex-direction:column}
+.collection .count{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 9px;color:#d7bcfc;font-size:.93rem}
+#tabBox{display:flex;flex-direction:column;flex:1;min-height:0}
+.sorts{display:flex;gap:3px}
+.sorts button{padding:3px 8px;border-radius:7px;color:#cbb2eb;font-weight:700;font-size:.85rem}
+.sorts button[aria-pressed=true]{color:#12081c;background:var(--game)}
+#nameList,.album{flex:1 1 300px;max-height:min(50vh,430px);overflow-y:auto;padding:8px;border-radius:11px;background:#140624;border:1px solid #60428f}
+#nameList>p{margin:12px;color:#d9c4fd;line-height:1.45}
+.name-row{display:flex;align-items:stretch;border-radius:8px;content-visibility:auto;contain-intrinsic-height:auto 54px}
+.name-row>[data-equip]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:8px;text-align:left;font-weight:700}
+.name-row small{color:#cbbbe4;font-size:.82rem;font-weight:400}
+.name-row [aria-pressed=true]{background:#46296e}
+.let-go{min-width:36px;padding:0 6px;border-radius:8px;color:#ab8fd3;font-weight:700}
+.keep-rule{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:12px;font-size:.92rem;color:#d7bcfc}
+.keep-rule select{flex:1;min-width:150px;height:36px;padding:0 8px;border-radius:9px;font:700 .92rem var(--comic);color:#fff;background:#2b1350;border:2px solid #8154b0}
+#arcade .album h4{margin:4px 4px 6px;font:400 .86rem/1.3 var(--pixel);text-transform:uppercase;color:var(--game)}
+.album h4 small{color:#cbb2eb;font-size:.9em}
+.album p{display:flex;flex-wrap:wrap;gap:4px 5px;margin:0 2px 14px}
+.album p>*{padding:1px 6px;border-radius:6px;font:700 .8rem/1.45 var(--comic)}
+.album p b{color:#1b0a33;background:#d9c5ff}
+.album p i{color:#79589f;background:#22103f}
+.collectionNote{margin-top:11px;font-size:.88rem;line-height:1.4;color:#cbb2eb}
+.code-box{display:flex;gap:8px;margin-top:10px}
+.code-box input{flex:1;min-width:0;height:42px;padding:0 11px;border-radius:9px;font:700 .95rem var(--comic);color:#fff;background:#120625;border:2px solid #7a55ac}
+.code-box input:focus{outline:0;border-color:var(--game)}
+.code-box input[aria-invalid=true]{border-color:#ff83ac}
+.odds{width:100%;border-collapse:collapse;font-size:.88rem}
+.odds th{padding:4px 5px;text-align:left;color:#b99be0;font-size:.8rem}
+.odds td{padding:4px 5px;border-top:1px solid #45296b;vertical-align:middle}
+.odds td:first-child b{display:block;color:var(--rarity)}
+.odds td small{color:#a88ccc}
+.odds td:last-child,.odds th:last-child{text-align:right}
+
+/* ---- two players */
+.duel-head{text-align:center;margin-bottom:14px}
+#arcade .duel-head h3{font-size:clamp(1.1rem,2.6vw,1.55rem);margin:0 0 6px;color:var(--game);min-height:1.3em}
+.duel-head p{color:#cdb6ee;font-size:.95rem}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.duel-side{display:flex;flex-direction:column;gap:13px;padding:clamp(12px,1.8vw,20px);min-width:0}
+.duel-side header{display:flex;align-items:center;justify-content:space-between}
+.duel-side header b{font:400 1.05rem/1.2 var(--pixel);text-transform:uppercase}
+.duel-side.is-winner{border-color:#ffe052;box-shadow:0 6px 0 #100320,0 0 34px #ffe05266}
+.duel-side .roll-hero{cursor:default;min-height:clamp(150px,28vh,250px)}
+.duel-side strong{font-size:clamp(1.05rem,2.3vw,1.75rem)}
+.duel-side .primary{min-height:52px;display:flex;align-items:center;justify-content:center;gap:9px}
+.duel-side .primary small{font:700 .9rem var(--comic);text-transform:none;opacity:.85}
+.duel-side kbd{display:inline-block;min-width:22px;margin:0 1px;padding:1px 5px;border-radius:5px;font:700 .82rem/1.35 var(--comic);color:#fff;background:#2b1350;box-shadow:0 2px #12041f}
+.wins{display:flex;gap:6px}
+.wins i{width:15px;height:15px;border-radius:50%;background:#150726;border:2px solid #7a55ac}
+.wins i.on{background:#ffe052;border-color:#fff4c2}
+.duel-wait{height:8px;margin:16px 0 14px;border-radius:5px;background:#ffffff14;overflow:hidden}
+.duel-wait i{display:block;height:100%;width:0;border-radius:5px;background:var(--game)}
+.duel-wait i.is-on{width:100%;transform-origin:0 50%;animation:duel-wait 3s linear forwards}
+@keyframes duel-wait{to{transform:scaleX(0)}}
+#duelActions{display:flex;flex-wrap:wrap;justify-content:center}
+#duelActions button{flex:0 1 auto;padding-inline:20px}
+
+@media(hover:hover){.name-row>[data-equip]:hover{background:#3a2060}.let-go:hover{color:#ff9dbd;background:#3a1235}.roll-last button:hover{border-color:var(--rarity)}.sorts button:hover:not([aria-pressed=true]){color:#fff}}
+@media(max-width:860px){
+ .roll-game{width:min(94vw,520px)}
+ .roll-solo{grid-template-columns:minmax(0,1fr)}
+ .roll-hero{min-height:clamp(150px,25vh,220px)}
+ #nameList,.album{flex:none;max-height:300px}
+ .roll-actions{grid-template-columns:1.5fr 1fr}
+ #duelActions button{flex:1 1 40%}
+}
+@media(max-width:860px) and (min-width:561px){.roll-game:has(.duel){width:min(94vw,780px)}}
+/* On a phone the two sit across from each other, so the upper half is turned around. */
+@media(max-width:560px){
+ .duel{grid-template-columns:minmax(0,1fr)}
+ .duel-side .roll-hero{min-height:112px}
+ .duel-head p{display:none}
+}
+@media(max-width:560px) and (pointer:coarse){.duel-side:first-child{transform:rotate(180deg)}}
+@media(orientation:landscape) and (max-height:550px){.roll-hero{min-height:120px}.duel-side .roll-hero{min-height:104px}.duel-head p{display:none}.roll-last{height:28px}}
+@media(prefers-reduced-motion:reduce){.uname,.fx-glitch::before,.fx-glitch::after,.roll-eye,.is-lucky{animation:none!important}.fx-shiny{background-position:50% 0}}
 
 /* The announcement bar. The dashboard uses it for its preview. */
 .news{grid-column:1/-1;position:sticky;top:0;z-index:40;background:var(--on);color:var(--on-ink);box-shadow:0 3px 0 var(--hard);overflow:hidden}
@@ -1322,6 +1435,7 @@ html[data-theme=light] .pane>h2 svg{color:#7a1fd1}
 [data-card=checker]{background:linear-gradient(#0b0713b8,#0b0713b8),repeating-conic-gradient(#0d0a14 0 25%,#ece7f5 0 50%) 0 0/34px 34px!important}
 [data-card=gold]{--card-ink:#2b1700;background:linear-gradient(135deg,#e0a11b,#ffe07a 46%,#d8930f)!important}
 .id-card .id-text small{color:inherit;opacity:.92}
+.rolled{display:inline-block;margin:5px 8px 0 0;padding:2px 10px 3px;border-radius:8px;background:#0b0619d9;border:1px solid #ffffff2e;font-size:1rem}
 .id-card .id-text strong{text-shadow:0 2px #0000004d}
 [data-card=gold] .id-text strong{text-shadow:0 1px #ffffff8c}
 /* Long words get smaller letters, so a name is not cut in half. */
@@ -1892,6 +2006,7 @@ const Rules=(()=>{
     return {favorites:list(parse(items[HOME+'favorites'],[])).filter(x=>typeof x==='string'),recent:list(parse(items[HOME+'recent'],[])).filter(goodRecent)};
   }
   const goodRoll=v=>isObject(v)&&typeof v.name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v.name)&&Number.isInteger(v.tier)&&v.tier>=0&&v.tier<6;
+  const finish=v=>Number.isInteger(v.fx)&&v.fx>0&&v.fx<5?v.fx:0;   // Shiny, Neon, Holo, Glitch
   const goodRecent=r=>isObject(r)&&typeof r.id==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(r.id)&&Number.isFinite(r.at)&&r.at>=0;
   const doneIn=(p,k)=>isObject(p.trip39)&&isObject(p.trip39[k])?Object.keys(p.trip39[k]).filter(i=>p.trip39[k][i]&&+i>=1&&+i<=50).length:0;
   const driftLevel=d=>1+Math.floor(Math.sqrt(Math.max(0,num(d.xp))/480));
@@ -1909,7 +2024,7 @@ const Rules=(()=>{
     }
     if(slot==='drift')return items['portAzure.save.v3']?[cash(s.money),'level '+driftLevel(s),say(cars(s),'car')].join(' · '):'';
     if(slot==='tennis'){const rally=inBook(s.book,'best','rally'),won=inBook(s.book,'count','won');return [s.beaten?s.beaten+' of 6 rivals beaten':won?say(won,'win'):'',rally?'rally of '+rally:''].filter(Boolean).join(' · ')}
-    if(slot==='username')return s.names.length?say(s.names.length,'saved name'):'';
+    if(slot==='username'){const n=inBook(s.book,'count','rolls');return [s.names.length?say(s.names.length,'saved name'):'',n?say(n,'roll'):''].filter(Boolean).join(' · ')}
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
     return [s.favorites.length?say(s.favorites.length,'favorite'):'',s.recent.length?say(s.recent.length,'game')+' played':''].filter(Boolean).join(' · ');
   }
@@ -1999,6 +2114,9 @@ const Rules=(()=>{
 
     {id:'name-epic',slot:'username',game:'username',title:'Rare air',text:'Save an Epic name or better.',goal:1,of:tier(3)},
     {id:'name-mythic',slot:'username',game:'username',title:'One of one',text:'Save a Mythic name.',goal:1,of:tier(5)},
+    {id:'name-100',slot:'username',game:'username',title:'One more, then bed',text:'Roll 100 names.',goal:100,of:u=>inBook(u.book,'count','rolls')},
+    {id:'name-words',slot:'username',game:'username',title:'Walking dictionary',text:'Find 100 words for the album.',goal:100,of:u=>u.book.has.filter(w=>/^[abc]-/.test(w)).length},
+    {id:'name-finish',slot:'username',game:'username',title:'Extra sauce',text:'Save a name with a finish.',goal:1,of:u=>u.names.filter(v=>finish(v)>0).length},
 
     {id:'site-hearts',slot:'launcher',game:'',title:'Big heart',text:'Put a heart on 3 games.',goal:3,of:l=>new Set(l.favorites).size},
     {id:'site-minis',slot:'launcher',game:'',title:'One of each',text:'Open all ten mini games.',goal:10,of:l=>opened(l,SLOTS.minis.games)}
@@ -2031,12 +2149,13 @@ const Rules=(()=>{
     }
     if(slot==='username'){
       const a=open(slot,mine),b=open(slot,theirs),was=base?open(slot,base):null,out=new Map();
-      for(const v of [...a.names,...b.names])if(!out.has(v.name))out.set(v.name,{name:v.name,tier:v.tier});
+      for(const v of [...a.names,...b.names]){const fx=Math.max(finish(v),out.has(v.name)?finish(out.get(v.name)):0);if(!out.has(v.name)||fx)out.set(v.name,{name:v.name,tier:v.tier,...(fx?{fx}:{})})}
       const equipped=was&&a.equipped===was.equipped?b.equipped:a.equipped||b.equipped;
       let names=[...out.values()];
-      // The game keeps 60 names. Over that, the most common of the oldest ones go first, never the one being worn.
-      while(names.length>60){
-        let worst=-1;names.forEach((v,i)=>{if(v.name!==equipped&&(worst<0||v.tier<=names[worst].tier))worst=i});
+      // The game keeps 200 names. Over that, the most common of the oldest ones go first, never the one being worn.
+      const worth=v=>[1,2,3,4,5,8][v.tier]+[0,4,6,8,10][finish(v)];
+      while(names.length>200){
+        let worst=-1;names.forEach((v,i)=>{if(v.name!==equipped&&(worst<0||worth(v)<=worth(names[worst])))worst=i});
         names.splice(worst,1);
       }
       const next={};
@@ -2060,7 +2179,7 @@ const Rules=(()=>{
     const a=open(slot,mine),b=open(slot,theirs);
     if(slot==='tennis')return bookAdds(a.book,b.book);
     if(slot==='minis')return Object.keys(a).some(k=>a[k]>0&&(!(b[k]>0)||(k==='memory'?a[k]<b[k]:a[k]>b[k])))||MINIS.some(g=>bookAdds(a.books[g],b.books[g]));
-    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name))||bookAdds(a.book,b.book);
+    if(slot==='username')return a.names.some(v=>!b.names.some(w=>w.name===v.name&&finish(w)>=finish(v)))||bookAdds(a.book,b.book);
     return a.favorites.some(id=>!b.favorites.includes(id))||a.recent.some(r=>num(r.n)>0&&!b.recent.some(q=>q.id===r.id));
   }
   function mergeLauncher(base,mine,theirs){
@@ -2435,8 +2554,8 @@ const Store=(()=>{
 
 // ======== src/js/catalog.js
 // The games, the changelog and the built-in announcements (from src/data and content/, added by the build).
-const CATALOG={"categories":[{"id":"all","label":"Everything"},{"id":"ready","label":"Ready to play"},{"id":"riding","label":"Riding and driving"},{"id":"arcade","label":"Arcade"},{"id":"board","label":"Boards and puzzles"},{"id":"friends","label":"Play with a friend"},{"id":"simulator","label":"Simulators"},{"id":"soon","label":"Coming soon"}],"games":[{"id":"wheelie","shelf":"main","title":"SF Wheelie Life","status":"break","launch":{"type":"frame","route":"wheelie-life","payload":"wheelieData","label":"v3.9"},"version":"3.9","build":"2026.12.22","released":"2026-12-20","updated":"2026-12-22","tagline":"Balance Point","icon":"spark","accent":"#ffe451","cover":"grapes","blurb":"Chain wheelies and tricks through San Francisco.","pitch":"Find the balance point, hold it, and try not to land on your back. Practice gates, missions, a garage full of bikes and 50 secrets hidden around the city.","notice":"SF WHEELIE LIFE — DEVELOPMENT BREAK. Still playable! New updates resume in January 2027.","categories":["riding","friends"],"find":["bike","bicycle","san francisco","stunt","trick","crew","ragdoll","sfwl"]},{"id":"tennis","shelf":"main","title":"Table Tennis","status":"beta","launch":{"type":"arcade","route":"table-tennis"},"version":"0.1","build":"2026.12.28.1","released":"2026-12-28","updated":"2026-12-28","tagline":"1 or 2 players","icon":"group","accent":"#ffe451","back":"#1d49a8","cover":"poster-duck","blurb":"Real table tennis. Mouse, WASD or arrow keys.","pitch":"Real gravity, real spin, real rules. Beat six rivals, or play a friend on the same keyboard: one on WASD, one on the arrow keys.","categories":["arcade","friends"],"find":["ping pong","paddle","ball","two player","2 player","sport","wasd","duel"]},{"id":"username","shelf":"main","title":"Roll a Username","status":"beta","launch":{"type":"arcade","route":"username","needsCode":true},"version":"0.1","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","tagline":"Local multiplayer","icon":"group","accent":"#5df7ee","cover":"question-star","blurb":"Roll rare names solo or challenge a friend on this device.","pitch":"Every roll makes a brand new name. Most are common. A few are mythic. Bring your beta code.","categories":["friends","arcade"],"find":["name","luck","rng","gamertag","random","code"]},{"id":"drift","shelf":"main","title":"Drift RNG!","status":"playable","launch":{"type":"frame","route":"drift-rng","payload":"driftData","label":"Sakurahama / Japan"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","tagline":"Sakurahama, Japan","icon":"flag-jp","accent":"#ff69c9","cover":"drift","blurb":"Tune your ride and drift through Hakone Pass.","pitch":"Roll for cars and parts, build something ridiculous, then take it sideways down Hakone Pass while the petals fall.","categories":["riding"],"find":["car","race","racing","japan","sakura","tune","garage","hakone"]},{"id":"evil","shelf":"main","title":"Evil GTA","status":"soon","tagline":"Top secret","icon":"lock","accent":"#ffa675","cover":"shush","blurb":"No leaks. Even the duck signed an NDA.","categories":[],"find":["secret","duck"]},{"id":"lander","shelf":"mini","fresh":true,"title":"Moon Lander","status":"playable","launch":{"type":"arcade","route":"lander"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce6e","back":"#462596","cover":"poster","blurb":"Touch down softly. Save fuel.","categories":["arcade"],"find":["space","rocket","gravity"]},{"id":"blitz","shelf":"mini","fresh":true,"title":"Brick Blitz","status":"playable","launch":{"type":"arcade","route":"blitz"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff90aa","back":"#7d164a","cover":"poster","blurb":"Bounce the ball. Break every brick.","categories":["arcade"],"find":["ball","paddle","breaker"]},{"id":"memory","shelf":"mini","fresh":true,"title":"Match Mix","status":"playable","launch":{"type":"arcade","route":"memory"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#90eccb","back":"#055b78","cover":"poster","blurb":"Find all eight pairs in fewer turns.","categories":["board"],"find":["memory","cards","pairs","tiles"]},{"id":"patrol","shelf":"mini","fresh":true,"title":"Star Patrol","status":"playable","launch":{"type":"arcade","route":"patrol"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#70deff","back":"#173e98","cover":"poster","blurb":"Blast space rocks. Guard your ship.","categories":["arcade"],"find":["space","ship","laser","asteroid"]},{"id":"four","shelf":"mini","fresh":true,"title":"Four in a Row","status":"playable","launch":{"type":"arcade","route":"four"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#d6a8ff","back":"#6330a9","cover":"poster","blurb":"Link four discs. Beat a bot or friend.","categories":["board","friends"],"find":["discs","connect","bot"]},{"id":"stack","shelf":"mini","title":"Star Stack","status":"playable","launch":{"type":"arcade","route":"stack"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce39","back":"#6627c1","cover":"poster","blurb":"Spin the shapes. Clear the rows.","categories":["arcade","board"],"find":["blocks","falling","rows"]},{"id":"chess","shelf":"mini","title":"Chess","status":"playable","launch":{"type":"arcade","route":"chess"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#71ffed","back":"#046676","cover":"poster","blurb":"Normal or Crazy. Bot or friend.","categories":["board","friends"],"find":["king","queen","brilliant","bot"]},{"id":"snake","shelf":"mini","title":"Grape Snake","status":"playable","launch":{"type":"arcade","route":"snake"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#bbf856","back":"#392697","cover":"poster","blurb":"Eat grapes. Dodge your tail.","categories":["arcade"],"find":["grapes","tail"]},{"id":"dash","shelf":"mini","title":"Duck Dash","status":"playable","launch":{"type":"arcade","route":"dash"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#67d3ff","back":"#254ec3","cover":"poster-duck","blurb":"Jump the cones. Get the stars.","categories":["arcade"],"find":["duck","jump","runner","berb"]},{"id":"pig","shelf":"mini","title":"Pig Panic","status":"playable","launch":{"type":"arcade","route":"pig"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff7fbb","back":"#a41663","cover":"poster-pig","blurb":"Tag the pigs before time runs out.","categories":["arcade"],"find":["pigs","aim","click","fast"]},{"id":"skate","shelf":"lab","title":"Skate Life","status":"soon","accent":"#8dff9a","back":"#0d4a3a","cover":"eye","doodle":"d-skate","blurb":"An open city, a board, and a lot of scraped elbows.","categories":["riding"],"find":["skateboard","skating","3d","open world","kickflip"]},{"id":"airport","shelf":"lab","title":"Airport Tycoon","status":"soon","accent":"#7cc7ff","back":"#0f3f77","cover":"eye","doodle":"d-plane","blurb":"One tiny runway. Big, very delayed dreams.","categories":["simulator"],"find":["plane","airplane","3d","management","build"]},{"id":"chess3d","shelf":"lab","title":"3D Chess","status":"soon","accent":"#ffd977","back":"#5b3a10","cover":"eye","doodle":"d-rook","blurb":"The same rules, on a board you can spin around.","categories":["board","friends"],"find":["king","queen","online"]},{"id":"arena","shelf":"lab","title":"Arena Shooter","status":"soon","working":true,"accent":"#ff8a8a","back":"#6d1230","cover":"eye","doodle":"d-aim","blurb":"Arcade chaos with bots and real friends.","categories":["friends"],"find":["multiplayer","shooter","3d","team"]},{"id":"restaurant","shelf":"lab","title":"Restaurant Job","status":"soon","working":true,"accent":"#ffb45e","back":"#6b2a0a","cover":"eye","doodle":"d-burger","blurb":"Survive your first shift. The fryer is watching.","categories":["simulator","friends"],"find":["burger","cook","food","work","3d"]},{"id":"berbos","shelf":"lab","title":"Berb OS","status":"soon","page":"#/berb-os","accent":"#c9a2ff","back":"#3b1c80","cover":"eye","doodle":"d-window","blurb":"A whole pretend computer that lives in your browser.","categories":[],"find":["desktop","computer","windows","operating system"]}]};
-const UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"table-tennis-0.1","game":"tennis","title":"New: Table Tennis","version":"0.1","build":"2026.12.28.1","date":"2026-12-28","added":["A real table tennis game: real sizes, real gravity, spin, the net and the official rules","Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger","2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view","Six rivals from Berb to Shush. Beating one wins you a new paddle","Rally: how long can you keep the ball going? It gets faster and faster","Four tables, a choice of match lengths and four new achievements"],"changed":[],"fixed":[],"known":["Only for two people at the same device. There is no online play"]},{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]};
+const CATALOG={"categories":[{"id":"all","label":"Everything"},{"id":"ready","label":"Ready to play"},{"id":"riding","label":"Riding and driving"},{"id":"arcade","label":"Arcade"},{"id":"board","label":"Boards and puzzles"},{"id":"friends","label":"Play with a friend"},{"id":"simulator","label":"Simulators"},{"id":"soon","label":"Coming soon"}],"games":[{"id":"wheelie","shelf":"main","title":"SF Wheelie Life","status":"break","launch":{"type":"frame","route":"wheelie-life","payload":"wheelieData","label":"v3.9"},"version":"3.9","build":"2026.12.22","released":"2026-12-20","updated":"2026-12-22","tagline":"Balance Point","icon":"spark","accent":"#ffe451","cover":"grapes","blurb":"Chain wheelies and tricks through San Francisco.","pitch":"Find the balance point, hold it, and try not to land on your back. Practice gates, missions, a garage full of bikes and 50 secrets hidden around the city.","notice":"SF WHEELIE LIFE — DEVELOPMENT BREAK. Still playable! New updates resume in January 2027.","categories":["riding","friends"],"find":["bike","bicycle","san francisco","stunt","trick","crew","ragdoll","sfwl"]},{"id":"tennis","shelf":"main","title":"Table Tennis","status":"beta","launch":{"type":"arcade","route":"table-tennis"},"version":"0.1","build":"2026.12.28.1","released":"2026-12-28","updated":"2026-12-28","tagline":"1 or 2 players","icon":"group","accent":"#ffe451","back":"#1d49a8","cover":"poster-duck","blurb":"Real table tennis. Mouse, WASD or arrow keys.","pitch":"Real gravity, real spin, real rules. Beat six rivals, or play a friend on the same keyboard: one on WASD, one on the arrow keys.","categories":["arcade","friends"],"find":["ping pong","paddle","ball","two player","2 player","sport","wasd","duel"]},{"id":"username","shelf":"main","title":"Roll a Username","status":"beta","launch":{"type":"arcade","route":"username"},"version":"0.2","build":"2026.12.28.1","released":"2026-12-20","updated":"2026-12-28","tagline":"Open for everybody","icon":"group","accent":"#5df7ee","cover":"question-star","blurb":"Roll rare names. Solo, or against a friend.","pitch":"Every roll makes a brand new name. Most are common, one in 200 is Mythic, and some come out glitching. No code needed any more.","categories":["friends","arcade"],"find":["name","luck","rng","gamertag","random","code","wasd","two player","2 player"]},{"id":"drift","shelf":"main","title":"Drift RNG!","status":"playable","launch":{"type":"frame","route":"drift-rng","payload":"driftData","label":"Sakurahama / Japan"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","tagline":"Sakurahama, Japan","icon":"flag-jp","accent":"#ff69c9","cover":"drift","blurb":"Tune your ride and drift through Hakone Pass.","pitch":"Roll for cars and parts, build something ridiculous, then take it sideways down Hakone Pass while the petals fall.","categories":["riding"],"find":["car","race","racing","japan","sakura","tune","garage","hakone"]},{"id":"evil","shelf":"main","title":"Evil GTA","status":"soon","tagline":"Top secret","icon":"lock","accent":"#ffa675","cover":"shush","blurb":"No leaks. Even the duck signed an NDA.","categories":[],"find":["secret","duck"]},{"id":"lander","shelf":"mini","fresh":true,"title":"Moon Lander","status":"playable","launch":{"type":"arcade","route":"lander"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce6e","back":"#462596","cover":"poster","blurb":"Touch down softly. Save fuel.","categories":["arcade"],"find":["space","rocket","gravity"]},{"id":"blitz","shelf":"mini","fresh":true,"title":"Brick Blitz","status":"playable","launch":{"type":"arcade","route":"blitz"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff90aa","back":"#7d164a","cover":"poster","blurb":"Bounce the ball. Break every brick.","categories":["arcade"],"find":["ball","paddle","breaker"]},{"id":"memory","shelf":"mini","fresh":true,"title":"Match Mix","status":"playable","launch":{"type":"arcade","route":"memory"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#90eccb","back":"#055b78","cover":"poster","blurb":"Find all eight pairs in fewer turns.","categories":["board"],"find":["memory","cards","pairs","tiles"]},{"id":"patrol","shelf":"mini","fresh":true,"title":"Star Patrol","status":"playable","launch":{"type":"arcade","route":"patrol"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#70deff","back":"#173e98","cover":"poster","blurb":"Blast space rocks. Guard your ship.","categories":["arcade"],"find":["space","ship","laser","asteroid"]},{"id":"four","shelf":"mini","fresh":true,"title":"Four in a Row","status":"playable","launch":{"type":"arcade","route":"four"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#d6a8ff","back":"#6330a9","cover":"poster","blurb":"Link four discs. Beat a bot or friend.","categories":["board","friends"],"find":["discs","connect","bot"]},{"id":"stack","shelf":"mini","title":"Star Stack","status":"playable","launch":{"type":"arcade","route":"stack"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce39","back":"#6627c1","cover":"poster","blurb":"Spin the shapes. Clear the rows.","categories":["arcade","board"],"find":["blocks","falling","rows"]},{"id":"chess","shelf":"mini","title":"Chess","status":"playable","launch":{"type":"arcade","route":"chess"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#71ffed","back":"#046676","cover":"poster","blurb":"Normal or Crazy. Bot or friend.","categories":["board","friends"],"find":["king","queen","brilliant","bot"]},{"id":"snake","shelf":"mini","title":"Grape Snake","status":"playable","launch":{"type":"arcade","route":"snake"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#bbf856","back":"#392697","cover":"poster","blurb":"Eat grapes. Dodge your tail.","categories":["arcade"],"find":["grapes","tail"]},{"id":"dash","shelf":"mini","title":"Duck Dash","status":"playable","launch":{"type":"arcade","route":"dash"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#67d3ff","back":"#254ec3","cover":"poster-duck","blurb":"Jump the cones. Get the stars.","categories":["arcade"],"find":["duck","jump","runner","berb"]},{"id":"pig","shelf":"mini","title":"Pig Panic","status":"playable","launch":{"type":"arcade","route":"pig"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff7fbb","back":"#a41663","cover":"poster-pig","blurb":"Tag the pigs before time runs out.","categories":["arcade"],"find":["pigs","aim","click","fast"]},{"id":"skate","shelf":"lab","title":"Skate Life","status":"soon","accent":"#8dff9a","back":"#0d4a3a","cover":"eye","doodle":"d-skate","blurb":"An open city, a board, and a lot of scraped elbows.","categories":["riding"],"find":["skateboard","skating","3d","open world","kickflip"]},{"id":"airport","shelf":"lab","title":"Airport Tycoon","status":"soon","accent":"#7cc7ff","back":"#0f3f77","cover":"eye","doodle":"d-plane","blurb":"One tiny runway. Big, very delayed dreams.","categories":["simulator"],"find":["plane","airplane","3d","management","build"]},{"id":"chess3d","shelf":"lab","title":"3D Chess","status":"soon","accent":"#ffd977","back":"#5b3a10","cover":"eye","doodle":"d-rook","blurb":"The same rules, on a board you can spin around.","categories":["board","friends"],"find":["king","queen","online"]},{"id":"arena","shelf":"lab","title":"Arena Shooter","status":"soon","working":true,"accent":"#ff8a8a","back":"#6d1230","cover":"eye","doodle":"d-aim","blurb":"Arcade chaos with bots and real friends.","categories":["friends"],"find":["multiplayer","shooter","3d","team"]},{"id":"restaurant","shelf":"lab","title":"Restaurant Job","status":"soon","working":true,"accent":"#ffb45e","back":"#6b2a0a","cover":"eye","doodle":"d-burger","blurb":"Survive your first shift. The fryer is watching.","categories":["simulator","friends"],"find":["burger","cook","food","work","3d"]},{"id":"berbos","shelf":"lab","title":"Berb OS","status":"soon","page":"#/berb-os","accent":"#c9a2ff","back":"#3b1c80","cover":"eye","doodle":"d-window","blurb":"A whole pretend computer that lives in your browser.","categories":[],"find":["desktop","computer","windows","operating system"]}]};
+const UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"username-0.2","game":"username","title":"Roll a Username is open","version":"0.2","build":"2026.12.28.1","date":"2026-12-28","added":["No code needed any more. Everybody can roll","Four finishes: Shiny, Neon, Holo and Glitch. Any name can have one, even a Common","An album with 140 words. Every new word makes you a little luckier","Every 10th roll is a Lucky roll, every 100th a Super roll. A Legendary comes within 90 rolls, a Mythic within 600","Auto roll, fast roll, and names can be kept by themselves","A new duel for 2 players on one keyboard, WASD against the arrow keys, with re-rolls","The real odds, right in the game"],"changed":["Your collection has room for 200 names instead of 60, and can be sorted","The old beta code still does something: 10 % more luck. Everybody who already has names gets that without typing it"],"fixed":[],"known":[]},{"id":"table-tennis-0.1","game":"tennis","title":"New: Table Tennis","version":"0.1","build":"2026.12.28.1","date":"2026-12-28","added":["A real table tennis game: real sizes, real gravity, spin, the net and the official rules","Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger","2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view","Six rivals from Berb to Shush. Beating one wins you a new paddle","Rally: how long can you keep the ball going? It gets faster and faster","Four tables, a choice of match lengths and four new achievements"],"changed":[],"fixed":[],"known":["Only for two people at the same device. There is no online play"]},{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]};
 const BUILT_IN={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
 
 let content=Logic.newerContent(BUILT_IN,BUILT_IN);
@@ -2469,8 +2588,8 @@ let favorites=loadFavorites();
 
 // A game's own book of progress (src/shared/rules.js says what is in it). Every change is stored right away.
 function openBook(id){
-  let b=Rules.book(read(id+'.save',null),id);
-  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),of=(part,k)=>own(b[part],k)?b[part][k]:0,store=()=>{b=Rules.book(b,id);return save(id+'.save',b)};
+  let b=Rules.book(read(id+'.save',null),id),held=0;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),of=(part,k)=>own(b[part],k)?b[part][k]:0,store=()=>{if(held)return true;b=Rules.book(b,id);return save(id+'.save',b)};
   return {
     best:k=>of('best',k),low:k=>of('low',k),count:k=>of('count',k),has:k=>b.has.includes(k),get:(k,other)=>own(b.set,k)?b.set[k]:other,
     // The next four answer whether anything changed: a new record, a lower number, the new total, something unlocked.
@@ -2478,7 +2597,8 @@ function openBook(id){
     under(k,n){const old=of('low',k);if(!(n>0)||old&&n>=old)return false;b.low[k]=n;store();return true},
     add(k,n=1){b.count[k]=of('count',k)+n;store();return b.count[k]},
     win(k){if(b.has.includes(k))return false;b.has.push(k);store();return true},
-    put(k,v){b.set[k]=v;store()}
+    put(k,v){b.set[k]=v;store()},
+    all(work){held++;try{work()}finally{held--}return store()}   // several changes, stored once
   };
 }
 const bookStarted=id=>Rules.bookUsed(Rules.book(read(id+'.save',null),id));
@@ -2522,6 +2642,11 @@ function loadProfile(){
 }
 let profile=loadProfile();
 const rolledName=()=>{const n=read('equippedName','');return typeof n==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(n)?n:''};
+// The rolled name the way the game shows it: in the color of its tier and with its finish.
+function rolledTag(){
+  const n=rolledName(),all=n?read('nameCollection',[]):[],v=(Array.isArray(all)?all:[]).find(v=>v&&v.name===n)||{},f=Names.FINISHES[v.fx],t=Names.TIERS[v.tier];
+  return n?'<span class="rolled"><span class="uname'+(f&&f.id?' fx-'+f.id:'')+'"'+(t?' style="--rarity:'+t.color+'"':'')+' data-text="@'+n+'">@'+n+'</span></span>':'';
+}
 const displayName=()=>{const p=person();return p.name||p.username||(rolledName()?'@'+rolledName():'Guest')};
 function avatar(id){
   if(id==='love'||id==='rage')return '<span class="sticker '+(id==='rage'?'ragebird':'lovebird')+'"></span>';
@@ -2555,8 +2680,7 @@ function playButton(g,text){
     return '<button type="button" class="btn go" disabled>'+icon(down||shut?'i-cone':'lock')+(down?'Under repair':shut?'Closed for now':'Coming soon')+'</button>';
   }
   if(membersOnly(g))return '<a class="btn go" href="'+accountLink()+'">'+icon('lock')+'Account needed<span class="sr"> for '+escText(g.title)+'</span></a>';
-  const code=g.launch.needsCode;
-  return '<a class="btn go" '+playAttrs(g)+'>'+icon(code?'lock':'start')+(text||(code?'Enter code':'Play'))+'<span class="sr"> '+(code?'for ':'')+escText(g.title)+', opens in a new tab</span></a>';
+  return '<a class="btn go" '+playAttrs(g)+'>'+icon('start')+(text||'Play')+'<span class="sr"> '+escText(g.title)+', opens in a new tab</span></a>';
 }
 
 function metaLine(g){
@@ -4211,6 +4335,341 @@ const startTennis=(()=>{
   };
 })();
 
+// ======== games/username/names.js
+// Roll a Username: the words, the odds and the luck. No page in here, so the tests can roll a million names.
+const Names=(()=>{
+  // The first 40 words of both lists and the first 10 short names are from the first beta. Old saved names use them.
+  const BEGIN=['Frost','Ghost','Pixel','Turbo','Sleepy','Orbit','Neon','Mango','Goose','Night','Static','Tiny','Grape','Sky','Blitz','Velvet','Wild','Dusty','Sunny','Lunar','Rocket','Cyber','Jelly','Cloud','Sonic','Zero','Lowkey','Spicy','Secret','Silly','Quick','Glitch','Plasma','Storm','Nova','Silent','Lucky','Crazy','Purple','Flying',
+    'Mighty','Fuzzy','Golden','Midnight','Cosmic','Electric','Bubble','Thunder','Shadow','Solar','Crispy','Dizzy','Royal','Hyper','Rainbow','Frozen','Magic','Mystic','Atomic','Retro'];
+  const END=['Pilot','Kiwi','Duck','Toast','Berb','Rider','Panda','Spark','Bee','Cat','Drive','Drift','Waffle','Vortex','Star','Axle','Echo','Wheel','Orbit','Shift','Ninja','Wolf','Bird','Chick','Cobra','Dash','Rocket','Peach','Banana','Potato','Skater','Tide','Whale','Ace','Runner','Fox','Bean','Pebble','Shark','Gecko',
+    'Dragon','Penguin','Taco','Noodle','Wizard','Pancake','Falcon','Otter','Pickle','Cookie','Raccoon','Comet','Muffin','Turtle','Yeti','Koala','Samurai','Pirate','Robot','Mantis'];
+  const ONE=['Berb','Quack','Nova','Rift','Halo','Vex','Zap','Zen','Echo','Jet','Onyx','Flux','Lux','Orb','Volt','Fizz','Moss','Rune','Zest','Pixl'];
+  const OG=['OG','Ultra','Prime','Mega','Omega','Supreme'];
+
+  // chance: how often a tier comes up with normal luck. The same odds as in the first beta.
+  const TIERS=[
+    {name:'Common',color:'#e4d6ff',chance:.435,like:'TurboDuck482'},{name:'Uncommon',color:'#aafa73',chance:.285,like:'Turbo_Duck7'},{name:'Rare',color:'#55e7fa',chance:.166,like:'TurboDuck'},
+    {name:'Epic',color:'#db96ff',chance:.082,like:'xTurboDuckx'},{name:'Legendary',color:'#ffe052',chance:.027,like:'OGDuck'},{name:'Mythic',color:'#ff79a7',chance:.005,like:'Quack'}
+  ];
+  // Any name can also come with a finish. That is separate luck: a Common name can be a Glitch.
+  const FINISHES=[{id:'',name:'',chance:1},{id:'shiny',name:'Shiny',chance:1/16},{id:'neon',name:'Neon',chance:1/60},{id:'holo',name:'Holo',chance:1/250},{id:'glitch',name:'Glitch',chance:1/1000}];
+  // Nobody waits forever: after this many rolls without one, the next roll is at least that good.
+  const SURE={4:90,5:600};
+  const LIMIT=200,WORDS=BEGIN.length+END.length+ONE.length;
+
+  // With luck, everything above Common comes that many times as often. Checked from the rarest down, like the dice below.
+  function odds(luck=1){
+    const out=Array(6).fill(0);let left=1;
+    for(let t=5;t>0;t--){out[t]=Math.min(left,TIERS[t].chance*luck);left-=out[t]}
+    out[0]=left;return out;
+  }
+  function finishOdds(luck=1){
+    const out=Array(5).fill(0),k=Math.sqrt(luck);let left=1;
+    for(let f=4;f>0;f--){out[f]=Math.min(left,FINISHES[f].chance*k);left-=out[f]}
+    out[0]=left;return out;
+  }
+  function draw(list,x){for(let i=list.length-1;i>0;i--){if(x<list[i])return i;x-=list[i]}return 0}
+  // How rare a name is with normal luck: "1 in this many".
+  const oneIn=v=>Math.round(1/(TIERS[v.tier].chance*FINISHES[v.fx||0].chance));
+
+  function build(tier,rnd){
+    const any=l=>l[Math.floor(rnd()*l.length)],digit=(from,n)=>from+Math.floor(rnd()*n);
+    if(tier===5){const w=any(ONE);return {name:w,words:['c-'+w.toLowerCase()]}}
+    const a=any(BEGIN);let b=any(END);while(b===a)b=any(END);
+    const A='a-'+a.toLowerCase(),B='b-'+b.toLowerCase();
+    if(tier===4)return {name:any(OG)+b,words:[B]};
+    if(tier===3){
+      const k=Math.floor(rnd()*7);if(k>3)return {name:['Captain','Doctor','Agent'][k-4]+b,words:[B]};
+      return {name:['x'+a+b+'x','The'+a+b,'Real'+a+b,'Not'+a+b][k],words:[A,B]};
+    }
+    return {name:tier===2?a+b:tier===1?a+'_'+b+digit(1,9):a+b+digit(100,900),words:[A,B]};
+  }
+  // One roll. dry: how many rolls it has been since the last Legendary (or better) and since the last Mythic.
+  function roll({luck=1,dry=[0,0],random=Math.random}={}){
+    let tier=draw(odds(luck),random());const sure=dry[1]+1>=SURE[5]?5:dry[0]+1>=SURE[4]?4:0,helped=sure>tier;if(helped)tier=sure;
+    const fx=draw(finishOdds(luck),random());
+    return {...build(tier,random),tier,fx,helped};
+  }
+
+  // ---- luck. Every word in the album helps a little, a full page helps more. Every 10th roll counts double, every 100th ten times.
+  const PAGES=[{id:'a',name:'First words',list:BEGIN},{id:'b',name:'Second words',list:END},{id:'c',name:'Short names',list:ONE}];
+  const foundOn=(page,has)=>page.list.filter(w=>has(page.id+'-'+w.toLowerCase())).length;
+  function steady(has){
+    const words=PAGES.reduce((n,p)=>n+foundOn(p,has),0),full=PAGES.filter(p=>foundOn(p,has)===p.list.length).length;
+    return {words,full,luck:1+words*.005+full*.1+(has('beta')?.1:0)};
+  }
+  const turbo=n=>n%100===0?10:n%10===0?2:1;   // n: the number of the roll, starting at 1
+
+  // Which words are in a name from an older save? They go into the album too.
+  const wordsIn=name=>[...BEGIN.filter(w=>name.includes(w)).map(w=>'a-'+w.toLowerCase()),...END.filter(w=>name.includes(w)).map(w=>'b-'+w.toLowerCase()),...ONE.filter(w=>name===w).map(w=>'c-'+w.toLowerCase())];
+  // A duel: the rarer name wins, then the shorter one. 0: nobody.
+  const versus=(p,q)=>Math.sign(oneIn(p)-oneIn(q)||q.name.length-p.name.length);
+
+  // Room for one more in a full collection: the most common name goes, the oldest first, never the one being worn.
+  function spare(names,worn){let at=-1;names.forEach((v,i)=>{if(v.name!==worn&&(at<0||oneIn(v)<=oneIn(names[at])))at=i});return at}
+  return {BEGIN,END,ONE,TIERS,FINISHES,SURE,LIMIT,WORDS,PAGES,odds,finishOdds,oneIn,roll,steady,foundOn,turbo,wordsIn,versus,spare};
+})();
+
+// ======== games/username/game.js
+// Roll a Username: the machine, the collection, the album and the duel. names.js has the odds.
+// Saves: berbs.games.nameCollection, berbs.games.equippedName (both older than this version) and the book berbs.games.username.save.
+const startRoll=(()=>{
+  const {TIERS,FINISHES,PAGES}=Names;
+  const BETA='Diddy';   // the code from the closed beta. The game is open now, but the code still does something
+  const KEYS=[['KeyW','KeyA','KeyS','KeyD'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight']];
+  const GLYPHS='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+  const good=v=>v&&typeof v.name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v.name)&&Number.isInteger(v.tier)&&v.tier>=0&&v.tier<6;
+  const number=n=>n.toLocaleString('en-US'),rare=v=>'1 in '+number(Names.oneIn(v)),tint=v=>'--rarity:'+TIERS[v.tier].color;
+  // A name with its color and its finish. The glitch needs the text a second time.
+  const styled=v=>'<span class="uname'+(v.fx?' fx-'+FINISHES[v.fx].id:'')+'" style="'+tint(v)+'" data-text="@'+v.name+'">@'+v.name+'</span>';
+  const kind=v=>(v.fx?FINISHES[v.fx].name+' ':'')+TIERS[v.tier].name;
+
+  // Turns random letters into the name, from left to right. The color climbs up to the tier, so a good roll shows early.
+  // Returns a function that finishes it at once.
+  function decode(box,v,time,done){
+    const text='@'+v.name,start=performance.now();let raf=0,shown=-1,over=false;
+    const end=()=>{if(over)return;over=true;cancelAnimationFrame(raf);box.innerHTML=styled(v);done()};
+    const step=now=>{
+      const p=Math.max(0,Math.min(1,(now-start)/time)),   // the first frame can be a moment older than the press
+        n=Math.floor(p*text.length),t=Math.min(v.tier,Math.floor(p*6.4));
+      if(n!==shown){shown=n;if(n%2===0)tone([300+n*28+t*60],.03,.011)}
+      let s=text.slice(0,n);for(let i=n;i<text.length;i++)s+=i?GLYPHS[Math.floor(Math.random()*GLYPHS.length)]:'@';
+      box.innerHTML='<span class="uname" style="--rarity:'+TIERS[t].color+'">'+s+'</span>';box.parentElement.style.setProperty('--rarity',TIERS[t].color);
+      if(p<1)raf=requestAnimationFrame(step);else end();
+    };
+    if(prefersReduced.matches||time<60)end();else raf=requestAnimationFrame(step);
+    return end;
+  }
+  const JINGLE=[[440],[440,554],[440,554,659],[523,659,784,1047],[392,523,659,784,1047,1319],[330,415,494,659,831,988,1319,1661]];
+  function cheer(v){
+    const n=Math.max(v.tier,v.fx?v.fx+1:0);tone(JINGLE[Math.min(5,n)],n>3?.12:.084);
+    if(v.tier===5||v.fx===4)setTimeout(quack,520);
+  }
+
+  return (id,on)=>{
+    const book=openBook('username'),has=k=>book.has(k);
+    const raw=read('nameCollection',null),old=Array.isArray(raw)?raw.filter(good):[];
+    let names=old.slice(0,Names.LIMIT).map(v=>({name:v.name,tier:v.tier,...(Number.isInteger(v.fx)&&v.fx>0&&v.fx<5?{fx:v.fx}:{})})),worn=read('equippedName','');if(!names.some(v=>v.name===worn))worn='';
+    // Whoever has names but no book played the closed beta. They had the code, and their words are already found.
+    if(old.length&&!book.count('rolls')&&!has('beta'))book.all(()=>{book.win('beta');for(const v of old)for(const w of Names.wordsIn(v.name))book.win(w)});
+    let now=null,busy=false,auto=false,fast=book.get('fast',false)===true,stop=()=>{},timer=0,tab='names',sort=['new','rare','abc'].includes(book.get('sort'))?book.get('sort'):'new',last=[],sure='',waiting=null,gone=false,leaveDuel=null;
+    const keepFrom=()=>{const k=book.get('keep','');return Number.isInteger(k)&&k>=2&&k<=5?k:0};
+
+    stage.innerHTML='<div class="roll-game" id="rollGame"><div class="roll-solo" id="lobby"><section class="arc-panel roll-main"><div class="roll-top"><div class="choose" role="group" aria-label="Players"><button type="button" id="solo" aria-pressed="true">Solo</button><button type="button" id="pair" aria-pressed="false">2 players</button></div><p class="roll-worn">You are <strong id="equipped"></strong></p></div>'+
+      '<div class="roll-hero" id="hero">'+picture('eye-star','','roll-eye')+'<div id="rarity"></div><strong id="nameResult" aria-live="polite"></strong><div id="oneIn"></div></div>'+
+      '<div class="roll-luck"><div class="pips" id="pips" aria-hidden="true"></div><p id="luck"></p></div><p id="roundNote" role="status"></p>'+
+      '<div class="roll-actions"><button type="button" class="primary" id="roll">Roll</button><button type="button" class="chip" id="keep">Keep it</button><button type="button" class="chip" id="auto" aria-pressed="false">Auto</button><button type="button" class="chip" id="fast">Fast</button></div>'+
+      '<div class="roll-last" id="lastRolls" aria-label="Your last rolls"></div></section>'+
+      '<aside class="arc-panel collection"><div class="choose" role="group" aria-label="What to show"><button type="button" data-tab="names">Names</button><button type="button" data-tab="album">Album</button><button type="button" data-tab="odds">Odds</button></div><div id="tabBox"></div></aside></div><div id="duelBox" hidden></div></div>';
+    const hero=$('#hero'),result=$('#nameResult'),note=$('#roundNote'),button=$('#roll'),box=$('#tabBox');
+
+    // ---- what is on the screen
+    function luckLine(){
+      const n=book.count('rolls')+1,s=Names.steady(has),k=Names.turbo(n),luck=s.luck*k,ten=(n-1)%10,best=book.get('dry4',0)|0;
+      $('#pips').innerHTML=Array.from({length:10},(_,i)=>'<i class="'+(i<ten?'on':'')+(i===9?' ten':'')+'"></i>').join('');
+      $('#luck').innerHTML='<b>Luck x'+s.luck.toFixed(2)+'</b> '+(k>1?'and x'+k+' on this roll!':'· Lucky roll in '+(10-ten)+' · Super roll in '+(100-(n-1)%100));
+      hero.dataset.turbo=k;button.textContent=k===10?'Super roll':k===2?'Lucky roll':'Roll';button.classList.toggle('is-lucky',k>1);
+      return {luck,dry:[best,book.get('dry5',0)|0]};
+    }
+    function show(v){
+      now=v;hero.style.setProperty('--rarity',v?TIERS[v.tier].color:'#8f6fd0');hero.dataset.tier=v?v.tier:'';hero.dataset.fx=v?v.fx||0:'';
+      result.innerHTML=v?styled(v):'<span class="uname">@???</span>';$('#rarity').textContent=v?kind(v):'Ready';$('#oneIn').textContent=v?rare(v):'';keepButton();
+    }
+    const kept=v=>names.some(x=>x.name===v.name&&(x.fx||0)>=(v.fx||0));
+    function keepButton(){const b=$('#keep'),done=now&&kept(now);b.disabled=busy||!now||done;b.textContent=done?'Kept':'Keep it'}
+    function wornLine(){const v=names.find(x=>x.name===worn);$('#equipped').innerHTML=v?styled(v):'nobody yet'}
+    function lastLine(){$('#lastRolls').innerHTML=!last.length?'<p>'+(matchMedia('(pointer:coarse)').matches?'Your last rolls show up here. Tap one to keep it.':'<kbd>Space</kbd> rolls, <kbd>K</kbd> keeps the name. Your last rolls show up here.')+'</p>':last.map((v,i)=>'<button type="button" data-last="'+i+'" style="'+tint(v)+'" title="'+kind(v)+', '+rare(v)+'" aria-label="'+v.name+', '+kind(v)+(kept(v)?', kept':'. Keep it')+'"><i></i>'+v.name+(kept(v)?' ✓':'')+'</button>').join('')}
+
+    // ---- keeping names
+    // Puts a name into the collection. Returns the name that had to make room for it, if any.
+    function put(v){
+      const at=names.findIndex(x=>x.name===v.name),entry={name:v.name,tier:v.tier,...(v.fx?{fx:v.fx}:{})};let out='';
+      if(at>=0)names[at]=entry;
+      else{if(names.length>=Names.LIMIT){const i=Names.spare(names,worn);out=names[i].name;names.splice(i,1)}names.unshift(entry)}
+      if(!save('nameCollection',names))tell('Your browser is not saving, so names stay only until you close this page.');
+      if(!worn){worn=v.name;save('equippedName',worn)}
+      return out;
+    }
+    function keep(v,quiet){
+      if(!v||kept(v))return false;
+      const out=put(v);wornLine();if(!quiet)tone([784,1047]);
+      note.textContent='@'+v.name+' is yours.'+(out?' Your list was full, so @'+out+' had to go.':'');
+      keepButton();lastLine();if(tab==='names')refresh();return true;
+    }
+
+    // ---- rolling
+    function roll(){
+      if(gone||leaveDuel)return;
+      if(busy){stop();return}              // a second press finishes the letters
+      clearTimeout(timer);
+      const {luck,dry}=luckLine(),v=Names.roll({luck,dry}),fresh=v.words.filter(w=>!has(w));
+      busy=true;keepButton();$('#rarity').textContent='Rolling…';$('#oneIn').textContent='';hero.dataset.tier='';hero.dataset.fx='';hero.classList.add('is-rolling');note.textContent='';
+      // It is counted and saved before it is shown. Closing the page in the middle loses nothing.
+      book.all(()=>{
+        book.add('rolls');book.add('t'+v.tier);if(v.fx)book.add(FINISHES[v.fx].id);for(const w of fresh)book.win(w);
+        book.put('dry4',v.tier>=4?0:dry[0]+1);book.put('dry5',v.tier===5?0:dry[1]+1);
+        if(book.beat('rarest',Names.oneIn(v)))book.put('rarest',v.name);
+      });
+      const from=keepFrom(),big=v.tier>=4||v.fx>=3;waiting=from&&(v.tier>=from||v.fx>=3)?v:null;
+      stop=decode(result,v,fast?230:900+v.tier*90,()=>{
+        if(gone)return;
+        const showy=big&&!prefersReduced.matches,finish=()=>{
+          if(gone)return;
+          busy=false;hero.classList.remove('is-rolling');show(v);if(!showy)cheer(v);if(v.tier>=2||v.fx)celebration(result);
+          last=[v,...last].slice(0,8);lastLine();
+          const full=PAGES.filter(p=>fresh.some(w=>w.startsWith(p.id))&&Names.foundOn(p,has)===p.list.length);
+          note.textContent=full.length?'Page full: '+full[0].name+'! Your luck goes up for good.':fresh.length?'New in the album: '+fresh.map(w=>w.slice(2)).join(' and ')+'.':v.helped?'You waited long enough. This one was guaranteed.':'';
+          const safe=!!waiting;if(waiting)keep(waiting,true);waiting=null;
+          luckLine();if(tab!=='names')refresh();
+          if(auto&&big&&!safe)setAuto(false,'Auto stopped, so that this one does not get lost.');
+          if(auto)timer=setTimeout(roll,(fast?120:750)+(big?900:0));
+        };
+        if(showy)bigShow(v,finish);else finish();
+      });
+    }
+    // Legendary, Mythic and the two rarest finishes get the whole panel for themselves. Any key or click ends it.
+    function bigShow(v,then){
+      const el=document.createElement('div'),letters=[...('@'+v.name)];
+      el.className='roll-show';el.dataset.tier=v.tier;el.style.cssText=tint(v)+';--n:'+letters.length;
+      el.innerHTML='<i class="rays"></i>'+picture('eye-star','','show-eye')+'<b>'+kind(v)+'</b><strong>'+letters.map((c,i)=>'<span style="--i:'+i+'">'+c+'</span>').join('')+'</strong><small>'+rare(v)+'</small>';
+      hero.parentElement.append(el);tone(v.tier===5?[196,185,175,165]:[262,247,233],.16,.03);
+      const time=(v.tier===5?3400:2500)*(fast?.6:1);let over=false;
+      const end=()=>{if(over)return;over=true;clearTimeout(timer);stop=()=>{};el.classList.add('is-gone');setTimeout(()=>el.remove(),260);then()};
+      stop=end;el.onclick=end;timer=setTimeout(end,time);
+      setTimeout(()=>{if(!over)tone(JINGLE[v.tier===5?5:4],.1,.04)},620);
+    }
+    function setAuto(value,why=''){
+      auto=value;$('#auto').setAttribute('aria-pressed',String(auto));if(why)note.textContent=why;
+      if(!auto&&!busy)clearTimeout(timer);else if(auto&&!busy)roll();
+    }
+
+    // ---- the panel on the right
+    const TABS={
+      names(){
+        const list=[...names];if(sort==='rare')list.sort((a,b)=>Names.oneIn(b)-Names.oneIn(a)||a.name.length-b.name.length);if(sort==='abc')list.sort((a,b)=>a.name.localeCompare(b.name));
+        return '<div class="count"><span id="nameCount">'+names.length+' / '+Names.LIMIT+'</span><div class="sorts" role="group" aria-label="Order">'+[['new','Newest'],['rare','Rarest'],['abc','A-Z']].map(([k,t])=>'<button type="button" data-sort="'+k+'" aria-pressed="'+(sort===k)+'">'+t+'</button>').join('')+'</div></div>'+
+          '<div id="nameList">'+(list.length?list.map(v=>'<div class="name-row"><button type="button" data-equip="'+v.name+'" aria-pressed="'+(worn===v.name)+'">'+styled(v)+'<small>'+(worn===v.name?'You wear this · ':'')+kind(v)+' · '+rare(v)+'</small></button><button type="button" class="let-go" data-drop="'+v.name+'" aria-label="Let go of '+v.name+'">'+(sure===v.name?'Sure?':'×')+'</button></div>').join(''):'<p>Roll a name you like and keep it. Tap it here to wear it: it shows up in the launcher.</p>')+'</div>'+
+          '<label class="keep-rule">Keep by itself <select id="keepRule">'+[[0,'nothing'],[2,'Rare and better'],[3,'Epic and better'],[4,'Legendary and better']].map(([v,t])=>'<option value="'+v+'"'+(keepFrom()===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+      },
+      album(){
+        const s=Names.steady(has);
+        return '<div class="count"><span>'+s.words+' of '+Names.WORDS+' words</span><span>+'+Math.round((s.luck-1)*100)+' % luck</span></div><div class="album">'+PAGES.map(p=>{
+          const n=Names.foundOn(p,has);return '<h4>'+p.name+' <small>'+n+' / '+p.list.length+(n===p.list.length?' · full!':'')+'</small></h4><p>'+p.list.map(w=>has(p.id+'-'+w.toLowerCase())?'<b>'+w+'</b>':'<i>'+'·'.repeat(w.length)+'</i>').join(' ')+'</p>';
+        }).join('')+'</div><p class="collectionNote">Every new word: +0.5 % luck. Every full page: +10 %.'+(has('beta')?' You were in the beta: +10 %.':'')+'</p>'+(has('beta')?'':'<form class="code-box" id="codeBox"><input id="codeField" type="text" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Got a beta code?" aria-label="Beta code"><button type="submit" class="chip">Use</button></form>');
+      },
+      odds(){
+        const n=book.count('rolls'),s=Names.steady(has).luck,base=Names.odds(1),mine=Names.odds(s),fx=Names.finishOdds(1),fine=p=>p<=0?'never':p>.095?Math.round(p*100)+' %':'1 in '+number(Math.round(1/p));
+        const dry=[book.get('dry4',0)|0,book.get('dry5',0)|0];
+        return '<div class="count"><span>'+number(n)+(n===1?' roll':' rolls')+'</span><span>'+(book.best('rarest')?'Rarest: 1 in '+number(book.best('rarest')):'')+'</span></div><table class="odds"><thead><tr><th>Tier</th><th>Normal</th><th>Your luck</th><th>Got</th></tr></thead><tbody>'+
+          TIERS.map((t,i)=>({t,i})).reverse().map(({t,i})=>'<tr style="--rarity:'+t.color+'"><td><b>'+t.name+'</b><small>'+t.like+'</small></td><td>'+fine(base[i])+'</td><td>'+fine(mine[i])+'</td><td>'+number(book.count('t'+i))+'</td></tr>').join('')+
+          FINISHES.map((f,i)=>({f,i})).slice(1).reverse().map(({f,i})=>'<tr><td><span class="uname fx-'+f.id+'" data-text="'+f.name+'">'+f.name+'</span></td><td>'+fine(fx[i])+'</td><td>'+fine(Names.finishOdds(s)[i])+'</td><td>'+number(book.count(f.id))+'</td></tr>').join('')+'</tbody></table>'+
+          '<p class="collectionNote">These are the real numbers the game uses. A Legendary comes within '+(Names.SURE[4]-dry[0])+(Names.SURE[4]-dry[0]===1?' roll':' rolls')+' at the latest, a Mythic within '+(Names.SURE[5]-dry[1])+'.</p>';
+      }
+    };
+    function draw(){
+      const list=$('#nameList'),at=list?list.scrollTop:0;box.innerHTML=TABS[tab]();const next=$('#nameList');if(next)next.scrollTop=at;
+      stage.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+    }
+    // Redrawn by the game itself, not because the player pressed something in it: then it waits while they type or choose.
+    const refresh=()=>{const a=document.activeElement;if(!a||!box.contains(a)||!/INPUT|SELECT/.test(a.tagName))draw()};
+    on(box,'click',e=>{
+      const wear=e.target.closest('[data-equip]'),drop=e.target.closest('[data-drop]'),order=e.target.closest('[data-sort]');
+      if(wear){worn=wear.dataset.equip;save('equippedName',worn);sure='';wornLine();tone([659,988]);draw();box.querySelector('[data-equip="'+worn+'"]').focus({preventScroll:true})}
+      else if(order){sort=order.dataset.sort;book.put('sort',sort);draw();box.querySelector('[data-sort='+sort+']').focus({preventScroll:true})}
+      else if(drop){
+        const name=drop.dataset.drop;
+        if(sure!==name){sure=name;draw();const b=box.querySelector('[data-drop="'+name+'"]');b.focus({preventScroll:true});setTimeout(()=>{if(sure===name&&!gone){sure='';draw()}},2600);return}
+        sure='';names=names.filter(v=>v.name!==name);save('nameCollection',names);
+        if(worn===name){worn='';save('equippedName','');wornLine()}
+        tone([523,392]);keepButton();lastLine();draw();note.textContent='@'+name+' is free again.';
+      }
+    });
+    on(box,'change',e=>{if(e.target.id==='keepRule'){book.put('keep',Number(e.target.value));tone([523,784],.06)}});
+    on(box,'submit',e=>{
+      e.preventDefault();const f=$('#codeField');
+      if(f.value.trim()!==BETA){f.setAttribute('aria-invalid','true');f.select();note.textContent='That code does nothing.';tone([310,185],.1);return}
+      book.win('beta');tone([493,740,988]);note.textContent='Welcome back, beta tester. 10 % more luck, for good.';draw();luckLine();
+    });
+    on(stage,'click',e=>{const t=e.target.closest('[data-tab]'),l=e.target.closest('[data-last]');if(t){tab=t.dataset.tab;draw()}else if(l){const v=last[+l.dataset.last];if(v&&!keep(v))note.textContent='You already have @'+v.name+'.'}});
+    button.onclick=()=>{if(auto&&!busy)setAuto(false);roll()};
+    hero.onclick=()=>roll();
+    $('#keep').onclick=()=>keep(now);
+    $('#auto').onclick=()=>setAuto(!auto);
+    const showFast=()=>$('#fast').setAttribute('aria-pressed',String(fast));
+    $('#fast').onclick=()=>{fast=!fast;book.put('fast',fast);showFast();tone([fast?880:440],.05)};
+    on(document,'keydown',e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest&&e.target.closest('input,select'))return;
+      if(leaveDuel){if(e.code==='Escape'&&!e.repeat)solo();return}
+      if(e.repeat)return;
+      if(e.code==='KeyK')keep(now);
+      else if((e.code==='Space'||e.code==='Enter')&&(!e.target.closest('button')||e.target===button)){e.preventDefault();if(auto&&!busy)setAuto(false);roll()}
+    });
+
+    // ---- two players: best of five, the rarer name wins a round
+    function duel(){
+      setAuto(false);stop();clearTimeout(timer);const area=$('#duelBox'),touch=matchMedia('(pointer:coarse)').matches,ends=[null,null],timers=new Set();
+      const later=(f,ms)=>{const t=setTimeout(()=>{timers.delete(t);f()},ms);timers.add(t);return t};
+      let score=[0,0],spare=[3,3],have=[null,null],busyOne=[false,false],phase='roll',round=1,best=null,wait=0;
+      const cap=k=>'<kbd>'+k+'</kbd>',keys=i=>touch?'Tap here':(i?['↑','←','↓','→']:['W','A','S','D']).map(cap).join('');
+      area.innerHTML='<div class="duel-head"><h3 id="duelTitle"></h3><p>The rarer name wins the round. First to three. Three re-rolls each for the whole match.</p></div><div class="duel">'+[0,1].map(i=>'<section class="arc-panel duel-side" data-p="'+i+'"><header><b>Player '+(i+1)+'</b><span class="wins" id="wins'+i+'"></span></header><div class="roll-hero" id="duelHero'+i+'"><div class="duel-kind" id="duelKind'+i+'"></div><strong id="duelName'+i+'"></strong><div id="duelIn'+i+'"></div></div><button type="button" class="primary" id="duelRoll'+i+'"></button></section>').join('')+'</div><div class="duel-wait"><i id="duelWait"></i></div><div class="roll-actions" id="duelActions"><button type="button" class="chip" id="duelSolo">Back to solo</button></div>';
+      const say=t=>{$('#duelTitle').textContent=t};
+      function sides(){
+        for(const i of [0,1]){
+          const v=have[i];$('#wins'+i).innerHTML=[0,1,2].map(n=>'<i class="'+(n<score[i]?'on':'')+'"></i>').join('');
+          const b=$('#duelRoll'+i);b.disabled=phase!=='roll'||busyOne[i]||!!v&&!spare[i];
+          b.innerHTML=v?'Re-roll <small>'+spare[i]+' left</small>':'Roll '+(touch?'':'<small>'+keys(i)+'</small>');
+          if(!v&&!busyOne[i]){$('#duelName'+i).innerHTML='<span class="uname">@???</span>';$('#duelKind'+i).textContent='';$('#duelIn'+i).textContent='';$('#duelHero'+i).style.setProperty('--rarity','#8f6fd0');$('#duelHero'+i).dataset.tier='';$('#duelHero'+i).dataset.fx=''}
+        }
+      }
+      function fresh(){phase='roll';have=[null,null];say('Round '+round+(score[0]===2&&score[1]===2?', the last one':''));sides()}
+      function press(i){
+        if(phase!=='roll'||busyOne[i]||have[i]&&!spare[i])return;
+        if(have[i])spare[i]--;
+        clearTimeout(wait);$('#duelWait').className='';have[i]=null;busyOne[i]=true;$('#duelKind'+i).textContent='Rolling…';$('#duelIn'+i).textContent='';sides();
+        const v=Names.roll();ends[i]=decode($('#duelName'+i),v,800+v.tier*80,()=>{
+          if(!leaveDuel)return;
+          busyOne[i]=false;have[i]=v;$('#duelKind'+i).textContent=kind(v);$('#duelIn'+i).textContent=rare(v);const h=$('#duelHero'+i);h.style.setProperty('--rarity',TIERS[v.tier].color);h.dataset.tier=v.tier;h.dataset.fx=v.fx||0;
+          if(!best||Names.versus(v,best)>0)best=v;cheer(v);if(v.tier>2)celebration(h);sides();
+          if(have[0]&&have[1])settle();
+        });
+      }
+      // Both have a name. Whoever wants to re-roll has three seconds for it.
+      function settle(){
+        const can=spare[0]||spare[1];if(can){const w=$('#duelWait');w.className='';void w.offsetWidth;w.className='is-on';say('Re-roll? Now or never.')}
+        wait=later(count,can?3000:900);
+      }
+      function count(){
+        if(phase!=='roll'||busyOne[0]||busyOne[1]||!have[0]||!have[1])return;
+        phase='next';$('#duelWait').className='';const r=Names.versus(have[0],have[1]);sides();
+        if(!r){say('A tie. Nobody gets this one.');tone([392,392],.1);later(fresh,1700);return}
+        const w=r>0?0:1;score[w]++;round++;sides();area.querySelectorAll('.duel-side').forEach((el,i)=>el.classList.toggle('is-winner',i===w));tone([523,659,784],.1);
+        const tight=Names.oneIn(have[0])===Names.oneIn(have[1]);
+        if(score[w]<3){say('Player '+(w+1)+' takes it'+(tight?': the shorter name wins':'')+'.');later(()=>{area.querySelectorAll('.is-winner').forEach(el=>el.classList.remove('is-winner'));fresh()},2100);return}
+        phase='over';book.add('duels');say('Player '+(w+1)+' wins '+score[w]+' : '+score[1-w]+'!');tone([523,659,784,1047],.12);celebration($('#duelTitle'));
+        $('#duelActions').innerHTML='<button type="button" class="primary" id="duelAgain">Rematch</button>'+(best&&!kept(best)?'<button type="button" class="chip" id="duelKeep">Keep '+styled(best)+'</button>':'')+'<button type="button" class="chip" id="duelSolo">Back to solo</button>';
+        actions();$('#duelAgain').focus({preventScroll:true});
+      }
+      function actions(){
+        $('#duelSolo').onclick=solo;
+        if($('#duelAgain'))$('#duelAgain').onclick=()=>{leaveDuel();duel()};
+        if($('#duelKeep'))$('#duelKeep').onclick=e=>{keep(best);e.currentTarget.disabled=true;e.currentTarget.textContent='Kept'};
+      }
+      const off=new AbortController(),listen=(el,type,f)=>el.addEventListener(type,f,{signal:off.signal});
+      listen(document,'keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const i=KEYS.findIndex(k=>k.includes(e.code));if(i<0)return;e.preventDefault();if(!e.repeat)press(i)});
+      for(const i of [0,1])listen($('#duelRoll'+i),'click',()=>press(i));
+      leaveDuel=()=>{leaveDuel=null;off.abort();for(const t of timers)clearTimeout(t);for(const f of ends)if(f)f();area.replaceChildren()};
+      $('#lobby').hidden=true;area.hidden=false;actions();fresh();$('#gameName').focus({preventScroll:true});
+    }
+    function solo(){if(!leaveDuel)return;leaveDuel();$('#duelBox').hidden=true;$('#lobby').hidden=false;keepButton();draw();button.focus({preventScroll:true})}
+    $('#pair').onclick=duel;
+
+    show(null);wornLine();lastLine();showFast();luckLine();draw();
+    note.textContent=has('beta')&&!book.count('rolls')&&old.length?'No code needed any more. You were in the beta, so you get 10 % more luck.':'Press Roll. Every name is new.';
+    button.focus({preventScroll:true});
+    return ()=>{gone=true;clearTimeout(timer);if(leaveDuel)leaveDuel();if(waiting&&!kept(waiting))put(waiting);if(busy)stop()};
+  };
+})();
+
 // ======== src/js/play.js
 // Starting and leaving games. A game normally runs in its own tab; that tab is this same page with the
 // game's name after the # sign, so links like index.html#drift-rng keep working.
@@ -4416,7 +4875,7 @@ $('#goHome').onclick=leaveGame;
 $('#leaveGame').onclick=leaveGame;
 
 // ======== games/mini/arcade.js
-// The ten mini games and Roll a Username, moved here from index.html.
+// The ten mini games, moved here from index.html.
 // Game rules, scoring and save keys are unchanged. Two lines differ from the original page:
 // the duck comes from duckNode() and the Match Mix pictures come from posterSVG(), because the
 // old versions copied them out of menu cards that no longer exist inside a game tab.
@@ -5210,106 +5669,6 @@ function startChess(key,on){
   setup();return ()=>clearTimeout(timer)
 }
 
-// An offline beta invitation, checked each time the player enters.
-function startRoll(key,on){
-  let timer=0,rolling=false,duo=false,turn=0,rounds=0,players=[[],[]],current=null;
-  const grades=['Common','Uncommon','Rare','Epic','Legendary','Mythic'];
-  const colors=['#e4d6ff','#aafa73','#55e7fa','#db96ff','#ffe052','#ff79a7'];
-  const beginnings=['Frost','Ghost','Pixel','Turbo','Sleepy','Orbit','Neon','Mango','Goose','Night','Static','Tiny','Grape','Sky','Blitz','Velvet','Wild','Dusty','Sunny','Lunar','Rocket','Cyber','Jelly','Cloud','Sonic','Zero','Lowkey','Spicy','Secret','Silly','Quick','Glitch','Plasma','Storm','Nova','Silent','Lucky','Crazy','Purple','Flying'];
-  const endings=['Pilot','Kiwi','Duck','Toast','Berb','Rider','Panda','Spark','Bee','Cat','Drive','Drift','Waffle','Vortex','Star','Axle','Echo','Wheel','Orbit','Shift','Ninja','Wolf','Bird','Chick','Cobra','Dash','Rocket','Peach','Banana','Potato','Skater','Tide','Whale','Ace','Runner','Fox','Bean','Pebble','Shark','Gecko'];
-  const good=v=>v&&typeof v.name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v.name)&&Number.isInteger(v.tier)&&v.tier>=0&&v.tier<6;
-  const raw=read('nameCollection',[]);let collection=Array.isArray(raw)?raw.filter(good).slice(0,60):[];
-  let equipped=read('equippedName','');if(!collection.some(c=>c.name===equipped))equipped='';
-  function generate(){
-    const n=Math.random(),tier=n<.435?0:n<.72?1:n<.886?2:n<.968?3:n<.995?4:5;
-    const a=pick(beginnings),b=pick(endings);
-    return {name:[a+b+(100+integer(900)),a+'_'+b+(1+integer(9)),a+b,'x'+a+b+'x',pick(['OG','Ultra','Prime'])+b,pick(['Berb','Quack','Nova','Rift','Halo','Vex','Zap','Zen','Echo','Jet'])][tier],tier}
-  }
-  stage.innerHTML='<form class="arc-panel gate" id="betaGate" autocomplete="off"><div class="lock-art"><svg aria-hidden="true"><use href="#lock"/></svg></div><span class="eyebrow">Private beta</span><h3>Roll a Username</h3><label for="invite">Enter your beta code</label><input aria-label="Beta code" id="invite" type="password" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" required><div role="alert" id="codeError"></div><button type="submit" class="primary">Unlock beta</button></form>';
-  const field=$('#invite');
-  field.focus({preventScroll:true});
-  $('#betaGate').onsubmit=e=>{
-    e.preventDefault();
-    if(field.value.trim()!=='Diddy'){
-      $('#codeError').textContent='Wrong code. Try again.';field.setAttribute('aria-invalid','true');field.select();tone([310,185],.1);return;
-    }
-    field.value='';tone([493,740,988]);openLobby()
-  };
-  function collect(){
-    if(!current)return;
-    const i=collection.findIndex(x=>x.name===current.name);
-    if(i<0){
-      if(collection.length>=60){
-        const last=collection.at(-1)?.name===equipped?collection.length-2:collection.length-1;
-        collection.splice(last,1)
-      }
-      collection.unshift(current);save('nameCollection',collection);
-      if(!equipped){equipped=current.name;save('equippedName',equipped)}
-      tone([784,1047]);list();
-    }
-    $('#keep').disabled=true;$('#keep').textContent='Saved';
-  }
-  function list(){
-    $('#equipped').textContent=equipped?'@'+equipped:'No name equipped';
-    $('#nameCount').textContent=collection.length+' / 60';
-    $('#nameList').innerHTML=collection.length?collection.map((v,i)=>'<button type="button" data-equip="'+i+'" style="--rarity:'+colors[v.tier]+'" aria-pressed="'+(equipped===v.name)+'"><span>@'+escText(v.name)+'</span><small>'+(equipped===v.name?'Equipped':grades[v.tier])+'</small></button>').join(''):'<p>Save a name you like, then tap it here to equip it.</p>';
-  }
-  function duel(){
-    $('#duel').hidden=!duo;
-    if(!duo)return;
-    $('#duel').innerHTML=players.map((rolls,i)=>'<div class="'+(i===turn&&rounds<6?'active':'')+'"><b>Player '+(i+1)+'</b> · '+rolls.length+'/3<p>'+rolls.reduce((s,x)=>s+x.tier+1,0)+' pts</p></div>').join('');
-  }
-  function reset(){
-    rounds=turn=0;players=[[],[]];current=null;
-    $('#nameResult').textContent='@???';$('#nameResult').style.color='white';$('#rarity').textContent='Ready';
-    $('#roundNote').textContent=duo?'Take three rolls each. Rarer names earn more points.':'Roll a new name. Save the best ones.';
-    $('#keep').textContent='Save name';$('#keep').disabled=true;$('#roll').textContent=duo?'Player 1 roll':'Roll';
-    $('#solo').setAttribute('aria-pressed',String(!duo));$('#pair').setAttribute('aria-pressed',String(duo));duel()
-  }
-  function finish(){
-    current=generate();rolling=false;
-    const display=$('#nameResult');display.textContent='@'+current.name;display.style.color=colors[current.tier];$('#rarity').textContent=grades[current.tier];
-    const known=collection.some(v=>v.name===current.name);
-    $('#keep').disabled=known;$('#keep').textContent=known?'Saved':'Save name';$('#roll').disabled=false;
-    tone([440,554,659,880,1047,1318].slice(0,current.tier+1),.084);if(current.tier>=2)celebration(display);
-    if(duo){
-      players[turn].push(current);
-      let message='Player '+(turn+1)+' got '+(current.tier+1)+(current.tier?' points.':' point.');
-      turn=1-turn;rounds++;
-      if(rounds===6){
-        const score=players.map(a=>a.reduce((sum,v)=>sum+v.tier+1,0));
-        message+=' '+(score[0]===score[1]?'It’s a tie!':'Player '+(score[0]>score[1]?1:2)+' wins!');$('#roll').textContent='Rematch';
-      }else{
-        message+=' Pass to Player '+(turn+1)+'.';$('#roll').textContent='Player '+(turn+1)+' roll';
-      }
-      $('#roundNote').textContent=message;duel();
-    }
-    $('#roll').focus({preventScroll:true})
-  }
-  function roll(){
-    if(rolling)return;if(duo&&rounds===6){reset();return}
-    rolling=true;$('#roll').disabled=true;$('#keep').disabled=true;$('#keep').textContent='Save name';$('#rarity').textContent='Rolling…';
-    let count=0;
-    function animate(){
-      if(++count>7||prefersReduced.matches){finish();return}
-      $('#nameResult').textContent='@'+pick(beginnings)+pick(endings);$('#nameResult').style.color='#f4e7ff';
-      tone([250+count*50],.035,.014);timer=setTimeout(animate,54+count*5);
-    }
-    animate()
-  }
-  function openLobby(){
-    stage.innerHTML='<div id="lobby"><div class="arc-panel roll-main"><div class="choose"><button id="solo">Solo</button><button id="pair">2 players</button></div><div class="currentName">Equipped <strong id="equipped"></strong></div>'+
-      '<div class="roll-hero"><div id="rarity"></div><strong id="nameResult" aria-live="polite"></strong></div><div id="duel"></div><p id="roundNote" role="status"></p><div class="roll-actions"><button class="primary" id="roll">Roll</button><button class="chip" id="keep">Save name</button></div></div>'+
-      '<aside class="arc-panel collection"><h3>My names</h3><div class="count"><span>Saved on this device</span><span id="nameCount"></span></div><div id="nameList"></div><p class="collectionNote">At 60 names, saving replaces your oldest unequipped name.</p></aside></div>';
-    $('#roll').onclick=roll;$('#keep').onclick=collect;
-    $('#solo').onclick=()=>{if(!rolling&&duo){duo=false;reset()}};
-    $('#pair').onclick=()=>{if(!rolling&&!duo){duo=true;reset()}};
-    $('#nameList').onclick=e=>{const b=e.target.closest('[data-equip]');if(!b)return;equipped=collection[+b.dataset.equip].name;save('equippedName',equipped);list();tone([659,988])};
-    reset();list();$('#roll').focus({preventScroll:true});
-  }
-  return ()=>clearTimeout(timer)
-}
-
 // Additional mini games
 function startPairs(key,on){
  const art=['lander','blitz','snake','chess','stack','patrol','four','memory'];
@@ -5819,7 +6178,7 @@ function pokeDuck(button){
 const SAVE_GROUPS=[
   {name:'SF Wheelie Life',has:k=>k.startsWith('sfwl.')||k==='wheelie-rush.bay.v1'},
   {name:'Drift RNG!',has:k=>k.startsWith('portAzure.')},
-  {name:'Roll a Username',has:k=>k==='berbs.games.nameCollection'||k==='berbs.games.equippedName'},
+  {name:'Roll a Username',has:k=>['berbs.games.nameCollection','berbs.games.equippedName','berbs.games.username.save'].includes(k)},
   {name:'Mini game records',has:k=>k.startsWith('berbs.games.best.')||k.startsWith('berbs.games.fewestTurns.')},
   {name:'Launcher settings and favorites',has:()=>true}
 ];
@@ -5911,7 +6270,7 @@ function spotCard(g){
   const mini=g.shelf==='mini';
   return '<article class="spot-card" data-game="'+g.id+'"><div class="spot-art '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="spot-in">'+
     '<p class="spot-tag">'+(mini?'Mini game of the day':'Featured')+' '+statusChip(g)+'</p><h2>'+escText(g.title)+'</h2>'+metaLine(g)+
-    '<p class="spot-pitch">'+escText(g.pitch||g.blurb)+'</p>'+playButton(g,g.launch.needsCode?'':'Play now')+'</div></article>';
+    '<p class="spot-pitch">'+escText(g.pitch||g.blurb)+'</p>'+playButton(g,'Play now')+'</div></article>';
 }
 function spotHTML(){
   const list=spotGames();
@@ -6235,15 +6594,16 @@ function accountBox(){
 // ---- the player card
 const cardOf=p=>Rules.CARDS.some(c=>c.id===p.card)?p.card:'midnight';
 const nameSize=name=>{const n=Math.max(...name.split(' ').map(w=>[...w].length));return n>14?'longer':n>9?'long':''};
+// Finished HTML: the account's name, and the name from Roll a Username in its colors.
 function underName(){
   const p=Account.player();
-  if(!p)return rolledName()?'Rolled username: @'+rolledName():'Guest player';
+  if(!p)return rolledTag()||'Guest player';
   const since=Date.parse(p.since);
-  return p.username+(Number.isFinite(since)?' · Player since '+new Date(since).toLocaleDateString('en-US',{month:'long',year:'numeric'}):'');
+  return escText(p.username+(Number.isFinite(since)?' · Player since '+new Date(since).toLocaleDateString('en-US',{month:'long',year:'numeric'}):''))+rolledTag();
 }
 function cardPage(){
   const p=person(),list=trophies(),n=list.filter(t=>t.won).length,off=Account.state()==='over'?' disabled':'',signed=!!Account.player();
-  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+escText(displayName())+'</strong><small>'+escText(underName())+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
+  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+escText(displayName())+'</strong><small>'+underName()+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
     '<label class="field">Display name<input id="nameBox" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+escText(signed?p.username:rolledName()?'@'+rolledName():'Guest')+'" value="'+escText(p.name)+'"'+off+'></label><p class="fine" id="nameNote" role="status">This is the name on your card. Better not use your real one.</p>'+
     '<fieldset class="field"'+off+'><legend>Picture</legend><div class="faces">'+AVATARS.map(a=>'<label><input type="radio" name="face" value="'+a.id+'"'+(a.id===p.avatar?' checked':'')+' aria-label="'+a.label+'"><span class="face">'+avatar(a.id)+'</span></label>').join('')+'</div></fieldset>'+
     '<fieldset class="field"'+off+'><legend>Card theme</legend><div class="card-picks">'+Rules.CARDS.map(c=>{
