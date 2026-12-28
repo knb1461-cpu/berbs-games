@@ -16,6 +16,9 @@ const sha=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const STYLES=['src/styles/tokens.css','src/styles/base.css','games/mini/frame.css','games/mini/arcade.css','src/styles/news.css','src/styles/shell.css','src/styles/cards.css','src/styles/pages.css','src/styles/account.css','src/styles/boot.css'];
 // The order matters. store.js finishes a swap that was cut off, so it comes before anything reads a save.
 const SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','core','src/shared/dialog.js','store','catalog','cards','tabs','api','cloud','account','play','games/mini/arcade.js','look','news','shell','saves','pages-games','pages-info','pages-account','main','boot'];
+// The admin dashboard is a page of its own, made from the same shared parts.
+const ADMIN_STYLES=['tokens','base','news','shell','cards','pages','account'].map(f=>'src/styles/'+f+'.css').concat('src/admin/admin.css');
+const ADMIN_SCRIPTS=['logic','src/shared/rules.js','src/shared/page.js','src/shared/dialog.js','src/admin/core.js','api',...['keyfile','door','announcements','games','changelog','feedback','website','keys','main'].map(f=>'src/admin/'+f+'.js')];
 const POSTERS=['lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'];
 // Photos and painted art, added after the script so the menu can show before they arrive.
 const ART=[['sky','sky.webp'],['pig','pig.webp'],['stickers','stickers.webp'],['eye-star','eye-star.jpg'],['grapes','grapes.jpg'],['shush','shush.webp']];
@@ -130,8 +133,22 @@ function build(options={}){
   return whole(put(page,'%%PAYLOADS%%',payloads));
 }
 
-const OUTPUT=[['index.html',()=>build()],['backend/berbs-api/index.ts',buildApi]];
-module.exports={build,buildApi,OUTPUT,SCRIPTS,sha,PAYLOADS,root};
+// The dashboard may run only the scripts and styles that are in it right now: the browser compares their fingerprints.
+// Anything that sneaks in later, for example inside a feedback message, does nothing.
+function buildAdmin(options={}){
+  const backend=backendOf(options),mark=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'";
+  const css=styles(ADMIN_STYLES).trimEnd(),head='\n'+text('src/admin/head.js'),games=json('src/data/games.json');
+  // The dashboard needs the names and states of the games, not their texts and search words.
+  const short={games:games.games.map(g=>({id:g.id,title:g.title,status:g.status,shelf:g.shelf,...(g.launch?{launch:{route:g.launch.route}}:{})}))};
+  const js="\n(() => {\n'use strict';\n"+scripts(ADMIN_SCRIPTS,{GAMES:short,UPDATES:json('src/data/updates.json'),CONTENT:json('content/announcements.json'),BACKEND:backend})+'\n})();\n';
+  const policy=["default-src 'none'",'script-src '+mark(head)+' '+mark(js),'style-src '+mark(css),"img-src data:","font-src data:","connect-src 'self'"+(backend.url?' '+backend.url:''),"base-uri 'none'","form-action 'none'"].join('; ');
+  let page=text('src/admin/template.html');
+  for(const [name,value] of Object.entries({POLICY:policy,FAVICON:favicon(),HEAD:head,CSS:css,ICONS:tight(text('src/art/icons.svg'))+tight(text('src/art/icons-launcher.svg')),DUCK:tight(text('src/art/duck.svg')),JS:js}))page=put(page,'%%'+name+'%%',value);
+  return whole(page);
+}
+
+const OUTPUT=[['index.html',()=>build()],['admin.html',()=>buildAdmin()],['backend/berbs-api/index.ts',buildApi]];
+module.exports={build,buildAdmin,buildApi,OUTPUT,SCRIPTS,sha,PAYLOADS,root};
 if(require.main===module){
   try{
     const made=OUTPUT.map(([name,make])=>[name,make()]);

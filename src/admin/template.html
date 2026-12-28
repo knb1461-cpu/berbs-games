@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<!-- Only the scripts and styles that the build put in here may run, and they may only talk to this site and the accounts server. -->
+<meta http-equiv="Content-Security-Policy" content="%%POLICY%%">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0417">
+<title>Dashboard | Berb's Games</title>
+<link rel="icon" href="%%FAVICON%%">
+<!--
+  This file is built. Edit the sources in src/admin/ and src/shared/, then run: node tools/build.cjs
+  Nothing in here is secret, and the page has no power of its own. The server checks every single request
+  (backend/src/admin.js). How to switch it on: docs/ACCOUNTS-SETUP.md
+-->
+<script>%%HEAD%%</script>
+<style>%%CSS%%</style>
+</head>
+<body>
+%%ICONS%%
+<div class="sky" aria-hidden="true"></div>
+<header class="desk-top">
+ <a class="brand" href="./" aria-label="Berb's Games, go to the website"><span class="brand-duck">%%DUCK%%</span><span class="brand-word"><b>Berb's</b> <b>Games</b></span></a>
+ <strong class="desk-word">Dashboard</strong>
+ <div class="desk-who" id="who"></div>
+</header>
+<main id="view" tabindex="-1"></main>
+
+<dialog class="ask" id="ask" aria-labelledby="askTitle"><h2 id="askTitle"></h2><div id="askBody"></div><div class="ask-row"><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="button" class="btn go" id="askYes">OK</button></div></dialog>
+
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<div class="notice" role="status" hidden id="notice"></div>
+<noscript><p class="noscript">The dashboard needs JavaScript. Turn it on and reload the page.</p></noscript>
+<script>%%JS%%</script>
+</body>
+</html>
