@@ -140,6 +140,11 @@ const {suite}=require('../driver.cjs'),{standin,Rules,join,enter,word,wheelie}=r
     t.same((await send(undefined,'DELETE')).status,405);const o=await send(undefined,'OPTIONS');t.same([o.status,o.headers.get('access-control-allow-origin')],[204,'*']);
     const h=await(await send(undefined,'GET')).json();t.same([h.ok,h.database,h.adminSetup],[true,'ready','a set-up code is set']);t.ok(!JSON.stringify(h).includes(s.SECRET)&&!JSON.stringify(h).includes(s.settings.ADMIN_SETUP_CODE));
   });
+  await t('opening its address in a browser says what is still missing',async()=>{
+    const look=async x=>(await x.answer(new Request('http://x'+x.FUNCTION))).json(),when=async next=>{s.broken.next=(url,init)=>url.includes('/rest/v1/site_settings')?next(url,init):null;const h=await look(s);s.broken.next=null;return h},says=(status,body)=>()=>new Response(JSON.stringify(body),{status});
+    for(const [next,want] of [[says(404,{code:'PGRST205'}),/^missing: run backend\/schema\.sql/],[says(403,{code:'42501'}),/^missing/],[says(200,[]),/^missing/],[says(503,{message:'off'}),/^no answer \(503\).*Data API/],[()=>{throw new TypeError('x')},/^no answer \(no connection\)/]]){const h=await when(next);t.same(h.ok,false);t.ok(want.test(h.database),h.database)}
+    const bare=await look(standin({env:{SUPABASE_SECRET_KEYS:''}}));t.same(bare.ok,false);t.ok(/^no key/.test(bare.database));t.same((await look(standin({setupCode:'too-short'}))).adminSetup,'no set-up code');t.same((await look(s)).ok,true);
+  });
   await t('feedback: stored with the right name, limited, and never as code',async()=>{
     const p=await join(s,'Reporter');t.ok((await p.call('feedback',{kind:'bug',game:'drift',message:'The car\u0000 flips\u202e over\nevery time',build:'2.1 beta',browser:'Chrome 143 on Windows'})).ok);
     const row=s.db.prepare('select * from feedback order by id desc limit 1').get();t.same([row.player,row.game,row.message,row.state],[p.id,'drift','The car flips over\nevery time','new']);

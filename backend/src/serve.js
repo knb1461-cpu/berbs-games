@@ -9,7 +9,9 @@ const LARGEST=6e6;
 async function health(){
   let database='missing: run backend/schema.sql in the SQL Editor';
   if(!PROJECT||!SECRET)database='no key: this function has to run inside a Supabase project';
-  else try{if(await db.one('site_settings',{key:'schema'},'value'))database='ready'}catch(e){console.error(e.message)}
+  else try{if(await db.one('site_settings',{key:'schema'},'value'))database='ready'}
+  // No such table, or no right to read it: the script was not run yet. Anything else is a different problem.
+  catch(e){console.error(e.message);if(!['PGRST205','42P01','42501'].includes(e.db))database='no answer ('+(e.db||'no connection')+'). Is the Data API switched on? In Supabase: Integrations, Data API'}
   return answer(200,{ok:database==='ready',app:'berbs-games',version:VERSION,database,adminSetup:(env('ADMIN_SETUP_CODE')||'').trim().length>=16?'a set-up code is set':'no set-up code'});
 }
 
