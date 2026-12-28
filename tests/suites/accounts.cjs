@@ -78,6 +78,10 @@ const second={...wheelie({cash:1600,earned:100,distance:300,best:2}),[HOME+'best
       t.same(await played(b),played(second));t.same(await b.eval("document.documentElement.dataset.theme"),'classic');t.same(await session(b),null);
       const left=JSON.stringify(await all(b));t.ok(!/access-|Speedy|Zed_9/.test(left),'something is left: '+left.slice(0,200));t.same(await text(b,'#who'),'Guest');
     });
+    await t('the page talks to the website and the account server, and to nobody else',async()=>{
+      const asked=[...one.asked,...two.asked].filter(u=>!/^(data|blob|about|chrome|devtools)/.test(u));t.ok(asked.some(u=>u.startsWith(s.url+'/functions/v1/berbs-api'))&&asked.some(u=>u.startsWith(s.url+'/auth/v1/')),'nothing was recorded');
+      t.same(asked.filter(u=>!u.startsWith(base)&&!u.startsWith(s.url+'/')),[]);t.same(asked.filter(u=>/password|token=|Speedy|Zed_9/.test(u.replace('grant_type=password','').replace('grant_type=refresh_token',''))),[],'something private is in an address');
+    });
     await t('no errors, apart from the refusals the test asked for',async()=>{t.same([real(a),real(b,/status of 400.*auth\/v1/)],[[],[]])});
   }finally{const bad=t.done();await Promise.all([one.close(),two.close(),w.close()]);process.exitCode=bad?1:0}
 })();

@@ -62,6 +62,9 @@ const own=JSON.parse(fs.readFileSync(path.join(__dirname,'../../content/announce
       await fill(p,'#site',{duck:'Hello from the <i>boss</i>'});await pick('#site','signups','off');await send(p,'#site');await said('Saved');await fresh();await site.until("/Hello from the/.test(document.querySelector('#bubble').textContent)");t.same(await site.eval("[document.querySelector('#bubble').textContent,document.querySelectorAll('#spot [data-spot]').length,document.querySelector('#spot .spot-card').dataset.game]"),['Hello from the <i>boss</i>',2,'snake']);
       await fresh('#/profile/join');await site.until("/switched off|closed/i.test(document.querySelector('#view').textContent)");await tab(p,'start');t.ok(/New accounts are off/.test(await text(p,'.todos')));
     });
+    await t('the dashboard talks to the website and the account server, and to nobody else',async()=>{
+      const asked=[...b.asked].filter(u=>!/^(data|blob|about|chrome|devtools)/.test(u));t.ok(asked.some(u=>u.startsWith(s.url+'/functions/v1/berbs-api')),'nothing was recorded');t.same(asked.filter(u=>!u.startsWith(base)&&!u.startsWith(s.url+'/')),[]);
+    });
     await t('no errors on both pages',async()=>{t.same([real(p),real(site)],[[],[]])});
   }finally{const bad=t.done();await Promise.all([b.close(),two.close()]);await o.close();process.exitCode=bad?1:0}
 })();

@@ -2,13 +2,13 @@
 // Quick checks without a browser: node tools/check.cjs
 // Run this before every upload. The browser tests are in tests/ and are started with node tests/run.cjs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {spawnSync}=require('node:child_process');
-const {build,OUTPUT,sha,PAYLOADS,root}=require('./build.cjs');
+const {spawnSync}=require('node:child_process'),crypto=require('node:crypto');
+const {build,buildAdmin,OUTPUT,sha,PAYLOADS,root}=require('./build.cjs');
 
 const text=(...p)=>fs.readFileSync(path.join(root,...p),'utf8').replace(/\r\n?/g,'\n');
 const data=(...p)=>JSON.parse(text(...p));
-const Logic=new Function(text('src/js/logic.js')+'\nreturn Logic')();
-const page=text('index.html'),games=data('src/data/games.json').games,updates=data('src/data/updates.json'),content=data('content/announcements.json');
+const {Logic,Rules}=new Function(text('src/js/logic.js')+'\n'+text('src/shared/rules.js')+'\nreturn {Logic,Rules}')();
+const page=text('index.html'),desk=text('admin.html'),games=data('src/data/games.json').games,updates=data('src/data/updates.json'),content=data('content/announcements.json');
 
 let bad=0;
 function check(label,fn){
@@ -36,18 +36,32 @@ check('every save key the games use is still the same, and is part of the backup
   for(const k of ['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.rider','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup','berbs.games.best.snake','berbs.games.nameCollection'])assert.ok(Logic.ownsKey(k),k+' is not in the backup');
   for(const k of ['sfwl.other','someone.else','berbs.games.','',null,'berbs.wire'])assert.ok(!Logic.ownsKey(k),k+' should not be in the backup');
 });
-check('the page loads nothing from other websites',()=>{
-  const shell=page.replace(/<script (?:type="text\/plain"|id="\w+" type="application\/octet-stream")[^>]*>[^<]*<\/script>/g,'');
+check('both pages load nothing from other websites',()=>{for(const html of [page,desk]){
+  const shell=html.replace(/<script (?:type="text\/plain"|id="\w+" type="application\/octet-stream")[^>]*>[^<]*<\/script>/g,'');
   const found=shell.match(/(?:src|href|action)\s*=\s*["']?(?:https?:)?\/\/[^\s"'>]+|url\(\s*["']?(?:https?:)?\/\/[^)]+|@import[^;]+/gi)||[];
   assert.deepEqual(found.filter(x=>!x.includes('www.w3.org')),[]);
-});
-check('every icon that is used exists, and no id is used twice',()=>{
-  const ids=[...page.matchAll(/<(?:symbol|g|path|linearGradient|radialGradient|clipPath|filter|div|section|button|dialog|main|nav|a|header|p|h2|input|form|script)\b[^>]*?\sid="([\w-]+)"/g)].map(m=>m[1]),have=new Set(ids);
-  const wanted=new Set([...[...page.matchAll(/<use href="#([\w-]+)"/g)].map(m=>m[1]),...[...page.matchAll(/\bicon\('([\w-]+)'/g)].map(m=>m[1]),...games.flatMap(g=>[g.icon,g.doodle]).filter(Boolean),...Object.values(Logic.NEWS).map(n=>n.icon==='spark'?'spark':'i-'+n.icon),...content.announcements.filter(n=>n.icon).map(n=>n.icon==='spark'?'spark':'i-'+n.icon)]);
-  assert.deepEqual([...wanted].filter(id=>!have.has(id)),[],'missing icons');
-  const before=page.slice(0,page.indexOf("'use strict';")).matchAll(/\sid="([\w-]+)"/g),seen=new Set(),twice=[];
+}});
+check('every icon that is used exists, and no id is used twice',()=>{for(const [name,html] of [['index.html',page],['admin.html',desk]]){
+  const ids=[...html.matchAll(/<(?:symbol|g|path|linearGradient|radialGradient|clipPath|filter|div|section|button|dialog|main|nav|a|header|p|h2|input|form|script)\b[^>]*?\sid="([\w-]+)"/g)].map(m=>m[1]),have=new Set(ids);
+  const spark=i=>i==='spark'?'spark':'i-'+i;
+  const wanted=new Set([...[...html.matchAll(/<use href="#([\w-]+)"/g)].map(m=>m[1]),...[...html.matchAll(/\bicon\('([\w-]+)'/g)].map(m=>m[1]),...[...html.matchAll(/'(i-[a-z][a-z0-9-]*)'/g)].map(m=>m[1]),...Rules.NEWS_ICONS.map(spark),...games.flatMap(g=>[g.icon,g.doodle]).filter(Boolean),...Object.values(Logic.NEWS).map(n=>spark(n.icon)),...content.announcements.filter(n=>n.icon).map(n=>spark(n.icon))]);
+  assert.deepEqual([...wanted].filter(id=>id!=='i-'&&!have.has(id)),[],'missing icons in '+name);
+  const before=html.slice(0,html.indexOf("'use strict';")).matchAll(/\sid="([\w-]+)"/g),seen=new Set(),twice=[];
   for(const m of before){if(seen.has(m[1]))twice.push(m[1]);seen.add(m[1])}
-  assert.deepEqual(twice,[],'ids used twice');
+  assert.deepEqual(twice,[],'ids used twice in '+name);
+}});
+// The browser compares the fingerprints in the policy with what is really in the page. One wrong letter and nothing runs.
+check('the dashboard runs only its own scripts and styles, and talks only to the website and the account server',()=>{
+  const parts=html=>Object.fromEntries(/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1].split('; ').map(p=>[p.split(' ')[0],p.split(' ').slice(1)]));
+  const print=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'",inside=(html,tag)=>[...html.matchAll(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>','g'))].map(m=>print(m[1])).sort();
+  const url='https://abcdefgh.supabase.co',key='sb_publishable_'+'x'.repeat(20),on=buildAdmin({backend:{url,key}}),off=buildAdmin({backend:{url:'',key:''}});
+  for(const [html,where] of [[off,["'self'"]],[on,["'self'",url]]]){
+    const p=parts(html);assert.deepEqual([p['default-src'],p['connect-src'],p['base-uri'],p['form-action']],[["'none'"],where,["'none'"],["'none'"]]);
+    assert.deepEqual(p['script-src'].slice().sort(),inside(html,'script'));assert.deepEqual(p['style-src'].slice().sort(),inside(html,'style'));assert.equal(inside(html,'script').length,2);
+    assert.ok(!/unsafe|\*|https?:(?!\/\/abcdefgh)/.test(JSON.stringify(p)),'the policy is too wide');
+  }
+  assert.deepEqual(desk.match(/\sstyle=["']|\son[a-z]+=["']|javascript:/g)||[],[],'the policy blocks styles and scripts inside a tag');
+  assert.throws(()=>buildAdmin({backend:{url,key:'sb_secret_'+'x'.repeat(20)}}),/SECRET/);assert.ok(!/BACKEND=\{[^}]*"test"/.test(on+desk));
 });
 
 // ---- what the brief asks for, word for word
@@ -173,14 +187,14 @@ check('the address of the account server is all the website knows, and the secre
   const page=with_(url,key)();assert.ok(page.includes('const BACKEND={"url":"'+url+'","key":"'+key+'"};'));assert.ok(!page.includes('"test":true}'));
 });
 check('no passwords, private keys or access tokens in any file',()=>{
-  const signs=[/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bgh[pousr]_[A-Za-z0-9]{30,}/,/\bgithub_pat_[A-Za-z0-9_]{20,}/,/\bAIza[0-9A-Za-z_-]{35}/,/\bsk[-_](?:live|ant|proj)[-_][A-Za-z0-9_-]{16,}/,/\bAKIA[0-9A-Z]{16}\b/,/\bxox[abprs]-[A-Za-z0-9-]{10,}/,/\beyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\./,/(?:client_secret|service_role|api_secret|admin_pin)["']?\s*[:=]\s*["'][^"']{6,}/i];
+  const signs=[/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bgh[pousr]_[A-Za-z0-9]{30,}/,/\bgithub_pat_[A-Za-z0-9_]{20,}/,/\bAIza[0-9A-Za-z_-]{35}/,/\bsk[-_](?:live|ant|proj)[-_][A-Za-z0-9_-]{16,}/,/\bAKIA[0-9A-Z]{16}\b/,/\bxox[abprs]-[A-Za-z0-9-]{10,}/,/\beyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\./,/(?:client_secret|service_role|api_secret|admin_pin)["']?\s*[:=]\s*["'][^"']{6,}/i,/\bsb_secret_[A-Za-z0-9_-]{16,}/,/"kind"\s*:\s*"admin-key"/,/"d"\s*:\s*"[A-Za-z0-9_-]{40,}"/];
   const found=[];
   (function walk(dir){
-    for(const f of fs.readdirSync(dir,{withFileTypes:true})){
+    for(const f of fs.readdirSync(dir,{withFileTypes:true})){   // the key file of the dashboard counts as well
       const full=path.join(dir,f.name),name=path.relative(root,full);
       if(f.name==='.git'||f.name==='node_modules')continue;
       if(f.isDirectory()){walk(full);continue}
-      if(/^\.env|\.(?:pem|key|p12|pfx)$/i.test(f.name))found.push(name+' should never be in this folder');
+      if(/^\.env|\.(?:pem|key|p12|pfx)$|^berbs-admin-|^berbs-games-(?:admin-|recovery-|code-|my-data-|saves-)/i.test(f.name))found.push(name+' should never be in this folder');
       if(/\.(?:webp|jpg|png|ttf)$/i.test(f.name)||name==='index.html')continue;
       const body=fs.readFileSync(full,'utf8');for(const s of signs)if(s.test(body))found.push(name+' matches '+s);
     }

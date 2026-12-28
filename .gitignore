@@ -1,0 +1,10 @@
+# Private files. None of these may ever be uploaded, not even for a minute.
+.env*
+*.pem
+*.key
+berbs-admin-key*
+berbs-games-admin-recovery-codes*
+berbs-games-recovery-code*
+berbs-games-code-*
+berbs-games-my-data-*
+berbs-games-saves-*

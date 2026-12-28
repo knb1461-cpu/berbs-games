@@ -4,7 +4,7 @@
 //   node tests/run.cjs menu look       only these (names of the files in tests/suites)
 // In the environment: FULL=1 prints every line, SHOTS=<folder> saves pictures, CHROME and GIT point at those programs.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {serve}=require('../tools/serve.cjs');
+const {serve}=require('../tools/serve.cjs'),{build}=require('../tools/build.cjs');
 const ORIGINAL='db57d19',LIMIT=120e3; // the last version before the new launcher; the most time one suite may take
 
 // The upgrade test plays on the original page first, then opens the new one from a folder called beta next to it,
@@ -26,7 +26,10 @@ function run([name,half],env){
   const all=fs.readdirSync(path.join(__dirname,'suites')).map(f=>path.basename(f,'.cjs')).sort(),asked=process.argv.slice(2),wrong=asked.filter(n=>!all.includes(n));
   if(wrong.length){console.error('No suite called '+wrong.join(', ')+'. There are: '+all.join(', '));process.exitCode=1;return}
   const jobs=(asked.length?asked:all).flatMap(n=>n==='mini-games'?[[n,'1'],[n,'2']]:[[n]]),start=Date.now(),old=originalPage();
-  const server=await serve({port:0,extra:old?{'/original.html':old,'/beta/index.html':fs.readFileSync(path.join(path.dirname(__dirname),'index.html'))}:{}}),BASE='http://localhost:'+server.address().port+'/';
+  if(build()!==fs.readFileSync(path.join(path.dirname(__dirname),'index.html'),'utf8')){console.error('index.html is out of date. Run: node tools/build.cjs');process.exitCode=1;return}
+  // The tests must never talk to the real account server, so they get the same page without its address.
+  const site=build({backend:{url:'',key:''}});
+  const server=await serve({port:0,extra:{'/index.html':site,...(old?{'/original.html':old,'/beta/index.html':site}:{})}}),BASE='http://localhost:'+server.address().port+'/';
   const env={...process.env,BASE,OLD_PAGE:old?BASE+'original.html':''},failed=[];
   // Every suite starts its own Chrome, so only a few at a time: half the processor, and only what fits in free memory.
   const lanes=Math.max(1,Math.min(5,Math.floor(os.cpus().length/2),Math.floor(os.freemem()/6e8)));
