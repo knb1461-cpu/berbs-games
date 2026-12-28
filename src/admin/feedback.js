@@ -12,7 +12,9 @@ const mailList=()=>mail===null?'<p class="none-yet">One moment...</p>':mail.leng
 async function readMail(){
   const want=box;mail=null;
   if($('#mail'))$('#mail').innerHTML=mailList();
-  const r=await boss('admin.feedback',want?{state:want}:{});
+  let r;
+  try{r=await boss('admin.feedback',want?{state:want}:{})}
+  catch(e){if(e.code!=='locked'&&want===box&&$('#mail'))$('#mail').innerHTML='<p class="wrong">'+escText(Api.why(e))+'</p>';return}
   if(want!==box)return;
   mail=r.feedback;if(want==='new'){data.counts.newFeedback=mail.length<100?mail.length:data.counts.newFeedback;drawMenu()}
   if($('#mail'))$('#mail').innerHTML=mailList();
@@ -20,7 +22,7 @@ async function readMail(){
 PANELS.feedback={
   title:'Feedback',text:'Bug reports and ideas that players sent from the website.',
   html:()=>'<div class="pills" role="group" aria-label="Which messages">'+BOXES.map(([id,label])=>'<button type="button" class="pill" data-box="'+id+'" aria-current="'+(id===box)+'">'+label+'</button>').join('')+'</div><p class="fine first">These come from strangers. Never type a password or a code because a message asks for it.</p><div id="mail">'+mailList()+'</div>',
-  ready(){readMail().catch(e=>{if(e.code!=='locked'&&$('#mail'))$('#mail').innerHTML='<p class="wrong">'+escText(Api.why(e))+'</p>'})}
+  ready(){readMail()}
 };
 document.addEventListener('click',e=>{
   const pick=e.target.closest('[data-box]'),b=e.target.closest('[data-mail]');

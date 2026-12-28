@@ -112,7 +112,8 @@ for(const kind of ['pointerdown','keydown'])addEventListener(kind,()=>{
   if(touched-heard>desk.idle/2){heard=touched;load().then(drawMenu,()=>{})}
 },{passive:true,capture:true});
 function watch(){
-  if(!desk)return;
+  // No data yet: it is just being opened. The time of the last click is still the one from before.
+  if(!desk||!data)return;
   if(Date.now()-touched>=desk.idle)lock('Locked, because nothing happened for '+Math.round(desk.idle/6e4)+' minutes.');
   else if(now()>=desk.until)lock('Locked. After a few hours the dashboard wants your key again.');
   else drawWho();

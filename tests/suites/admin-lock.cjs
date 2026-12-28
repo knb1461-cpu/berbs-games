@@ -1,7 +1,7 @@
 'use strict';
 // The dashboard closes when it should, keeps nothing in the browser, and copes with a server that is away.
-const {launch,sleep,suite}=require('../driver.cjs'),{office,owner,page,wrong,title,onScreen,send,signIn,key,openDesk,tab}=require('../admin.cjs');
-const {word,digits,join,unlock}=require('../server.cjs'),{fill,text,soon,real,later,askOpen,askGone}=require('../cloud.cjs'),fs=require('node:fs');
+const {launch,sleep,suite}=require('../driver.cjs'),{office,owner,page,wrong,title,onScreen,send,signIn,key,openDesk,tab,answer}=require('../admin.cjs');
+const {word,digits,join,unlock}=require('../server.cjs'),{fill,text,note,soon,real,later,askOpen,askGone,js}=require('../cloud.cjs'),fs=require('node:fs');
 const MIN=6e4;
 
 (async()=>{
@@ -29,6 +29,15 @@ const MIN=6e4;
         await p.until("!document.querySelector('#old')");t.ok(s.db.prepare('select max(last_seen_at) t from admin_sessions').get().t>before,'the server heard nothing')}
       s.skip(31*MIN);await later(p,31*MIN);await onScreen(p,'Open the dashboard');t.ok(/nothing happened for 30 minutes/.test(await text(p,'#view')));await reopen(p);t.same(await paper(p),['Big news','Not finished yet']);
     });
+    await t('opening it takes a moment: the half hour from before does not lock it again',async()=>{
+      await p.click('#lockNow');await onScreen(p,'Open the dashboard');s.skip(31*MIN);await later(p,31*MIN);await fill(p,'#door',{pin:me.pin});t.ok(await key(p,me.keyFile));
+      let asked=0;s.slow(x=>/"action":"admin\.data"/.test(x)&&!!++asked,1500);await p.click('#door [type=submit]');await soon(()=>asked,40000,'it never asked for its data');await later(p,0);await p.until("!!document.querySelector('.desk')");s.slow(null);await later(p,0);t.same(await title(p),'Announcements');
+    });
+    await t('locked in the background while codes are on the screen: they are gone from the page at once',async()=>{
+      await tab(p,'keys');await p.click('[data-key-do=codes]');await answer(p,'New recovery codes',{pin:me.pin});await askOpen(p,'Your recovery codes');const code=await text(p,'#codes code'),there=()=>p.eval('document.documentElement.outerHTML.includes('+js(code)+')');t.ok(await there());
+      // Another tab in front. Chrome does not draw the one behind it any more.
+      const front=await b.open(o.base+'empty.html');await sleep(300);s.skip(31*MIN);await later(p,31*MIN);t.same([await title(p),await there()],['Open the dashboard',false]);await front.close();await reopen(p);await tab(p,'news');
+    });
     await t('after eight hours it wants the key again, however busy somebody is',async()=>{
       for(let i=0;i<20&&await p.eval("!!document.querySelector('.desk')");i++){s.skip(25*MIN);await later(p,25*MIN);if(await p.eval("!!document.querySelector('.desk')"))await p.click('.desk-head h1');await sleep(60)}
       await onScreen(p,'Open the dashboard');t.ok(/wants your key again|is locked/.test(await text(p,'#view')),await text(p,'#view'));await reopen(p);
@@ -47,6 +56,12 @@ const MIN=6e4;
     await t('the server is away: it says so, nothing is lost, and it goes on when the server is back',async()=>{
       await fill(p,'#paper',{title:'Later',message:'Goes out in a moment'});s.offline(true);await send(p,'#paper');t.ok(/server is not answering/.test(await wrong(p)));t.same(await paper(p),['Later','Goes out in a moment']);
       s.offline(false);await send(p,'#paper');await p.until("/Goes out in a moment/.test(document.querySelector('#newsLists').textContent)");t.same(s.db.prepare("select count(*) n from announcements where title='Later'").get().n,1);
+    });
+    await t('locked while an answer is still on its way: no error, nothing lost, nothing twice',async()=>{
+      const many=()=>s.db.prepare("select count(*) n from announcements where title='On its way'").get().n;await fill(p,'#paper',{title:'On its way',message:'Locked right after saving'});
+      s.slow(x=>/admin\.news\.save/.test(x),1200);await p.click('#paper [value=draft]');await soon(()=>many()===1,9000,'it was not saved');await p.click('#lockNow');await onScreen(p,'Open the dashboard');await sleep(1600);s.slow(null);
+      t.same(await title(p),'Open the dashboard');t.ok(!/went wrong/.test(await note(p)),await note(p));await reopen(p);t.same(await paper(p),['On its way','Locked right after saving']);
+      await p.click('#paper [value=draft]');await p.until("document.querySelector('#paper [name=title]').value===''");t.same(many(),1);
     });
     await t('no errors, apart from the refusals and the time the server was away',async()=>{t.same(real(p,/status of 40[013]/,/net::ERR/),[])});
     await t('a set-up whose answer gets lost on the way still ends well',async()=>{

@@ -53,8 +53,9 @@ function draw(){
   $('#page').innerHTML=TEST_NOTE+'<header class="desk-head"><h1 tabindex="-1">'+p.title+'</h1><p>'+p.text+'</p></header>'+p.html();
   if(p.ready)p.ready();
 }
-// The same tab again after something changed, without jumping around.
-function refresh(){if(!desk)return;const y=scrollY;draw();scrollTo(0,y)}
+// Draws a tab again after something in it changed, without jumping around. A slow answer may come when another tab is open
+// already. That one stays as it is, because something may be half done in it. Only the overview has nothing to lose.
+function refresh(of){if(!desk||of&&![of,'start'].includes(tabNow()))return;const y=scrollY;draw();scrollTo(0,y)}
 // Somebody else signs in: whatever the last person was writing is not theirs.
 function dropPapers(){paper=newPaper();entry=null;mail=null;logLines=null;box='new'}
 

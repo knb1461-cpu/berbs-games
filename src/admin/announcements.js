@@ -39,6 +39,9 @@ function newsLists(){
   }).join('');
 }
 
+// Only the lists, so whoever is writing the next announcement can go on writing.
+const drawLists=()=>{const lists=$('#newsLists');if(lists)lists.innerHTML=newsLists();else refresh('news')};
+
 PANELS.news={
   title:'Announcements',text:'The colored bar at the top of the website. It always says "Berb\'s Games", so nobody takes it for a real alarm.',
   html:()=>'<form class="pane paper" id="paper" novalidate><h2>'+(paper.add?'New announcement':'Change this announcement')+'</h2><div id="proof" class="proof" aria-label="Preview">'+proof()+'</div>'+
@@ -70,7 +73,7 @@ PANELS.news={
       if(!draft&&!n.publishAt)n.publishAt=new Date(now()-2000).toISOString();
       await takeOver();
       const r=await boss('admin.news.save',{add:paper.add,news:{...n,draft}});
-      data.news=[r.news,...data.news.filter(x=>x.id!==r.news.id)];paper=newPaper();refresh();
+      data.news=[r.news,...data.news.filter(x=>x.id!==r.news.id)];paper=newPaper();refresh('news');
       tell(draft?'Saved as a draft. Nobody sees it yet.':newsStateOf(r.news)==='scheduled'?'Planned. It goes up by itself.':'It is on the website. Players who are there right now see it within ten minutes.',5200);
     });
   }
@@ -88,15 +91,17 @@ const NEWS_DO={
   again(n){paper={...openPaper(n),id:randomId(),add:true,start:'',end:'',was:null};refresh();scrollTo(0,0)},
   async end(n){
     const r=await boss('admin.news.end',{id:n.id});
-    data.news=data.news.map(x=>x.id===n.id?r.news:x);refresh();tell(r.news.draft?'It is a draft again. It will not go up.':'It is off the website.',3600);
+    // It ended right now, by the server's clock. This page may be a moment behind that and would still call it "up".
+    if(!r.news.draft)skew=Math.max(skew,at(r.news.expiresAt)-Date.now());
+    data.news=data.news.map(x=>x.id===n.id?r.news:x);drawLists();tell(r.news.draft?'It is a draft again. It will not go up.':'It is off the website.',3600);
   },
   async delete(n){
     if(!await question('Delete this announcement?','<p>'+escText(n.title||n.message)+'</p><p>It also disappears from the list of past announcements on the website.</p>','Delete'))return;
     await boss('admin.news.delete',{id:n.id});
-    data.news=data.news.filter(x=>x.id!==n.id);if(paper.id===n.id)paper=newPaper();refresh();tell('Deleted.');
+    data.news=data.news.filter(x=>x.id!==n.id);if(paper.id===n.id){paper=newPaper();refresh('news')}else drawLists();tell('Deleted.');
   },
-  async bring(){const added=await takeOver();refresh();tell(count(added,'announcement')+' came along.',3600)},
-  all(){allPast=true;refresh()}
+  async bring(){const added=await takeOver();drawLists();tell(count(added,'announcement')+' came along.',3600)},
+  all(){allPast=true;drawLists()}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-news-do]');if(!b)return;

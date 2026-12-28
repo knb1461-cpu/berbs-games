@@ -7,7 +7,7 @@ const memory=new Map();
 const Store={BOX:'berbs.admin.',works:true,get:(name,fallback=null)=>memory.has(name)?memory.get(name):fallback,set:(name,value)=>{memory.set(name,value)}};
 
 let account=null;   // {username, admin} of whoever is signed in
-let desk=null;      // the open dashboard: {admin: its session, until, idle, how}
+let desk=null;      // the open dashboard: {admin: its session, until, idle, how, line: what still waits for an answer}
 let data=null;      // what the server last sent for the dashboard
 let skew=0;         // how far this computer's clock is away from the server's
 let heard=0;        // when the server last heard from this dashboard
@@ -25,16 +25,22 @@ const toField=s=>{if(at(s)===null)return '';const d=new Date(at(s));return new D
 const fromField=v=>{const t=v?new Date(v).getTime():NaN;return Number.isFinite(t)?new Date(t).toISOString():null};
 
 // ---- asking the server. Every action sends the sign-in and the session along, and the server checks both each time.
-async function boss(action,input={}){
-  const mine=desk;
-  if(!mine)throw new Api.Problem('locked','The dashboard is locked. Open it again with your PIN and key.');
-  try{
-    const r=await Api.ask(action,{admin:mine.admin,...input},{timeout:20000});
-    heard=Date.now();return r;
-  }catch(e){
-    if(desk===mine&&['locked','signed-out','not-admin'].includes(e.code))shut(e.message,e.code!=='locked');
-    throw e;
-  }
+// One goes after the other, so an old answer never lands on top of a newer one. When the dashboard was locked in the
+// meantime, whatever still waits is dropped, and nobody looks at an answer that comes too late.
+function boss(action,input={}){
+  const mine=desk,open=()=>{if(!mine||desk!==mine)throw new Api.Problem('locked','The dashboard is locked. Open it again with your PIN and key.')};
+  const job=(mine&&mine.line||Promise.resolve()).then(async()=>{
+    open();
+    try{
+      const r=await Api.ask(action,{admin:mine.admin,...input},{timeout:20000});
+      heard=Date.now();open();return r;
+    }catch(e){
+      if(desk===mine&&['locked','signed-out','not-admin'].includes(e.code))shut(e.message,e.code!=='locked');
+      throw e;
+    }
+  });
+  if(mine)mine.line=job.catch(()=>{});
+  return job;
 }
 async function load(){
   const r=await boss('admin.data');

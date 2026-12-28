@@ -26,7 +26,7 @@ PANELS.website={
     };
     onForm($('#site'),async v=>{
       const r=await boss('admin.settings.set',{settings:{signups:v.signups==='on',saving:v.saving==='on',feedback:v.feedback,featured:picks,duck:v.duck.trim()}});
-      data.settings=r.settings;refresh();tell('Saved. The website follows within a few minutes.',3600);
+      data.settings=r.settings;refresh('website');tell('Saved. The website follows within a few minutes.',3600);
     });
   }
 };

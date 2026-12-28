@@ -25,25 +25,25 @@ const KEY_DO={
         const bad=pinProblem(v.pin);if(bad)return bad;
         await boss('admin.key.add',{pin:v.pin,key:publicHalf(made)});
       }});
-    if(done){await load();refresh();tell('The new key works now.',3200)}
+    if(done){await load();refresh('keys');tell('The new key works now.',3200)}
   },
   async off(id){
     const k=data.keys.find(k=>k.id===id),last=liveKeys().length<2;
     if(!await question('Switch off this key?','<p>'+escText(k.label)+'</p><p>It will never open the dashboard again.'+(k.current?' You came in with it, so the dashboard locks right away.':'')+'</p>'+(last?'<p class="wrong">This is your only key. Without another one you need your PIN and one of the recovery codes to get back in. '+count(data.codes,'code')+' left.</p>':''),'Switch it off'))return;
     const r=await boss('admin.key.revoke',{id});
     if(r.locked){shut('That key is switched off, and with it this dashboard is locked.');return}
-    await load();refresh();tell('That key is switched off.',3200);
+    await load();refresh('keys');tell('That key is switched off.',3200);
   },
   async codes(){
     let codes=null;
     await dialog({title:'New recovery codes',yes:'Make new codes',html:'<p>You get eight new ones. The old ones stop working right away.</p>'+pinField('pin','Your PIN'),run:async v=>pinProblem(v.pin)||void(codes=(await boss('admin.codes.new',{pin:v.pin})).codes)});
     if(!codes)return;
-    await showRecovery(codes,'The old ones are worth nothing now.');await load();refresh();
+    await showRecovery(codes,'The old ones are worth nothing now.');await load();refresh('keys');
   },
   async pin(){
-    if(await dialog({title:'Change your PIN',yes:'Change it',html:pinField('pin','PIN now')+pinField('next','New PIN','6 to 12 digits.')+pinField('again','The new PIN again'),run:async v=>pinProblem(v.pin)||pinProblem(v.next,v.again)||void await boss('admin.pin.set',{pin:v.pin,next:v.next})})){await load();refresh();tell('Your PIN is changed.',3200)}
+    if(await dialog({title:'Change your PIN',yes:'Change it',html:pinField('pin','PIN now')+pinField('next','New PIN','6 to 12 digits.')+pinField('again','The new PIN again'),run:async v=>pinProblem(v.pin)||pinProblem(v.next,v.again)||void await boss('admin.pin.set',{pin:v.pin,next:v.next})})){await load();refresh('keys');tell('Your PIN is changed.',3200)}
   },
-  async others(){await boss('admin.sessions.end');await load();refresh();tell('Every other dashboard is locked.',3200)},
+  async others(){await boss('admin.sessions.end');await load();refresh('keys');tell('Every other dashboard is locked.',3200)},
   async player(){
     let r=null;
     await dialog({title:'New code for a player',yes:'Make the code',html:'<p>Whoever has the code can set a new password and gets into the account with everything in it. Their old code stops working.</p>'+textField('username','Username','',20,'spellcheck="false" autocapitalize="none"')+pinField('pin','Your PIN'),

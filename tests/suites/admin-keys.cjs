@@ -10,7 +10,7 @@ const {word,digits,join,unlock}=require('../server.cjs'),{visit,fill,text,submit
     const me=await owner(o),kid=await join(s,'Test_Kid'),mail=(ticket,more)=>kid.call('feedback',{ticket:ticket.repeat(20),kind:'bug',game:'drift',message:'It broke.',build:'2026.12.27.1',browser:'Chrome 143 on Chrome OS',...more});
     const nasty='<img src=x onerror="window.bad=1"><script>window.bad=2<\/script> **Hi**\nsecond line';for(const r of [await mail('a',{message:nasty}),await mail('b',{kind:'idea',game:''}),await s.call('feedback',{ticket:'c'.repeat(20),kind:'other',game:'',message:'From a guest',build:'',browser:''})])if(!r.ok)throw Error(r.message);
     const p=await page(b,o);await openDesk(p,me);
-    const said=x=>p.until("!document.querySelector('#notice').hidden&&document.querySelector('#notice').textContent.includes("+js(x)+")"),bubble=()=>p.eval("((document.querySelector('#menu .unread')||{textContent:''}).textContent.match(/\\d+/)||['0'])[0]");
+    const said=x=>p.until("!document.querySelector('#notice').hidden&&document.querySelector('#notice').textContent.includes("+js(x)+")"),bubble=()=>p.eval("((document.querySelector('#menu .unread')||{textContent:''}).textContent.match(/\\d+/)||['0'])[0]"),bubbleIs=async n=>{for(let i=0;i<150&&await bubble()!==n;i++)await sleep(100);t.same(await bubble(),n)};
     const rows=()=>p.eval("[...document.querySelectorAll('.letter-row')].map(x=>x.dataset.row)"),mailIs=async(which,n)=>{await p.click('[data-box="'+which+'"]');await p.until("!/One moment/.test(document.querySelector('#mail').textContent)&&document.querySelectorAll('.letter-row').length==="+n)};
 
     await t('the overview counts, and its hints lead to the right place',async()=>{
@@ -21,8 +21,14 @@ const {word,digits,join,unlock}=require('../server.cjs'),{visit,fill,text,submit
     });
     await t('seen, done, deleted: each one lands in its own list, and the number in the menu follows',async()=>{
       const [guest,idea,bug]=await rows();await p.click(row(guest)+' [data-mail=seen]');await p.until("document.querySelectorAll('.letter-row').length===2");await p.click(row(idea)+' [data-mail=done]');await p.until("document.querySelectorAll('.letter-row').length===1");t.same(await bubble(),'1');
-      await mailIs('seen',1);t.same(await rows(),[guest]);await mailIs('done',1);t.same(await rows(),[idea]);await mailIs('',3);await p.click(row(bug)+' [data-mail=delete]');await askOpen(p,'Delete this message');await no(p);t.same(s.count('feedback'),3);await p.click(row(bug)+' [data-mail=delete]');await askOpen(p,'Delete this message');await yes(p);await p.until("document.querySelectorAll('.letter-row').length===2");t.same([s.count('feedback'),await bubble()],[2,'0']);
+      await mailIs('seen',1);t.same(await rows(),[guest]);await mailIs('done',1);t.same(await rows(),[idea]);await mailIs('',3);await p.click(row(bug)+' [data-mail=delete]');await askOpen(p,'Delete this message');await no(p);t.same(s.count('feedback'),3);await p.click(row(bug)+' [data-mail=delete]');await askOpen(p,'Delete this message');await yes(p);await p.until("document.querySelectorAll('.letter-row').length===2");t.same(s.count('feedback'),2);await bubbleIs('0');
       await p.click(row(idea)+' [data-mail=new]');await p.until("/1/.test((document.querySelector('#menu .unread')||{textContent:''}).textContent)");await mailIs('new',1);
+    });
+    await t('two clicks at once go one after the other, and when the connection breaks the list says so',async()=>{
+      await mailIs('',2);const log=[];s.slow(x=>{const m=/"action":"(admin\.feedback[.\w]*)"/.exec(x);if(m)log.push([m[1],Date.now()]);return !!m},400);
+      await p.eval("document.querySelectorAll('[data-mail=done]').forEach(x=>x.click());1");await p.until("document.querySelectorAll('.letter-row').length===2&&!document.querySelector('[data-mail=done]')");s.slow(null);
+      const gaps=log.slice(1).map((x,i)=>x[1]-log[i][1]);t.same(log.slice(0,2).map(x=>x[0]),['admin.feedback.set','admin.feedback.set']);t.ok(gaps.every(ms=>ms>=390),'two at the same time, '+gaps+' ms apart');
+      s.loseAnswer(x=>/"action":"admin\.feedback"/.test(x));await p.click('[data-mail=seen]');await p.until("/not answering/.test(document.querySelector('#mail').textContent)");s.loseAnswer(null);await mailIs('',2);await bubbleIs('0');
     });
 
     let spare='';
@@ -55,6 +61,6 @@ const {word,digits,join,unlock}=require('../server.cjs'),{visit,fill,text,submit
       await p.size(390,844,true,2);const wide=[];for(const id of ['start','news','games','changelog','feedback','website','keys','log']){await tab(p,id);await sleep(150);const w=await p.eval("[document.documentElement.scrollWidth,[...document.querySelectorAll('#page *')].filter(e=>e.offsetParent&&!e.closest('.pills,svg,.sr')&&e.getBoundingClientRect().right>391).length]");if(w[0]>390||w[1])wide.push(id+' '+w)}t.same(wide,[]);
       const seen=await p.eval("(()=>{const a=document.querySelector('#menu [aria-current=page]').getBoundingClientRect();return a.left>=0&&a.right<=391})()");t.ok(seen,'the open tab is not on the screen');await p.click('#lockNow');await onScreen(p,'Open the dashboard');
     });
-    await t('no errors, apart from the refusals',async()=>{t.same(real(p,/status of 40[013]/),[])});
+    await t('no errors, apart from the refusals',async()=>{t.same(real(p,/status of 40[013]/,/net::ERR.*berbs-api/),[])});
   }finally{const bad=t.done();await b.close();await o.close();process.exitCode=bad?1:0}
 })();

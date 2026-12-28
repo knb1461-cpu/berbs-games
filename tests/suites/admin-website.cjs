@@ -7,8 +7,11 @@ const own=JSON.parse(fs.readFileSync(path.join(__dirname,'../../content/announce
 (async()=>{
   const o=await office(),{s,base}=o,[b,two]=await Promise.all([launch(),launch()]),t=suite('What the dashboard does');
   try{
-    const me=await owner(o),p=await page(b,o);await openDesk(p,me);
-    const site=await visit(two,base),fresh=hash=>again(site,base,hash),bar=()=>site.eval("(()=>{const n=document.querySelector('#news');return n.hidden?null:[n.dataset.type,n.querySelector('.news-text').textContent]})()");
+    const me=await owner(o),p=await page(b,o);
+    // The first answer takes a while, the way it can on a real connection. So this dashboard's clock is a bit behind the server's.
+    s.slow(x=>/"action":"admin\.data"/.test(x),900);await openDesk(p,me);s.slow(null);
+    // fresh() opens the website again and waits for the server's answer, otherwise "players do not see it yet" would prove nothing.
+    const site=await visit(two,base),fresh=async hash=>{await again(site,base,hash);await site.until("(JSON.parse(localStorage.getItem('berbs.site.content'))||{}).at>=performance.timeOrigin")},bar=()=>site.eval("(()=>{const n=document.querySelector('#news');return n.hidden?null:[n.dataset.type,n.querySelector('.news-text').textContent]})()");
     // The bar shows several in turn. This presses "next" until one of that color is there.
     const find=async type=>{for(let i=0;i<6;i++){const x=await bar();if(!x||x[0]===type)return x;if(!await site.eval("!!document.querySelector('#news [data-news=\"1\"]')"))return null;await site.click('#news [data-news="1"]')}return null};
     // A date field, filled in with a time that many minutes from now.
@@ -61,6 +64,13 @@ const own=JSON.parse(fs.readFileSync(path.join(__dirname,'../../content/announce
       await tab(p,'website');for(const g of ['snake','drift','chess','pig','dash','lander'])await p.click('[data-pick='+g+']');await p.click('[data-pick=blitz]');await said('6 is the most');for(const g of ['chess','pig','dash','lander'])await p.click('[data-pick='+g+']');t.same(await p.eval("[...document.querySelectorAll('#picks [aria-pressed=true]')].map(x=>x.textContent)"),['2 Drift RNG!','1 Grape Snake']);
       await fill(p,'#site',{duck:'Hello from the <i>boss</i>'});await pick('#site','signups','off');await send(p,'#site');await said('Saved');await fresh();await site.until("/Hello from the/.test(document.querySelector('#bubble').textContent)");t.same(await site.eval("[document.querySelector('#bubble').textContent,document.querySelectorAll('#spot [data-spot]').length,document.querySelector('#spot .spot-card').dataset.game]"),['Hello from the <i>boss</i>',2,'snake']);
       await fresh('#/profile/join');await site.until("/switched off|closed/i.test(document.querySelector('#view').textContent)");await tab(p,'start');t.ok(/New accounts are off/.test(await text(p,'.todos')));
+    });
+    await t('a slow answer does not disturb what is being written in the meantime',async()=>{
+      const chess='.game-row[data-game=chess]';await tab(p,'website');s.slow(x=>/admin\.settings\.set/.test(x),1500);await fill(p,'#site',{duck:'Slow duck'});await p.eval("document.querySelector('#notice').hidden=true;1");await p.click('#site [type=submit]');await tab(p,'games');await fill(p,chess,{note:'Half a note'});
+      await said('Saved');t.same(await p.eval("(document.querySelector("+js(chess+' [name=note]')+")||{}).value"),'Half a note');await tab(p,'website');t.same(await p.eval("document.querySelector('#site [name=duck]').value"),'Slow duck');
+      await tab(p,'news');await fill(p,'#paper',{title:'Short one',message:'Gone in a moment.'});await send(p,'#paper');await said('It is on the website');const id=await idOf('Gone in a moment');
+      s.slow(x=>/admin\.news\.end/.test(x),1200);await p.click(row(id)+' [data-news-do=end]');await p.click('#paper [name=message]');await p.send('Input.insertText',{text:'First half,'});await said('off the website');await p.send('Input.insertText',{text:' second half'});s.slow(null);
+      t.same(await p.eval("document.querySelector('#paper [name=message]').value"),'First half, second half');t.ok((await group('Past')).includes(id));await p.click('#paperClear');
     });
     await t('the dashboard talks to the website and the account server, and to nobody else',async()=>{
       const asked=[...b.asked].filter(u=>!/^(data|blob|about|chrome|devtools)/.test(u));t.ok(asked.some(u=>u.startsWith(s.url+'/functions/v1/berbs-api')),'nothing was recorded');t.same(asked.filter(u=>!u.startsWith(base)&&!u.startsWith(s.url+'/')),[]);
