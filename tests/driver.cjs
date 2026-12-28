@@ -20,7 +20,9 @@ async function launch(opts={}){
   const ws=new WebSocket('ws://127.0.0.1:'+port+wsPath);
   await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
   let n=0;const waiting=new Map(),pages=new Map(),browser={pages,child,profile,asked:new Set()};
-  const send=(method,params={},sessionId)=>new Promise((ok,no)=>{const id=++n;waiting.set(id,{ok,no,method});ws.send(JSON.stringify({id,method,params,sessionId}))});
+  const send=(method,params={},sessionId)=>new Promise((ok,no)=>{if(ws.readyState!==1)return no(Error(method+': the browser is gone'));const id=++n;waiting.set(id,{ok,no,method});ws.send(JSON.stringify({id,method,params,sessionId}))});
+  // Whoever still waits for an answer has to hear that none will come. Otherwise a test could end without a word.
+  ws.onclose=()=>{for(const w of waiting.values())w.no(Error(w.method+': the browser is gone'));waiting.clear()};
   browser.send=send;
   const attaching=[];
   ws.onmessage=async e=>{
@@ -80,7 +82,8 @@ class Page{
     return r.result.value;
   }
   async gameUp(test,ms=12000){const end=Date.now()+ms;let last;while(Date.now()<end){try{if(await this.eval("!!document.querySelector('iframe')&&document.querySelector('iframe').contentDocument.readyState==='complete'")&&await this.game(test))return}catch(e){last=e.message}await sleep(100)}throw Error('game not ready: '+test+' '+(last||''))}
-  async go(url){await this.send('Page.navigate',{url});await this.until("document.readyState==='complete'")}
+  // With several browsers starting at the same time a page can take a while. How fast it is gets measured elsewhere.
+  async go(url){await this.send('Page.navigate',{url});await this.until("document.readyState==='complete'",25000)}
   async until(code,ms=8000){const end=Date.now()+ms;let last;while(Date.now()<end){try{last=await this.eval(code);if(last)return last}catch(e){last=e.message}await sleep(60)}throw Error('Timed out waiting for: '+code+' (last: '+JSON.stringify(last)+')')}
   async size(w,h,mobile=false,scale=1){await this.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:scale,mobile});if(mobile)await this.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})}
   async spot(sel){

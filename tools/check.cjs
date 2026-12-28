@@ -3,7 +3,7 @@
 // Run this before every upload. The browser tests are in tests/ and are started with node tests/run.cjs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
-const {OUTPUT,sha,PAYLOADS,root}=require('./build.cjs');
+const {build,OUTPUT,sha,PAYLOADS,root}=require('./build.cjs');
 
 const text=(...p)=>fs.readFileSync(path.join(root,...p),'utf8').replace(/\r\n?/g,'\n');
 const data=(...p)=>JSON.parse(text(...p));
@@ -112,6 +112,18 @@ check('a status switch cannot make an unfinished game look playable',()=>{
   assert.equal(now('evil').status,'soon');assert.equal(now('skate').status,'soon');assert.equal(now('drift').status,'maintenance');assert.equal(now('snake').status,'playable');
   assert.ok(!Logic.canPlay(now('drift'))&&!Logic.canPlay(now('evil')));
 });
+check('the dashboard can close a game or repair it, but not invent one',()=>{
+  const now=(id,rows,file)=>Logic.mixGames(games,file,rows).find(g=>g.id===id);
+  const shut=now('drift',[{game:'drift',status:'',access:'closed',note:'Later'}]);assert.ok(!Logic.canPlay(shut));assert.deepEqual([shut.status,shut.note],[games.find(g=>g.id==='drift').status,'Later']);
+  assert.equal(now('drift',[{game:'drift',status:'beta'}],{drift:'maintenance'}).status,'beta','the dashboard wins over the file');assert.equal(now('drift',[],{drift:'maintenance'}).status,'maintenance');
+  assert.ok(!Logic.canPlay(now('evil',[{game:'evil',status:'playable',access:'everyone'}])));assert.equal(now('snake',[{game:'snake',access:'accounts'}]).access,'accounts');
+  for(const odd of [null,'x',[null,{game:5},{game:'drift',status:'nope',access:'nope',note:7}]])assert.deepEqual(Logic.mixGames(games,null,odd),games);
+});
+check('changelog entries from the dashboard are sorted in, nonsense is left out',()=>{
+  const own=updates.updates,ids=new Set(games.map(g=>g.id)),mix=more=>Logic.mixUpdates(own,more,ids),good={id:'x',game:'drift',title:'New',date:'2099-01-01',added:['one',5]};
+  assert.deepEqual(mix([good])[0],{id:'x',game:'drift',title:'New',version:'',build:'',date:'2099-01-01',added:['one'],changed:[],fixed:[],known:[]});assert.equal(mix([{...good,id:own[0].id}]).length,own.length,'the same id replaces');assert.equal(mix([{...good,date:'2000-01-01'}]).pop().id,'x');
+  for(const odd of [null,'x',[null,{...good,game:'nope'},{...good,title:''},{...good,date:'soon'},{...good,id:5}]])assert.deepEqual(mix(odd),own);
+});
 check('links in announcements can only go to safe places',()=>{
   for(const ok of ['#/whats-new/launcher','#/home','https://example.com/a?b=c'])assert.ok(Logic.safeLink(ok),ok);
   for(const no of ['javascript:alert(1)','data:text/html,x','http://example.com','//example.com',' https://example.com','https://a b','https://a"onclick=','',null,{}])assert.ok(!Logic.safeLink(no),String(no));
@@ -147,7 +159,19 @@ check('save backups: only our keys, only undamaged ones',()=>{
   for(const [f,say] of [['nope',/isn't/],['{}',/isn't/],[file({},{version:2}),/newer/],[file({'sfwl.save.2':'{oops'}),/damaged/],[file({'evil.key':'1'}),/no saves/],[file([]),/isn't/]])assert.throws(()=>Logic.readBackup(f),say);
 });
 
+check('the file from "Download everything" can be loaded like a backup',()=>{
+  const file=saves=>JSON.stringify({app:'berbs-games',kind:'account-data',version:1,createdAt:'2026-12-27T00:00:00Z',player:{username:'x'},saves});
+  assert.deepEqual(Logic.readBackup(file([{slot:'drift',items:{'portAzure.save.v3':'{"a":1}'}},{slot:'minis',items:{'berbs.games.best.pig':'5','berbs.account.session':'"x"'}},null,{slot:'x',items:[]}])).items,{'portAzure.save.v3':'{"a":1}','berbs.games.best.pig':'5'});
+  assert.throws(()=>Logic.readBackup(file([])),/no saves/);
+});
+
 // ---- nothing private in a public project
+check('the address of the account server is all the website knows, and the secret key can never get in',()=>{
+  const b=data('src/data/backend.json');assert.deepEqual(Object.keys(b).sort(),['key','url']);assert.ok(!!b.url===!!b.key,'one of the two is missing');
+  const with_=(url,key,more)=>()=>build({backend:{url,key,...more}}),url='https://abcdefgh.supabase.co',key='sb_publishable_'+'x'.repeat(20);
+  assert.throws(with_(url,'sb_secret_'+'x'.repeat(20)),/SECRET/);for(const [u,k] of [['http://abcdefgh.supabase.co',key],['https://evil.example',key],[url,''],['',key],[url,'eyJ'+'x'.repeat(40)]])assert.throws(with_(u,k),/backend.json/,u+' '+k);
+  const page=with_(url,key)();assert.ok(page.includes('const BACKEND={"url":"'+url+'","key":"'+key+'"};'));assert.ok(!page.includes('"test":true}'));
+});
 check('no passwords, private keys or access tokens in any file',()=>{
   const signs=[/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bgh[pousr]_[A-Za-z0-9]{30,}/,/\bgithub_pat_[A-Za-z0-9_]{20,}/,/\bAIza[0-9A-Za-z_-]{35}/,/\bsk[-_](?:live|ant|proj)[-_][A-Za-z0-9_-]{16,}/,/\bAKIA[0-9A-Z]{16}\b/,/\bxox[abprs]-[A-Za-z0-9-]{10,}/,/\beyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\./,/(?:client_secret|service_role|api_secret|admin_pin)["']?\s*[:=]\s*["'][^"']{6,}/i];
   const found=[];
