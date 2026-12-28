@@ -2,10 +2,14 @@
 // Browser tests: opens the site in an invisible Chrome and really clicks, types and plays.
 //   node tests/run.cjs                 everything, a few suites side by side
 //   node tests/run.cjs menu look       only these (names of the files in tests/suites)
-// In the environment: FULL=1 prints every line, SHOTS=<folder> saves pictures, CHROME and GIT point at those programs.
+// In the environment: FULL=1 prints every line, SHOTS=<folder> saves pictures, LANES=1 runs one suite after the other,
+// CHROME and GIT point at those programs.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {serve}=require('../tools/serve.cjs'),{build}=require('../tools/build.cjs');
-const ORIGINAL='db57d19',LIMIT=120e3; // the last version before the new launcher; the most time one suite may take
+const ORIGINAL='db57d19',LIMIT=180e3; // the last version before the new launcher; the most time one suite may take
+// Somebody may be using this computer. Everything the tests start steps aside for other programs (a lower priority is
+// handed on to the browsers), and 2 GB of memory stay free.
+const SPARE=2e9;try{os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL)}catch{}
 
 // The upgrade test plays on the original page first, then opens the new one from a folder called beta next to it,
 // the way docs/PUBLISHING.md describes. git still has the original.
@@ -31,9 +35,10 @@ function run([name,half],env){
   const site=build({backend:{url:'',key:''}});
   const server=await serve({port:0,extra:{'/index.html':site,...(old?{'/original.html':old,'/beta/index.html':site}:{})}}),BASE='http://localhost:'+server.address().port+'/';
   const env={...process.env,BASE,OLD_PAGE:old?BASE+'original.html':''},failed=[];
-  // Every suite starts its own Chrome, so only a few at a time: half the processor, and only what fits in free memory.
-  const lanes=Math.max(1,Math.min(5,Math.floor(os.cpus().length/2),Math.floor(os.freemem()/6e8)));
-  await Promise.all(Array.from({length:lanes},async()=>{while(jobs.length){const bad=await run(jobs.shift(),env);if(bad)failed.push(bad)}}));
+  // Every suite starts its own Chrome with about 700 MB, so only a few at a time: half the processor, and what fits in
+  // free memory. When it gets tight on the way, all lanes but the first one wait.
+  const lanes=Math.max(1,Math.min(Number(process.env.LANES)||5,Math.floor(os.cpus().length/2),Math.floor((os.freemem()-SPARE)/7e8))),room=async lane=>{while(lane&&jobs.length&&os.freemem()<SPARE)await new Promise(r=>setTimeout(r,2000))};
+  await Promise.all(Array.from({length:lanes},async(_,lane)=>{while(jobs.length){await room(lane);if(!jobs.length)break;const bad=await run(jobs.shift(),env);if(bad)failed.push(bad)}}));
   server.close();
   console.log((failed.length?'FAILED: '+failed.join(', '):'ALL SUITES PASS')+'  ('+Math.round((Date.now()-start)/1e3)+' s, '+lanes+' at a time)');
   process.exitCode=failed.length?1:0;
