@@ -8,19 +8,26 @@ const CHROME=PLACES.find(p=>p&&fs.existsSync(p));
 // tests/run.cjs fills these in: the address of the test server, and of the original site if git could find it.
 const BASE=process.env.BASE||'',OLD=process.env.OLD_PAGE||'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Windows holds on to files for a moment after a program is gone. A folder that stays behind is no reason to fail.
+const tidy=async dir=>{try{await fs.promises.rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:150})}catch{}};
 
 async function launch(opts={}){
   if(!CHROME)throw Error('No Chrome or Edge found. Set CHROME to its full path.');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'berb-test-'));
-  const child=spawn(CHROME,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--disable-extensions','--disable-background-networking','--disable-sync','--mute-audio','--window-size=1366,768',...(opts.args||[]),'about:blank'],{stdio:'ignore',windowsHide:true});
+  const child=spawn(CHROME,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--disable-extensions','--disable-background-networking','--disable-sync','--mute-audio','--window-size=1366,768',...(opts.args||[]),'about:blank'],{stdio:'ignore',windowsHide:true}),gone=new Promise(r=>child.once('exit',r));
   const portFile=path.join(profile,'DevToolsActivePort');
-  for(let i=0;i<100&&!fs.existsSync(portFile);i++)await sleep(100);
-  await sleep(150);
-  const [port,wsPath]=fs.readFileSync(portFile,'utf8').trim().split('\n');
+  let port,wsPath;for(let i=0;i<600&&!wsPath;i++){await sleep(100);try{[port,wsPath]=fs.readFileSync(portFile,'utf8').trim().split('\n')}catch{}}
+  if(!wsPath){child.kill();await tidy(profile);throw Error('The browser did not start within a minute')}
   const ws=new WebSocket('ws://127.0.0.1:'+port+wsPath);
   await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
-  let n=0;const waiting=new Map(),pages=new Map(),browser={pages,child,profile,asked:new Set()};
-  const send=(method,params={},sessionId)=>new Promise((ok,no)=>{if(ws.readyState!==1)return no(Error(method+': the browser is gone'));const id=++n;waiting.set(id,{ok,no,method});ws.send(JSON.stringify({id,method,params,sessionId}))});
+  // browser.early: a script that every new tab runs before anything else.
+  let n=0;const waiting=new Map(),pages=new Map(),browser={pages,child,profile,early:'',asked:new Set()};
+  // A tab that crashed or froze never answers. That has to become a failed test, not an endless one.
+  const send=(method,params={},sessionId)=>new Promise((ok,no)=>{
+    if(ws.readyState!==1)return no(Error(method+': the browser is gone'));
+    const id=++n,late=setTimeout(()=>{waiting.delete(id);no(Error(method+': no answer from the browser for a minute'))},6e4),end=f=>v=>{clearTimeout(late);f(v)};
+    waiting.set(id,{ok:end(ok),no:end(no),method});ws.send(JSON.stringify({id,method,params,sessionId}));
+  });
   // Whoever still waits for an answer has to hear that none will come. Otherwise a test could end without a word.
   ws.onclose=()=>{for(const w of waiting.values())w.no(Error(w.method+': the browser is gone'));waiting.clear()};
   browser.send=send;
@@ -40,13 +47,13 @@ async function launch(opts={}){
   browser.open=async(url,size)=>{
     const before=new Set(pages.values());
     const {targetId}=await send('Target.createTarget',{url:'about:blank'});
-    let p;for(let i=0;i<60;i++){p=[...pages.values()].find(x=>x.info.targetId===targetId);if(p&&p.isReady)break;await sleep(50)}
+    let p;for(let i=0;i<500;i++){p=[...pages.values()].find(x=>x.info.targetId===targetId);if(p&&p.isReady)break;await sleep(50)}
     if(size)await p.size(...size);
     if(url)await p.go(url);
     return p;
   };
-  browser.waitPage=async(test,ms=6000)=>{const end=Date.now()+ms;while(Date.now()<end){for(const p of pages.values())if(p.isReady&&!p.closed){try{if(await test(p))return p}catch{}}await sleep(80)}throw Error('No page appeared. Open: '+[...pages.values()].map(p=>(p.isReady?'ready ':'NOT READY ')+p.info.url).join(' | ')+' seen: '+browser.seen)};
-  browser.close=async()=>{try{await send('Browser.close')}catch{}await sleep(400);try{child.kill()}catch{}await sleep(300);try{fs.rmSync(profile,{recursive:true,force:true})}catch{}};
+  browser.waitPage=async(test,ms=60000)=>{const end=Date.now()+ms;while(Date.now()<end){for(const p of pages.values())if(p.isReady&&!p.closed){try{if(await test(p))return p}catch{}}await sleep(80)}throw Error('No page appeared. Open: '+[...pages.values()].map(p=>(p.isReady?'ready ':'NOT READY ')+p.info.url).join(' | ')+' seen: '+browser.seen)};
+  browser.close=async()=>{const late=setTimeout(()=>child.kill(),8000);try{await send('Browser.close')}catch{}await gone;clearTimeout(late);await tidy(profile)};
   return browser;
 }
 
@@ -54,7 +61,8 @@ class Page{
   constructor(browser,session,info){Object.assign(this,{browser,session,info,problems:[],logs:[],contexts:new Map(),isReady:false,closed:false})}
   send(m,p){return this.browser.send(m,p,this.session)}
   async ready(){
-    await Promise.all([this.send('Page.enable'),this.send('Runtime.enable'),this.send('Log.enable'),this.send('Network.enable')]);
+    await Promise.all([this.send('Page.enable'),this.send('Runtime.enable'),this.send('Log.enable'),this.send('Network.enable'),this.send('Inspector.enable')]);
+    if(this.browser.early)await this.send('Page.addScriptToEvaluateOnNewDocument',{source:this.browser.early});
     await this.send('Runtime.runIfWaitingForDebugger');
     this.isReady=true;
   }
@@ -66,6 +74,7 @@ class Page{
     if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;this.problems.push('exception: '+((d.exception&&d.exception.description)||d.text)+' @'+(d.url||'').slice(-40)+':'+d.lineNumber)}
     if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')this.problems.push('console.error: '+m.params.args.map(a=>a.value||a.description).join(' '));
     if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')this.problems.push('log: '+m.params.entry.text+' '+(m.params.entry.url||''));
+    if(m.method==='Inspector.targetCrashed')this.problems.push('the tab crashed');
     if(m.method==='Page.javascriptDialogOpening'){this.dialog=m.params;this.send('Page.handleJavaScriptDialog',{accept:true}).catch(()=>{})}
   }
   async eval(code){
@@ -81,10 +90,11 @@ class Page{
     if(r.exceptionDetails)throw Error('game script: '+((r.exceptionDetails.exception&&r.exceptionDetails.exception.description)||r.exceptionDetails.text));
     return r.result.value;
   }
-  async gameUp(test,ms=12000){const end=Date.now()+ms;let last;while(Date.now()<end){try{if(await this.eval("!!document.querySelector('iframe')&&document.querySelector('iframe').contentDocument.readyState==='complete'")&&await this.game(test))return}catch(e){last=e.message}await sleep(100)}throw Error('game not ready: '+test+' '+(last||''))}
-  // With several browsers starting at the same time a page can take a while. How fast it is gets measured elsewhere.
-  async go(url){await this.send('Page.navigate',{url});await this.until("document.readyState==='complete'",25000)}
-  async until(code,ms=8000){const end=Date.now()+ms;let last;while(Date.now()<end){try{last=await this.eval(code);if(last)return last}catch(e){last=e.message}await sleep(60)}throw Error('Timed out waiting for: '+code+' (last: '+JSON.stringify(last)+')')}
+  async gameUp(test,ms=60000){const end=Date.now()+ms;let last;while(Date.now()<end){try{if(await this.eval("!!document.querySelector('iframe')&&document.querySelector('iframe').contentDocument.readyState==='complete'")&&await this.game(test))return}catch(e){last=e.message}await sleep(100)}throw Error('game not ready: '+test+' '+(last||''))}
+  // Waiting ends as soon as the thing is there. The times are only for giving up, and generous on purpose: somebody may be
+  // playing something big on the same computer. How fast the site is gets measured in the tests that are about that.
+  async go(url){await this.send('Page.navigate',{url});await this.until("document.readyState==='complete'",60000)}
+  async until(code,ms=30000){const end=Date.now()+ms;let last;while(Date.now()<end){try{last=await this.eval(code);if(last)return last}catch(e){last=e.message}await sleep(60)}throw Error('Timed out waiting for: '+code+' (last: '+JSON.stringify(last)+')')}
   async size(w,h,mobile=false,scale=1){await this.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:scale,mobile});if(mobile)await this.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})}
   async spot(sel){
     return this.eval(`(()=>{const e=typeof ${JSON.stringify(sel)}==='string'&&document.querySelector(${JSON.stringify(sel)});if(!e)throw Error('nothing matches ${sel.replace(/['\\]/g,'')}');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height}})()`);
@@ -116,13 +126,13 @@ class Page{
   async close(){await this.browser.send('Target.closeTarget',{targetId:this.info.targetId});for(let i=0;i<100&&!this.closed;i++)await sleep(20)}
 }
 
-// A minimal test list with clear output.
+// A minimal test list with clear output. Every line is printed at once, so a suite that hangs shows how far it came.
 function suite(name){
-  const out=[];let bad=0;
-  const t=async(label,fn)=>{try{const note=await fn();out.push('PASS  '+label+(note?'  ['+note+']':''));}catch(e){bad++;out.push('FAIL  '+label+'\n      '+String(e.message||e).split('\n').slice(0,4).join('\n      '))}};
+  let good=0,bad=0;console.log('== '+name);
+  const t=async(label,fn)=>{try{const note=await fn();good++;console.log('PASS  '+label+(note?'  ['+note+']':''))}catch(e){bad++;console.log('FAIL  '+label+'\n      '+String(e.message||e).split('\n').slice(0,4).join('\n      '))}};
   t.ok=(v,msg)=>{if(!v)throw Error(msg||'was not true')};
   t.same=(a,b,msg)=>{const x=JSON.stringify(a),y=JSON.stringify(b);if(x!==y)throw Error((msg||'different')+': got '+String(x).slice(0,300)+' expected '+String(y).slice(0,300))};
-  t.done=()=>{console.log('== '+name+'\n'+out.join('\n')+'\n'+(out.length-bad)+' passed, '+bad+' failed');return bad};
+  t.done=()=>{console.log(good+' passed, '+bad+' failed');return bad};
   return t;
 }
-module.exports={launch,sleep,suite,ROOT,BASE,OLD};
+module.exports={launch,sleep,tidy,suite,ROOT,BASE,OLD};

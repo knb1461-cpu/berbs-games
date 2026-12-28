@@ -1,5 +1,5 @@
 'use strict';
-const {launch,sleep,suite,BASE}=require('../driver.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {launch,sleep,tidy,suite,BASE}=require('../driver.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 (async()=>{const b=await launch(),t=suite('Save backups, blocked storage');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'berb-down-'));try{
   const p=await b.open(BASE+'?s#/settings',[1366,768]);await p.until("!document.querySelector('#boot')");await b.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
   const all=()=>p.eval("Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))"),note=()=>p.eval("document.querySelector('#notice').hidden?'':document.querySelector('#notice').textContent");
@@ -33,4 +33,4 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs'),fs=require('node:fs'),p
     await q.go(BASE+'?x#snake');await q.until("document.body.classList.contains('gaming')");await q.go(BASE+'?y#drift-rng');await q.gameUp("typeof data==='object'");t.same(q.problems.filter(x=>!/SecurityError|blocked/.test(x)),[]);await q.close();
   });
   await t('no errors',async()=>t.same(p.problems,[]));
-}finally{const bad=t.done();await b.close();fs.rmSync(dir,{recursive:true,force:true});process.exitCode=bad?1:0}})();
+}finally{const bad=t.done();await b.close();await tidy(dir);process.exitCode=bad?1:0}})();

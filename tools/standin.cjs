@@ -175,7 +175,7 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
   }
 
   // ---- the gate in front of both: which key came with the request?
-  let down=false,lost=null,losses=0;const seen=[];
+  let down=false,lost=null,losses=0;const seen=[],silent=new Set();
   async function answer(request){
     const url=new URL(request.url),h=request.headers,cors={'access-control-allow-origin':'*'},reply=(status,body,extra)=>new Response(body===null||status===204?null:JSON.stringify(body),{status,headers:{...cors,...extra,...(body===null?{}:{'content-type':'application/json; charset=utf-8'})}});
     if(url.pathname===FUNCTION)return handler(request);
@@ -203,7 +203,8 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
     PUBLIC,SECRET,db,schema,settings,seen,limits,broken,answer,now,FUNCTION,
     skip:ms=>{ahead+=ms},                                  // lets time pass
     restart:()=>{handler=start()},                         // a new server that remembers nothing
-    offline:v=>{down=v},
+    // true hangs up on every request, 'silent' takes them and never answers. Both happen in real life.
+    offline:v=>{down=v;if(v!=='silent'){for(const x of silent)x.destroy();silent.clear()}},
     // Requests that fit are carried out, but their answer never arrives. Chrome repeats a request by itself when a
     // connection breaks, so losing one answer is something else than losing all of them.
     loseAnswer:(test,times=Infinity)=>{lost=test;losses=times},
@@ -218,6 +219,7 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
     signIn:(name,password)=>it.auth('token?grant_type=password',{email:it.mail(name),password}),
     listen:(port=0)=>new Promise((ready,no)=>{
       const server=http.createServer((req,res)=>{
+        if(down==='silent'){silent.add(req.socket);return}
         if(down){req.socket.destroy();return}
         const parts=[];req.on('data',x=>parts.push(x));req.on('end',async()=>{
           const body=Buffer.concat(parts),r=await answer(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:Object.entries(req.headers).filter(([k])=>!['host','connection','content-length','transfer-encoding'].includes(k)),body:body.length?body:undefined})).catch(e=>new Response(String(e&&e.stack||e),{status:500}));

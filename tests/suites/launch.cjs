@@ -44,24 +44,24 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
     });
     await t('"Play here instead" closes the first copy, then starts here',async()=>{
       await second.click('#holdYes');
-      await second.until("!!document.querySelector('#screen iframe')",9000);
+      await second.until("!!document.querySelector('#screen iframe')");
       await game.until("document.querySelector('#holdTitle')&&document.querySelector('#holdTitle').textContent==='SF Wheelie Life moved to another tab'");
       t.ok(!await game.eval("!!document.querySelector('#screen iframe')"),'old copy still running');
     });
     await t('"Bring it back" moves the game to the first tab again',async()=>{
       await game.click('#holdYes');
-      await game.until("!!document.querySelector('#screen iframe')",9000);
+      await game.until("!!document.querySelector('#screen iframe')");
       await second.until("document.querySelector('#holdTitle')&&/moved to another tab/.test(document.querySelector('#holdTitle').textContent)");
     });
     await t('when the tab with the game is closed, the other one can take over',async()=>{
       await game.close();await sleep(300);
       await second.click('#holdYes');
-      await second.until("!!document.querySelector('#screen iframe')",9000);
+      await second.until("!!document.querySelector('#screen iframe')");
     });
     await t('Home button in a tab that was opened by hand shows the launcher there',async()=>{
       await second.click('#goHome');await second.until("!document.querySelector('#launcher').hidden");
       t.same(await second.eval("location.hash+'|'+document.title"),"#/home|Berb's Games Home Page");
-      await second.until("!document.querySelector('#screen iframe')",1500);
+      await second.until("!document.querySelector('#screen iframe')");
       await second.close();
     });
     await t('Home button in a tab that the launcher opened closes that tab',async()=>{
@@ -75,7 +75,7 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
     });
     await t('closing a game and opening it again at once starts it without a question',async()=>{
       for(let i=0;i<4;i++){
-        const p=await b.open(BASE+'?r'+i+'#drift-rng',[1366,768]);await p.until("!!document.querySelector('#screen iframe')",12000);
+        const p=await b.open(BASE+'?r'+i+'#drift-rng',[1366,768]);await p.until("!!document.querySelector('#screen iframe')");
         await sleep(300);await p.close();
       }
     });
@@ -91,14 +91,14 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
       const p=await b.open(BASE+'?t#drift-rng',[1366,768]);await p.gameUp("typeof data==='object'&&data.money>0");await sleep(300);await p.game('data.money=4321;1');
       await p.eval("window.old=1;navigator.locks.request('berbs.games.play.drift',()=>{window.seen=JSON.parse(localStorage.getItem('portAzure.save.v3')).money});1");
       await sleep(200);t.same(await p.eval('window.seen||0'),0,'the lock was free while the game was running');
-      await p.eval("dispatchEvent(new PageTransitionEvent('pagehide'));1");await p.until('window.seen',1500);t.same(await p.eval('window.seen'),4321);
-      await p.eval("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));1");await p.until('!window.old',12000);await p.gameUp("typeof data==='object'&&data.money===4321");await p.close();
+      await p.eval("dispatchEvent(new PageTransitionEvent('pagehide'));1");await p.until('window.seen');t.same(await p.eval('window.seen'),4321);
+      await p.eval("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));1");await p.until('!window.old');await p.gameUp("typeof data==='object'&&data.money===4321");await p.close();
       // The same for a mini game: a new best score that was not written down yet.
       const q=await b.open(BASE+'?t#stack',[1366,768]);await q.until("document.body.classList.contains('gaming')");await q.eval("localStorage.removeItem('berbs.games.best.stack');1");
       await q.click('#restartMini');for(let i=0;i<4;i++){await q.key(' ');await sleep(120)}
       const score=await q.eval("document.querySelector('#points').textContent");t.ok(Number(score)>0,'no points yet: '+score);t.same(await q.eval("localStorage.getItem('berbs.games.best.stack')"),null);
       await q.eval("navigator.locks.request('berbs.games.play.stack',()=>{window.seen=String(localStorage.getItem('berbs.games.best.stack'))});dispatchEvent(new PageTransitionEvent('pagehide'));1");
-      await q.until('window.seen',1500);t.same(await q.eval('window.seen'),score,'the best score was written too late');await q.close();
+      await q.until('window.seen');t.same(await q.eval('window.seen'),score,'the best score was written too late');await q.close();
     });
     await t('Ctrl-click and middle click still open a normal new tab',async()=>{
       const n=b.pages.size;

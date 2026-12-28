@@ -21,7 +21,7 @@ const CODE=/field\.value\.trim\(\)!=='([^']+)'/.exec(fs.readFileSync(ROOT+'/game
     const g=await start('username');await g.eval("document.querySelector('#invite').focus();1");await g.type('nope');await g.key('Enter');await sleep(80);
     t.ok(/Wrong code/.test(await g.eval("document.querySelector('#codeError').textContent")));
     await g.eval("document.querySelector('#invite').value='';1");await g.type(CODE);await g.key('Enter');await g.until("!!document.querySelector('#roll')");await g.click('#roll');
-    await g.until("!document.querySelector('#keep').disabled",9000);await g.click('#keep');const name=await g.eval("JSON.parse(localStorage.getItem('berbs.games.equippedName'))");t.ok(/^\w+$/.test(name),'name '+name);t.same(g.problems,[]);
+    await g.until("!document.querySelector('#keep').disabled");await g.click('#keep');const name=await g.eval("JSON.parse(localStorage.getItem('berbs.games.equippedName'))");t.ok(/^\w+$/.test(name),'name '+name);t.same(g.problems,[]);
     await g.click('#leaveGame');await gone(g);await home.until("document.querySelector('#who').textContent==='@"+name+"'",2500);
   });
   await t('Chess: a move is played and the bot answers',async()=>{

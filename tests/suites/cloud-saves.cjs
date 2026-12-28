@@ -1,7 +1,7 @@
 'use strict';
 // When things go wrong: no connection, lost answers, two different saves, newer versions, a full browser.
 // The player plays on this computer; the "other computer" talks to the server directly.
-const {launch,sleep,suite}=require('../driver.cjs'),server=require('../server.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {launch,sleep,tidy,suite}=require('../driver.cjs'),server=require('../server.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {world,visit,saved,all,setSite,text,goTo,askOpen,yes,noMore,submit,signIn,session,calm,stored,real,js}=require('../cloud.cjs');
 const {wheelie,drift}=server,HOME='berbs.games.',ME='Test_Rider5',pass=server.word(),DRIFT='portAzure.save.v3',WHEEL='sfwl.save.2';
 
@@ -10,7 +10,7 @@ const {wheelie,drift}=server,HOME='berbs.games.',ME='Test_Rider5',pass=server.wo
   const have=slot=>stored(s,ME).saves[slot],put=(p,items)=>p.eval('for(const [k,v] of Object.entries('+js(items)+'))localStorage.setItem(k,v);1');
   try{
     const other=await server.join(s,ME,{password:pass}),p=await visit(b,base);t.same(await signIn(p,ME,pass),'');await noMore(p);await calm(p);await goTo(p,'#/profile/account');
-    const check=async()=>{await p.click('[data-do=check]');await p.until("!document.querySelector('[data-do=check]').disabled",15000);await sleep(60)},line=()=>text(p,'#cloudLine');
+    const check=async()=>{await p.click('[data-do=check]');await p.until("!document.querySelector('[data-do=check]').disabled");await sleep(60)},line=()=>text(p,'#cloudLine');
     // What the other computer does: it uploads on top of whatever is there now.
     const elsewhere=async(slot,items,more={})=>{const now=have(slot)||{rev:0,build:'2026.01.01.1'},r=await other.call('saves.put',{slot,items,base:now.rev,build:now.build,device:'Chromebook',...more});if(!r.ok)throw Error('the other computer: '+r.message)};
     const pick=async(slot,which)=>{await p.click('[data-choose='+slot+']');await askOpen(p,'Which save do you want');await p.click('.save-pick input[value='+which+']');await yes(p);await calm(p)};
@@ -66,7 +66,7 @@ const {wheelie,drift}=server,HOME='berbs.games.',ME='Test_Rider5',pass=server.wo
       const line_='const SLOT_IDS=Object.keys(SLOTS);',page=w.pages['/index.html'];t.same(page.split(line_).length,2);
       w.pages['/newer.html']=page.split(line_).join("const SLOT_IDS=['airport',...Object.keys(SLOTS)];SLOTS.airport={label:'Airport Tycoon',games:['airport'],whole:true,owns:k=>k===HOME+'airport.save'};");
       const q=await b.open(base+'newer.html#/profile/account',[1366,768]);await q.until("!document.querySelector('#boot')&&!!document.querySelector('[data-do=check]')");await calm(q);
-      await put(q,{[HOME+'airport.save']:'{"version":1,"money":5}',[HOME+'best.pig']:'24'});await q.click('[data-do=check]');await q.until("!document.querySelector('[data-do=check]').disabled",15000);await sleep(60);
+      await put(q,{[HOME+'airport.save']:'{"version":1,"money":5}',[HOME+'best.pig']:'24'});await q.click('[data-do=check]');await q.until("!document.querySelector('[data-do=check]').disabled");await sleep(60);
       t.same([have('minis').items[HOME+'best.pig'],have('airport')===undefined],['24',true]);t.ok(/Airport Tycoon save is not in the cloud yet/.test(await text(q,'#cloudLine')),'said: '+await text(q,'#cloudLine'));t.ok(/Airport Tycoon.*not in the cloud yet/.test(await text(q,'#cloudRows li')));
       t.same([await saved(q,HOME+'airport.save'),real(q,/status of 400.*berbs-api/)],['{"version":1,"money":5}',[]]);await q.eval("localStorage.removeItem('"+HOME+"airport.save');1");await q.close();delete w.pages['/newer.html'];
     });
@@ -79,5 +79,5 @@ const {wheelie,drift}=server,HOME='berbs.games.',ME='Test_Rider5',pass=server.wo
       t.same(Object.keys(await all(p,'berbs.account.')).filter(k=>!/device|asked|brought/.test(k)),[],'left behind');await p.eval("for(const k of Object.keys(localStorage))if(k.startsWith('full.'))localStorage.removeItem(k);1");t.same(await signIn(p,ME,pass),'');
     });
     await t('no errors, apart from the times the server was away',async()=>{t.same(real(p,/net::ERR/),[])});
-  }finally{const bad=t.done();await Promise.all([b.close(),w.close()]);fs.rmSync(dir,{recursive:true,force:true});process.exitCode=bad?1:0}
+  }finally{const bad=t.done();await Promise.all([b.close(),w.close()]);await tidy(dir);process.exitCode=bad?1:0}
 })();

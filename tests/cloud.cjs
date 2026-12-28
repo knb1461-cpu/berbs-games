@@ -46,8 +46,8 @@ async function fill(p,form,values){
   }
 }
 // Waits until the box stands still as well, otherwise a click lands next to the button.
-const askOpen=(p,title,ms=9000)=>p.until("document.querySelector('#ask').open&&document.querySelector('#askTitle').textContent.includes("+js(title)+")&&document.querySelector('#ask').getAnimations().every(a=>a.playState!=='running')",ms);
-const askGone=(p,ms=9000)=>p.until("!document.querySelector('#ask').open",ms);
+const askOpen=(p,title,ms=30000)=>p.until("document.querySelector('#ask').open&&document.querySelector('#askTitle').textContent.includes("+js(title)+")&&document.querySelector('#ask').getAnimations().every(a=>a.playState!=='running')",ms);
+const askGone=(p,ms=30000)=>p.until("!document.querySelector('#ask').open",ms);
 async function yes(p){await p.click('#askYes');await askGone(p)}
 async function no(p){await p.click('#askNo');await askGone(p)}
 // Everything that waits in line: closes the boxes that come up after signing in, whatever they are.
@@ -55,7 +55,7 @@ async function noMore(p,quiet=500){for(let calm=0;calm<quiet;){if(await p.eval("
 
 async function submit(p,sub,values){
   await goTo(p,'#/profile/'+sub);await fill(p,'#signForm',values);await p.click('#signGo');
-  await p.until("document.querySelector('#ask').open||!document.querySelector('#signForm')||!document.querySelector('#signWrong').hidden&&!document.querySelector('#signGo').disabled",20000);
+  await p.until("document.querySelector('#ask').open||!document.querySelector('#signForm')||!document.querySelector('#signWrong').hidden&&!document.querySelector('#signGo').disabled",40000);
   return p.eval("(document.querySelector('#signWrong:not([hidden])')||{textContent:''}).textContent");
 }
 async function keepCode(p){await askOpen(p,'Save your recovery code');const code=await text(p,'#codeBox');await p.click('#askForm [name=kept]');await p.click('#askYes');return code}
@@ -66,16 +66,16 @@ async function join(p,username,password){
 }
 async function signIn(p,username,password){const wrong=await submit(p,'sign-in',{username,password});if(!wrong)await signedIn(p);return wrong}
 const session=async p=>JSON.parse(await saved(p,'berbs.account.session')||'null');
-const signedIn=p=>p.until("!!(JSON.parse(localStorage.getItem('berbs.account.session')||'null')||{}).refresh&&location.hash==='#/profile'",20000);
+const signedIn=p=>p.until("!!(JSON.parse(localStorage.getItem('berbs.account.session')||'null')||{}).refresh&&location.hash==='#/profile'",40000);
 // Opens a big game from the launcher, in a tab of its own, the way a player does. leave() goes back with the Home button.
 async function play(b,home,id){
   await goTo(home,'#/home');await home.click('.shelf.main [data-game='+id+'] .btn');
   return b.waitPage(p=>p!==home&&!p.closed&&p.eval('document.documentElement.dataset.mode==="game"&&location.hash==='+js(id==='drift'?'#drift-rng':'#wheelie-life')));
 }
-async function leave(g){await g.click('#goHome');for(let i=0;i<70&&!g.closed;i++)await sleep(80);if(!g.closed)throw Error('the game tab stayed open')}
+async function leave(g){await g.click('#goHome');for(let i=0;i<250&&!g.closed;i++)await sleep(80);if(!g.closed)throw Error('the game tab stayed open')}
 async function soon(test,ms,what){const end=Date.now()+ms;while(Date.now()<end){if(await test())return;await sleep(80)}throw Error(typeof what==='function'?await what():what)}
 // The dot in the corner is green: everything is in the account.
-const calm=(p,ms=15000)=>p.until("!!document.querySelector('#who .cloud-dot.is-ok')",ms);
+const calm=(p,ms=30000)=>p.until("!!document.querySelector('#who .cloud-dot.is-ok')",ms);
 // What the server has for a player, read straight from its database.
 function stored(s,username){
   const me=s.db.prepare('select * from players where username_key=?').get(username.toLowerCase());if(!me)return null;

@@ -9,7 +9,7 @@ const MIN=6e4;
   try{
     const me=await owner(o),ago=ms=>new Date(s.now()-ms).toISOString(),openSessions=()=>s.db.prepare("select count(*) n from admin_sessions where ended_at is null and how<>'setup' and expires_at>? and last_seen_at>?").get(ago(0),ago(30*MIN)).n;
     const freshToken=async()=>{me.token=(await s.signIn(me.username,me.password)).access_token};   // these last an hour, and the clocks in here run ahead
-    const reopen=async p=>{await onScreen(p,'Open the dashboard');await fill(p,'#door',{pin:me.pin});if(!await key(p,me.keyFile))throw Error('the key was refused');await send(p,'#door');await p.until("!!document.querySelector('.desk')",12000)};
+    const reopen=async p=>{await onScreen(p,'Open the dashboard');await fill(p,'#door',{pin:me.pin});if(!await key(p,me.keyFile))throw Error('the key was refused');await send(p,'#door');await p.until("!!document.querySelector('.desk')")};
     const paper=p=>p.eval("['title','message'].map(n=>document.querySelector('#paper [name='+n+']').value)");
     const p=await page(b,o);await openDesk(p,me);
 

@@ -37,7 +37,7 @@ const {word,digits,join,unlock}=require('../server.cjs'),{visit,fill,text,submit
       t.same([await p.eval("document.querySelectorAll('#keyRows li').length"),await p.eval("document.querySelectorAll('.fold li').length")],[1,1]);await p.click('#keyRows [data-key-do=off]');await askOpen(p,'Switch off this key');t.ok(/your only key/.test(await text(p,'#askBody')));await no(p);
     });
     await t('new recovery codes need the PIN, and the old ones stop working',async()=>{
-      await p.click('[data-key-do=codes]');await answer(p,'New recovery codes',{pin:digits()});t.same(await saysNo(p),'That is not your PIN.');await answer(p,'New recovery codes',{pin:me.pin});await askOpen(p,'Your recovery codes',15000);const codes=await p.eval("[...document.querySelectorAll('#codes code')].map(x=>x.textContent)");await p.click('#askForm [name=kept]');await yes(p);
+      await p.click('[data-key-do=codes]');await answer(p,'New recovery codes',{pin:digits()});t.same(await saysNo(p),'That is not your PIN.');await answer(p,'New recovery codes',{pin:me.pin});await askOpen(p,'Your recovery codes');const codes=await p.eval("[...document.querySelectorAll('#codes code')].map(x=>x.textContent)");await p.click('#askForm [name=kept]');await yes(p);
       t.same((await unlock(me,{pin:me.pin,recovery:me.codes[0]})).code,'unlock');t.same((await unlock(me,{pin:me.pin,recovery:codes[0]})).ok,true);await tab(p,'start');await tab(p,'keys');t.same(codes.length,8);
     });
     await t('a new PIN: the old one is over, and every other dashboard is locked',async()=>{
@@ -45,7 +45,7 @@ const {word,digits,join,unlock}=require('../server.cjs'),{visit,fill,text,submit
       t.same(s.db.prepare('select count(*) n from admin_sessions where ended_at is null').get().n,1);t.same((await unlock(me,{pin:me.pin,recovery:'AAAA-AAAA-AAAA-AAAA'})).code,'unlock');me.pin=next;
     });
     await t('a player who lost everything gets a new code and is back in, with a new password',async()=>{
-      await p.click('[data-key-do=player]');await answer(p,'New code for a player',{username:'Nobody_Here',pin:me.pin});t.ok(/no player/.test(await saysNo(p)));await answer(p,'New code for a player',{username:'test_kid'});await askOpen(p,'Code for Test_Kid',15000);const code=await text(p,'#codes code'),pass=word();await p.shot('admin-player-code');await p.click('#askForm [name=kept]');await yes(p);
+      await p.click('[data-key-do=player]');await answer(p,'New code for a player',{username:'Nobody_Here',pin:me.pin});t.ok(/no player/.test(await saysNo(p)));await answer(p,'New code for a player',{username:'test_kid'});await askOpen(p,'Code for Test_Kid');const code=await text(p,'#codes code'),pass=word();await p.shot('admin-player-code');await p.click('#askForm [name=kept]');await yes(p);
       const q=await visit(b,base);t.same(await submit(q,'recover',{username:'Test_Kid',code,password:pass}),'');await keepCode(q);await q.until("!!JSON.parse(localStorage.getItem('berbs.account.session')||'{}').refresh",15000);t.ok((await s.signIn('Test_Kid',pass)).access_token);t.ok(!(await s.signIn('Test_Kid',kid.password)).access_token);await q.eval('localStorage.clear();1');await q.close();
     });
     await t('the log has all of it, with refused openings in red, and no secrets',async()=>{

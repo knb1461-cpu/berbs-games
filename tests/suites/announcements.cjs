@@ -13,7 +13,13 @@ const HOUR=36e5,iso=ms=>new Date(Date.now()+ms).toISOString();
   const news=(id,type,more={})=>({id,type,title:'Title '+id,message:'Message '+id,publishAt:iso(-HOUR),expiresAt:iso(HOUR),...more});
   const doc=(list,extra={})=>({updated:iso(0),announcements:list,...extra});
   const bar=p=>p.eval("(()=>{const n=document.querySelector('#news');return n.hidden?null:{type:n.dataset.type,tag:n.querySelector('.news-tag').textContent,text:n.querySelector('.news-text').textContent,color:getComputedStyle(n).backgroundColor,buttons:n.querySelectorAll('button').length}})()");
-  const fresh=async(p,hash='')=>{await p.go(BASE+'?n='+Math.random()+hash);await p.until("document.querySelector('#view').childElementCount>0");await sleep(250)};
+  // The page starts with its built-in announcements and changes them once the file is there. So wait for the file, not for the
+  // clock: when a second request is answered, the page has used the first answer.
+  const fresh=async(p,hash='')=>{
+    const before=asked;await p.go(BASE+'?n='+Math.random()+hash);await p.until("document.querySelector('#view').childElementCount>0");
+    for(let i=0;i<200&&asked===before;i++)await sleep(50);
+    await p.eval("fetch('content/announcements.json?again').then(r=>r.text()).then(()=>0)");await sleep(100);
+  };
   try{
     const p=await b.open('about:blank',[1366,768]);await serve(p);
     file=doc([]);await fresh(p);await p.until("!document.querySelector('#boot')");
@@ -29,7 +35,7 @@ const HOUR=36e5,iso=ms=>new Date(Date.now()+ms).toISOString();
     await t('future and expired ones stay off the bar; urgent comes first',async()=>{
       file=doc([news('later','news',{publishAt:iso(HOUR),expiresAt:iso(2*HOUR)}),news('gone','event',{publishAt:iso(-3*HOUR),expiresAt:iso(-HOUR)}),news('plain','news'),news('bad-server','urgent')]);await fresh(p);
       const s=await bar(p);t.same(s.type,'urgent');t.ok(s.buttons===3,'arrows and hide: '+s.buttons);
-      await p.click('[data-news="1"]');await sleep(100);t.same((await bar(p)).type,'news');
+      await p.click('[data-news="1"]');await p.until("document.querySelector('#news').dataset.type==='news'");
     });
     await t('What\'s New lists live and past ones, but not the future one',async()=>{
       await p.eval("location.hash='#/whats-new/announcements';1");await sleep(300);

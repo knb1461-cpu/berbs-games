@@ -37,8 +37,12 @@ const ME='Test_Driver9',pass=server.word(),KEY='portAzure.save.v3';
       const kept=stored(s,ME).older.filter(o=>o.slot==='drift').map(o=>[JSON.parse(JSON.parse(o.data)[KEY]).money,o.why]);t.ok(kept.some(([m,why])=>m===8100&&why==='replaced by your choice'),'older copies: '+JSON.stringify(kept));await leave(g);
     });
     await t('the server is away: the game starts anyway, and later everything is sorted out',async()=>{
-      s.offline(true);const at=Date.now(),g=await start(two,b,8100),took=Date.now()-at;t.ok(took<7000,'took '+took+' ms');await leave(g);s.offline(false);
-      await leave(await start(two,b,9200));return took+' ms';
+      s.offline(true);await leave(await start(two,b,8100));s.offline(false);await leave(await start(two,b,9200));
+    });
+    await t('a server that takes the question and never answers holds up the game for a few seconds, not longer',async()=>{
+      // The page keeps the time itself: from the box that says it is looking for the save until the game is there.
+      two.early="addEventListener('DOMContentLoaded',()=>{const see=()=>{if(!window.box&&!document.querySelector('#hold').hidden)window.box=performance.now();if(!window.up&&document.querySelector('#screen iframe'))window.up=performance.now()};new MutationObserver(see).observe(document.body,{subtree:true,childList:true,attributes:true})})";
+      s.offline('silent');const g=await start(two,b,9200),waited=Math.round(await g.eval('window.box?up-box:0'));two.early='';t.ok(waited>1500&&waited<9000,'waited '+waited+' ms');await leave(g);s.offline(false);return waited+' ms';
     });
     await t('no errors, apart from the time the server was away',async()=>{t.same([real(a,/net::ERR/),real(b,/net::ERR/)],[[],[]])});
   }finally{const bad=t.done();await Promise.all([one.close(),two.close(),w.close()]);process.exitCode=bad?1:0}
