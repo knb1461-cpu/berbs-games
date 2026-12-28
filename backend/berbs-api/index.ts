@@ -508,7 +508,7 @@ function createApi(options){
 // The build puts all files of this folder inside one function, createApi(options). options.env reads a setting by name.
 // The tests pass their own clock and settings; on Supabase the real ones are used (see serve.js).
 const env=options.env,web=options.fetch||((...a)=>fetch(...a)),clock=options.now||(()=>Date.now());
-const VERSION='9f441c286c71';   // a fingerprint of the whole file, filled in by the build
+const VERSION='7ba338e298f7';   // a fingerprint of the whole file, filled in by the build
 
 // New Supabase projects keep their keys in a small list, older ones in a single value. Both work.
 function keyFrom(name,oldName){
@@ -772,8 +772,10 @@ actions['account.export']=async input=>{
   return {data:{app:'berbs-games',kind:'account-data',version:1,createdAt:iso(),player:card(me),achievements:won,saves:saves.map(unpack),olderSaves:history.map(unpack),feedback}};
 };
 // Deletes the sign-in and with it everything that belongs to the account. The database removes the rest by itself.
+// Not for the account that runs the dashboard: its password alone must never be enough to take the dashboard away.
 actions['account.delete']=async input=>{
   const me=await player(input);
+  if(await isAdmin(me.id))refuse('admin','This account runs the dashboard, so it cannot be deleted. Set up the dashboard with another account first.');
   await checkPassword(me,input.password);
   const done=await auth('DELETE',userPath(me.id),{secret:true});
   if(!done.ok)authFault(done);

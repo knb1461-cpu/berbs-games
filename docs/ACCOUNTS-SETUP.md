@@ -123,6 +123,8 @@ From now on, opening the dashboard takes three things together: your account, yo
 | The PIN, or everything | Put a new `ADMIN_SETUP_CODE` into Supabase, like in step 4. In the dashboard press **I lost my USB drive**, then **Lost the codes too?**. The old PIN, keys and codes stop working. Announcements and settings stay |
 | Your account's password | **Forgot your password?** on the website, with that account's recovery code |
 
+The admin's account can't be deleted on the website, so nobody who guesses its password can take your dashboard away. Want to hand the dashboard to another account? Put a new `ADMIN_SETUP_CODE` into Supabase, sign in to the dashboard with that account and set it up again.
+
 ## 11. Try it yourself
 
 The computer can't try these for you:

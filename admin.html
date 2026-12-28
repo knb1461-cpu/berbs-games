@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Only the scripts and styles that the build put in here may run, and they may only talk to this site and the accounts server. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fn+QHEB/n37REhM2rUffrH7l4uaytaeTuxUVZhBZ1kI=' 'sha256-5qmC2NiSo32jP7KLTxN4uuE+lhzaKmV7wAfxF9IEIOQ='; style-src 'sha256-z8bSM2sH7aMLZ9F3cYJSr5tbQKdFb7+Y3sZ7TrKrVjg='; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fn+QHEB/n37REhM2rUffrH7l4uaytaeTuxUVZhBZ1kI=' 'sha256-xr0SNwVIKvEZInVRNh+gM+8NsyBkiD6yvAguNmSHEQg='; style-src 'sha256-z8bSM2sH7aMLZ9F3cYJSr5tbQKdFb7+Y3sZ7TrKrVjg='; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -1733,6 +1733,13 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
   ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
   return new Promise(done=>{
     let answer=null,busy=false,gone=false;
+    // The browser reports a closed box only when it draws the next picture, and a tab in the background draws none. What
+    // stood in the box may be secret, so that goes right away.
+    const finish=()=>{
+      gone=true;ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};
+      if(ask.open)ask.close();
+      $('#askBody').replaceChildren();done(answer);
+    };
     const go=async()=>{
       if(busy)return;
       const values=Object.fromEntries(new FormData(form));let problem='';
@@ -1743,17 +1750,18 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
         busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
       }
       if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
-      answer=values;ask.close();
+      answer=values;finish();
     };
     form.onsubmit=e=>{e.preventDefault();go()};
-    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
+    good.onclick=go;bad.onclick=()=>{if(!busy)finish()};
+    // Closed by a key, or by a tap next to it. When a box is open, the report is a late one about the box before.
     // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
     const end=()=>{
-      if(!answer&&!gone&&(must||busy)){ask.showModal();return}
-      ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};$('#askBody').replaceChildren();done(answer);
+      if(ask.open)return;
+      if(must||busy)ask.showModal();else finish();
     };
     ask.addEventListener('close',end);
-    closeAsk=()=>{gone=true;ask.close()};
+    closeAsk=finish;
     ask.showModal();
     if(ready)ready(form);
     const field=form.querySelector('input:not([type=radio],[type=checkbox])');
@@ -1765,13 +1773,13 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
 // The admin dashboard: what every part of it uses.
 // The sign-in, the key and the open session live only in the memory of this page. Nothing of that is ever stored in the
 // browser, and all of it is gone when the page closes. That is why reloading asks for everything again.
-const CATALOG={"games":[{"id":"wheelie","title":"SF Wheelie Life","status":"break","shelf":"main","launch":{"route":"wheelie-life"}},{"id":"username","title":"Roll a Username","status":"beta","shelf":"main","launch":{"route":"username"}},{"id":"drift","title":"Drift RNG!","status":"playable","shelf":"main","launch":{"route":"drift-rng"}},{"id":"evil","title":"Evil GTA","status":"soon","shelf":"main"},{"id":"lander","title":"Moon Lander","status":"playable","shelf":"mini","launch":{"route":"lander"}},{"id":"blitz","title":"Brick Blitz","status":"playable","shelf":"mini","launch":{"route":"blitz"}},{"id":"memory","title":"Match Mix","status":"playable","shelf":"mini","launch":{"route":"memory"}},{"id":"patrol","title":"Star Patrol","status":"playable","shelf":"mini","launch":{"route":"patrol"}},{"id":"four","title":"Four in a Row","status":"playable","shelf":"mini","launch":{"route":"four"}},{"id":"stack","title":"Star Stack","status":"playable","shelf":"mini","launch":{"route":"stack"}},{"id":"chess","title":"Chess","status":"playable","shelf":"mini","launch":{"route":"chess"}},{"id":"snake","title":"Grape Snake","status":"playable","shelf":"mini","launch":{"route":"snake"}},{"id":"dash","title":"Duck Dash","status":"playable","shelf":"mini","launch":{"route":"dash"}},{"id":"pig","title":"Pig Panic","status":"playable","shelf":"mini","launch":{"route":"pig"}},{"id":"skate","title":"Skate Life","status":"soon","shelf":"lab"},{"id":"airport","title":"Airport Tycoon","status":"soon","shelf":"lab"},{"id":"chess3d","title":"3D Chess","status":"soon","shelf":"lab"},{"id":"arena","title":"Arena Shooter","status":"soon","shelf":"lab"},{"id":"restaurant","title":"Restaurant Job","status":"soon","shelf":"lab"},{"id":"berbos","title":"Berb OS","status":"soon","shelf":"lab"}]},UPDATES={"launcher":{"version":"2.0","channel":"beta","build":"2026.12.27.1"},"updates":[{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]},FILE_NEWS={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
+const CATALOG={"games":[{"id":"wheelie","title":"SF Wheelie Life","status":"break","shelf":"main","launch":{"route":"wheelie-life"}},{"id":"username","title":"Roll a Username","status":"beta","shelf":"main","launch":{"route":"username"}},{"id":"drift","title":"Drift RNG!","status":"playable","shelf":"main","launch":{"route":"drift-rng"}},{"id":"evil","title":"Evil GTA","status":"soon","shelf":"main"},{"id":"lander","title":"Moon Lander","status":"playable","shelf":"mini","launch":{"route":"lander"}},{"id":"blitz","title":"Brick Blitz","status":"playable","shelf":"mini","launch":{"route":"blitz"}},{"id":"memory","title":"Match Mix","status":"playable","shelf":"mini","launch":{"route":"memory"}},{"id":"patrol","title":"Star Patrol","status":"playable","shelf":"mini","launch":{"route":"patrol"}},{"id":"four","title":"Four in a Row","status":"playable","shelf":"mini","launch":{"route":"four"}},{"id":"stack","title":"Star Stack","status":"playable","shelf":"mini","launch":{"route":"stack"}},{"id":"chess","title":"Chess","status":"playable","shelf":"mini","launch":{"route":"chess"}},{"id":"snake","title":"Grape Snake","status":"playable","shelf":"mini","launch":{"route":"snake"}},{"id":"dash","title":"Duck Dash","status":"playable","shelf":"mini","launch":{"route":"dash"}},{"id":"pig","title":"Pig Panic","status":"playable","shelf":"mini","launch":{"route":"pig"}},{"id":"skate","title":"Skate Life","status":"soon","shelf":"lab"},{"id":"airport","title":"Airport Tycoon","status":"soon","shelf":"lab"},{"id":"chess3d","title":"3D Chess","status":"soon","shelf":"lab"},{"id":"arena","title":"Arena Shooter","status":"soon","shelf":"lab"},{"id":"restaurant","title":"Restaurant Job","status":"soon","shelf":"lab"},{"id":"berbos","title":"Berb OS","status":"soon","shelf":"lab"}]},UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]},FILE_NEWS={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
 const memory=new Map();
 // api.js keeps the sign-in in a "Store". On the website that is the browser's storage, here it is this memory.
 const Store={BOX:'berbs.admin.',works:true,get:(name,fallback=null)=>memory.has(name)?memory.get(name):fallback,set:(name,value)=>{memory.set(name,value)}};
 
 let account=null;   // {username, admin} of whoever is signed in
-let desk=null;      // the open dashboard: {admin: its session, until, idle, how}
+let desk=null;      // the open dashboard: {admin: its session, until, idle, how, line: what still waits for an answer}
 let data=null;      // what the server last sent for the dashboard
 let skew=0;         // how far this computer's clock is away from the server's
 let heard=0;        // when the server last heard from this dashboard
@@ -1789,16 +1797,22 @@ const toField=s=>{if(at(s)===null)return '';const d=new Date(at(s));return new D
 const fromField=v=>{const t=v?new Date(v).getTime():NaN;return Number.isFinite(t)?new Date(t).toISOString():null};
 
 // ---- asking the server. Every action sends the sign-in and the session along, and the server checks both each time.
-async function boss(action,input={}){
-  const mine=desk;
-  if(!mine)throw new Api.Problem('locked','The dashboard is locked. Open it again with your PIN and key.');
-  try{
-    const r=await Api.ask(action,{admin:mine.admin,...input},{timeout:20000});
-    heard=Date.now();return r;
-  }catch(e){
-    if(desk===mine&&['locked','signed-out','not-admin'].includes(e.code))shut(e.message,e.code!=='locked');
-    throw e;
-  }
+// One goes after the other, so an old answer never lands on top of a newer one. When the dashboard was locked in the
+// meantime, whatever still waits is dropped, and nobody looks at an answer that comes too late.
+function boss(action,input={}){
+  const mine=desk,open=()=>{if(!mine||desk!==mine)throw new Api.Problem('locked','The dashboard is locked. Open it again with your PIN and key.')};
+  const job=(mine&&mine.line||Promise.resolve()).then(async()=>{
+    open();
+    try{
+      const r=await Api.ask(action,{admin:mine.admin,...input},{timeout:20000});
+      heard=Date.now();open();return r;
+    }catch(e){
+      if(desk===mine&&['locked','signed-out','not-admin'].includes(e.code))shut(e.message,e.code!=='locked');
+      throw e;
+    }
+  });
+  if(mine)mine.line=job.catch(()=>{});
+  return job;
 }
 async function load(){
   const r=await boss('admin.data');
@@ -1856,8 +1870,10 @@ const Api=(()=>{
   class Problem extends Error{constructor(code,message,more){super(message);this.code=code;this.more=more||{}}}
   const offline=()=>new Problem('offline','The account server is not answering. Check your internet and try again in a moment.');
   const signedOut=()=>new Problem('signed-out','You are signed out. Please sign in again.');
-  // Two tabs must never use the same refresh token at the same moment, so they take turns.
-  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):job();
+  // Two tabs must never use the same refresh token at the same moment, so they take turns. Where the browser has no locks,
+  // at least everything in this tab goes one after the other.
+  const lines={};
+  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):lines[name]=(lines[name]||Promise.resolve()).catch(()=>{}).then(job);
 
   async function send(path,body,headers,{timeout=12000,keepalive=false}={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
@@ -2138,7 +2154,8 @@ for(const kind of ['pointerdown','keydown'])addEventListener(kind,()=>{
   if(touched-heard>desk.idle/2){heard=touched;load().then(drawMenu,()=>{})}
 },{passive:true,capture:true});
 function watch(){
-  if(!desk)return;
+  // No data yet: it is just being opened. The time of the last click is still the one from before.
+  if(!desk||!data)return;
   if(Date.now()-touched>=desk.idle)lock('Locked, because nothing happened for '+Math.round(desk.idle/6e4)+' minutes.');
   else if(now()>=desk.until)lock('Locked. After a few hours the dashboard wants your key again.');
   else drawWho();
@@ -2193,6 +2210,9 @@ function newsLists(){
   }).join('');
 }
 
+// Only the lists, so whoever is writing the next announcement can go on writing.
+const drawLists=()=>{const lists=$('#newsLists');if(lists)lists.innerHTML=newsLists();else refresh('news')};
+
 PANELS.news={
   title:'Announcements',text:'The colored bar at the top of the website. It always says "Berb\'s Games", so nobody takes it for a real alarm.',
   html:()=>'<form class="pane paper" id="paper" novalidate><h2>'+(paper.add?'New announcement':'Change this announcement')+'</h2><div id="proof" class="proof" aria-label="Preview">'+proof()+'</div>'+
@@ -2224,7 +2244,7 @@ PANELS.news={
       if(!draft&&!n.publishAt)n.publishAt=new Date(now()-2000).toISOString();
       await takeOver();
       const r=await boss('admin.news.save',{add:paper.add,news:{...n,draft}});
-      data.news=[r.news,...data.news.filter(x=>x.id!==r.news.id)];paper=newPaper();refresh();
+      data.news=[r.news,...data.news.filter(x=>x.id!==r.news.id)];paper=newPaper();refresh('news');
       tell(draft?'Saved as a draft. Nobody sees it yet.':newsStateOf(r.news)==='scheduled'?'Planned. It goes up by itself.':'It is on the website. Players who are there right now see it within ten minutes.',5200);
     });
   }
@@ -2242,15 +2262,17 @@ const NEWS_DO={
   again(n){paper={...openPaper(n),id:randomId(),add:true,start:'',end:'',was:null};refresh();scrollTo(0,0)},
   async end(n){
     const r=await boss('admin.news.end',{id:n.id});
-    data.news=data.news.map(x=>x.id===n.id?r.news:x);refresh();tell(r.news.draft?'It is a draft again. It will not go up.':'It is off the website.',3600);
+    // It ended right now, by the server's clock. This page may be a moment behind that and would still call it "up".
+    if(!r.news.draft)skew=Math.max(skew,at(r.news.expiresAt)-Date.now());
+    data.news=data.news.map(x=>x.id===n.id?r.news:x);drawLists();tell(r.news.draft?'It is a draft again. It will not go up.':'It is off the website.',3600);
   },
   async delete(n){
     if(!await question('Delete this announcement?','<p>'+escText(n.title||n.message)+'</p><p>It also disappears from the list of past announcements on the website.</p>','Delete'))return;
     await boss('admin.news.delete',{id:n.id});
-    data.news=data.news.filter(x=>x.id!==n.id);if(paper.id===n.id)paper=newPaper();refresh();tell('Deleted.');
+    data.news=data.news.filter(x=>x.id!==n.id);if(paper.id===n.id){paper=newPaper();refresh('news')}else drawLists();tell('Deleted.');
   },
-  async bring(){const added=await takeOver();refresh();tell(count(added,'announcement')+' came along.',3600)},
-  all(){allPast=true;refresh()}
+  async bring(){const added=await takeOver();drawLists();tell(count(added,'announcement')+' came along.',3600)},
+  all(){allPast=true;drawLists()}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-news-do]');if(!b)return;
@@ -2308,6 +2330,7 @@ function entryRow(u){
   return '<article class="pane entry" data-row="'+escText(u.id)+'"><div><h3>'+escText(u.title)+'</h3><p>'+escText([gameName(u.game),u.version&&'version '+u.version,u.build&&'build '+u.build,u.date].filter(Boolean).join(' · '))+'</p><small>'+escText(LINES.filter(([k])=>u[k].length).map(([k,label])=>u[k].length+' '+label.toLowerCase()).join(', '))+(mine&&builtIn(u.id)?' · changed here':mine?'':' · built into the website')+'</small></div><div class="row-knobs">'+
     knob('edit','Edit')+(mine?knob('delete',builtIn(u.id)?'Back to the original':'Delete'):'')+'</div></article>';
 }
+const entryRows=()=>Logic.mixUpdates(UPDATES.updates,data.updates,allGames).map(entryRow).join('');
 PANELS.changelog={
   title:'Changelog',text:'What changed, with date and build number. Players see it under "What\'s New".',
   html(){
@@ -2316,7 +2339,7 @@ PANELS.changelog={
       textField('title','Title',entry.title,100)+'<div class="pair">'+textField('version','Version',entry.version,20,'placeholder="1.0 beta"','New things start as a beta.')+textField('build','Build number',entry.build,30,'placeholder="'+today().replace(/-/g,'.')+'.1"')+'</div>'+
       '<div class="pair lines">'+LINES.map(([k,label])=>'<label class="field">'+label+'<textarea name="'+k+'" rows="4">'+escText(entry[k])+'</textarea></label>').join('')+'</div><p class="fine">One line for each thing.</p>'+WRONG+
       '<div class="btn-row"><button type="submit" class="btn go">'+(entry.old?'Save changes':'Publish')+'</button><button type="button" class="btn ghost" id="entryClear">'+(entry.old?'Cancel':'Clear')+'</button></div></form>'+
-      '<section class="group"><h2>All entries</h2><div class="stack-list">'+Logic.mixUpdates(UPDATES.updates,data.updates,allGames).map(entryRow).join('')+'</div></section>';
+      '<section class="group"><h2>All entries</h2><div class="stack-list" id="entries">'+entryRows()+'</div></section>';
   },
   ready(){
     const form=$('#entry'),take=()=>Object.assign(entry,Object.fromEntries(new FormData(form)));
@@ -2331,7 +2354,7 @@ PANELS.changelog={
       if(!LINES.some(([k])=>update[k].length))return 'Write at least one line about what changed.';
       if(LINES.some(([k])=>update[k].length>40||update[k].some(t=>t.length>300)))return 'Use 40 lines at most, each with 300 characters at most.';
       const r=await boss('admin.update.save',{add:entry.add,update}),old=entry.old;
-      data.updates=[r.update,...data.updates.filter(u=>u.id!==r.update.id)];entry=newEntry();refresh();tell(old?'Saved.':'It is on the website.',3200);
+      data.updates=[r.update,...data.updates.filter(u=>u.id!==r.update.id)];entry=newEntry();refresh('changelog');tell(old?'Saved.':'It is on the website.',3200);
     });
   }
 };
@@ -2346,7 +2369,7 @@ const LOG_DO={
     const u=data.updates.find(u=>u.id===id);
     if(!await question(builtIn(id)?'Back to the original?':'Delete this entry?','<p>'+escText(u.title)+'</p>'+(builtIn(id)?'<p>Your changes go away, and the website shows its built-in text again.</p>':''),builtIn(id)?'Bring it back':'Delete'))return;
     await boss('admin.update.delete',{id});
-    data.updates=data.updates.filter(u=>u.id!==id);if(entry.id===id)entry=newEntry();refresh();tell(builtIn(id)?'The original is back.':'Deleted.');
+    data.updates=data.updates.filter(u=>u.id!==id);if(entry.id===id){entry=newEntry();refresh('changelog')}else if($('#entries'))$('#entries').innerHTML=entryRows();tell(builtIn(id)?'The original is back.':'Deleted.');
   }
 };
 document.addEventListener('click',e=>{
@@ -2368,7 +2391,9 @@ const mailList=()=>mail===null?'<p class="none-yet">One moment...</p>':mail.leng
 async function readMail(){
   const want=box;mail=null;
   if($('#mail'))$('#mail').innerHTML=mailList();
-  const r=await boss('admin.feedback',want?{state:want}:{});
+  let r;
+  try{r=await boss('admin.feedback',want?{state:want}:{})}
+  catch(e){if(e.code!=='locked'&&want===box&&$('#mail'))$('#mail').innerHTML='<p class="wrong">'+escText(Api.why(e))+'</p>';return}
   if(want!==box)return;
   mail=r.feedback;if(want==='new'){data.counts.newFeedback=mail.length<100?mail.length:data.counts.newFeedback;drawMenu()}
   if($('#mail'))$('#mail').innerHTML=mailList();
@@ -2376,7 +2401,7 @@ async function readMail(){
 PANELS.feedback={
   title:'Feedback',text:'Bug reports and ideas that players sent from the website.',
   html:()=>'<div class="pills" role="group" aria-label="Which messages">'+BOXES.map(([id,label])=>'<button type="button" class="pill" data-box="'+id+'" aria-current="'+(id===box)+'">'+label+'</button>').join('')+'</div><p class="fine first">These come from strangers. Never type a password or a code because a message asks for it.</p><div id="mail">'+mailList()+'</div>',
-  ready(){readMail().catch(e=>{if(e.code!=='locked'&&$('#mail'))$('#mail').innerHTML='<p class="wrong">'+escText(Api.why(e))+'</p>'})}
+  ready(){readMail()}
 };
 document.addEventListener('click',e=>{
   const pick=e.target.closest('[data-box]'),b=e.target.closest('[data-mail]');
@@ -2422,7 +2447,7 @@ PANELS.website={
     };
     onForm($('#site'),async v=>{
       const r=await boss('admin.settings.set',{settings:{signups:v.signups==='on',saving:v.saving==='on',feedback:v.feedback,featured:picks,duck:v.duck.trim()}});
-      data.settings=r.settings;refresh();tell('Saved. The website follows within a few minutes.',3600);
+      data.settings=r.settings;refresh('website');tell('Saved. The website follows within a few minutes.',3600);
     });
   }
 };
@@ -2455,25 +2480,25 @@ const KEY_DO={
         const bad=pinProblem(v.pin);if(bad)return bad;
         await boss('admin.key.add',{pin:v.pin,key:publicHalf(made)});
       }});
-    if(done){await load();refresh();tell('The new key works now.',3200)}
+    if(done){await load();refresh('keys');tell('The new key works now.',3200)}
   },
   async off(id){
     const k=data.keys.find(k=>k.id===id),last=liveKeys().length<2;
     if(!await question('Switch off this key?','<p>'+escText(k.label)+'</p><p>It will never open the dashboard again.'+(k.current?' You came in with it, so the dashboard locks right away.':'')+'</p>'+(last?'<p class="wrong">This is your only key. Without another one you need your PIN and one of the recovery codes to get back in. '+count(data.codes,'code')+' left.</p>':''),'Switch it off'))return;
     const r=await boss('admin.key.revoke',{id});
     if(r.locked){shut('That key is switched off, and with it this dashboard is locked.');return}
-    await load();refresh();tell('That key is switched off.',3200);
+    await load();refresh('keys');tell('That key is switched off.',3200);
   },
   async codes(){
     let codes=null;
     await dialog({title:'New recovery codes',yes:'Make new codes',html:'<p>You get eight new ones. The old ones stop working right away.</p>'+pinField('pin','Your PIN'),run:async v=>pinProblem(v.pin)||void(codes=(await boss('admin.codes.new',{pin:v.pin})).codes)});
     if(!codes)return;
-    await showRecovery(codes,'The old ones are worth nothing now.');await load();refresh();
+    await showRecovery(codes,'The old ones are worth nothing now.');await load();refresh('keys');
   },
   async pin(){
-    if(await dialog({title:'Change your PIN',yes:'Change it',html:pinField('pin','PIN now')+pinField('next','New PIN','6 to 12 digits.')+pinField('again','The new PIN again'),run:async v=>pinProblem(v.pin)||pinProblem(v.next,v.again)||void await boss('admin.pin.set',{pin:v.pin,next:v.next})})){await load();refresh();tell('Your PIN is changed.',3200)}
+    if(await dialog({title:'Change your PIN',yes:'Change it',html:pinField('pin','PIN now')+pinField('next','New PIN','6 to 12 digits.')+pinField('again','The new PIN again'),run:async v=>pinProblem(v.pin)||pinProblem(v.next,v.again)||void await boss('admin.pin.set',{pin:v.pin,next:v.next})})){await load();refresh('keys');tell('Your PIN is changed.',3200)}
   },
-  async others(){await boss('admin.sessions.end');await load();refresh();tell('Every other dashboard is locked.',3200)},
+  async others(){await boss('admin.sessions.end');await load();refresh('keys');tell('Every other dashboard is locked.',3200)},
   async player(){
     let r=null;
     await dialog({title:'New code for a player',yes:'Make the code',html:'<p>Whoever has the code can set a new password and gets into the account with everything in it. Their old code stops working.</p>'+textField('username','Username','',20,'spellcheck="false" autocapitalize="none"')+pinField('pin','Your PIN'),
@@ -2548,8 +2573,9 @@ function draw(){
   $('#page').innerHTML=TEST_NOTE+'<header class="desk-head"><h1 tabindex="-1">'+p.title+'</h1><p>'+p.text+'</p></header>'+p.html();
   if(p.ready)p.ready();
 }
-// The same tab again after something changed, without jumping around.
-function refresh(){if(!desk)return;const y=scrollY;draw();scrollTo(0,y)}
+// Draws a tab again after something in it changed, without jumping around. A slow answer may come when another tab is open
+// already. That one stays as it is, because something may be half done in it. Only the overview has nothing to lose.
+function refresh(of){if(!desk||of&&![of,'start'].includes(tabNow()))return;const y=scrollY;draw();scrollTo(0,y)}
 // Somebody else signs in: whatever the last person was writing is not theirs.
 function dropPapers(){paper=newPaper();entry=null;mail=null;logLines=null;box='new'}
 

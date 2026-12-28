@@ -22,18 +22,19 @@ All progress is in the browser's `localStorage`. These names must never change:
 | `berbs.games.best.<game>` | Best score of a mini game |
 | `berbs.games.fewestTurns.memory` | Match Mix record |
 | `berbs.games.nameCollection`, `berbs.games.equippedName` | Roll a Username |
-| `berbs.games.favorites`, `.sounds`, `.recent`, `.profile`, `.setting.*`, `.hiddenNews`, `.seenUpdate` | The launcher |
+| `berbs.games.favorites`, `.sounds`, `.recent`, `.profile`, `.setting.*`, `.hiddenNews`, `.readNews`, `.seenUpdate` | The launcher |
+| `berbs.account.*` | Who is signed in, notes for the cloud, and the guest's saves while somebody is signed in. Never part of a backup |
 
-SF Wheelie Life also keeps music files in an IndexedDB database called `sf-wheelie-audio`. Backups don't include it.
+SF Wheelie Life also keeps music files in an IndexedDB database called `sf-wheelie-audio`. Backups and the cloud don't include it.
 
 ## The shared save interface
 
-Every game follows these rules, so saves survive updates, backups work for all of them, and cloud saves can be added later without touching the games.
+Every game follows these rules, so saves survive updates, and backups and cloud saves work without the game knowing about them.
 
 1. **Own names only.** A new game uses `berbs.games.<game>.<what>`. It never reads or writes another game's keys.
 2. **JSON with a version.** Store an object with a `version` number, for example `{"version":1,"money":0}`. When the shape changes, read the old version, fill in what is new, and write the new one. Never delete a save that can't be read. Copy it to a `.backup` key first.
 3. **Save when the page goes away.** Save on `pagehide` and when the page becomes hidden, not only on a timer. The launcher sends `pagehide` to a game's frame and waits 250 ms before it removes the frame.
-4. **One tab.** The launcher holds a lock called `berbs.games.play.<game>` while a game runs, so a game never has to handle a second copy of itself.
+4. **One tab.** The launcher holds a lock called `berbs.games.play.<game>` while a game runs, so a game never has to handle a second copy of itself. Nothing replaces the save of an open game either, not even the cloud.
 5. **Backups.** Anything under `berbs.games.` is included by itself. A key with another name has to be added to `SAVE_KEYS` or `SAVE_PREFIXES` in `src/js/logic.js`.
 
 Games inside the page use two helpers from `src/js/core.js`. Both add the `berbs.games.` prefix and never throw, even when the browser blocks saving:
@@ -43,7 +44,17 @@ const best = read('best.snake', 0);   // the second value is used when nothing i
 save('best.snake', 120);              // false when the browser refused
 ```
 
-**Accounts and cloud saves are not built.** They are Phase 2. The plan is one shared file that new games load for sign-in and saving, with a server that checks every save. Until then the only way to move progress to another computer is Settings, then Download a backup.
+## Cloud saves for a new game
+
+A game only ever saves in the browser. The launcher does the rest: signing in, uploading, and sorting things out when two computers played. It just has to know what belongs to the game.
+
+1. **Name the save.** In `src/shared/rules.js`, add an entry to `SLOTS` with a label, the game's id and a test for its keys. `whole: true` means that two different saves can't be put together, so the player picks one.
+2. **Explain it.** In the same file, add the game to `open` (reads the save), `summary` (one line that tells two saves apart), `hasProgress` (would a player miss it?) and `doubts` (numbers that can't be true).
+3. **Achievements** go into `ACHIEVEMENTS` in that file. The game also gets a line in `CUP_GROUPS` in `src/js/pages-account.js`. The server gives them out after checking the save, never the game itself.
+4. **Test it** in `tests/suites/save-rules.cjs`.
+5. **Build**, and put the server function online before the website, see [ACCOUNTS-SETUP.md](../docs/ACCOUNTS-SETUP.md#later-updates). The database needs no change. If the website is faster, only the new game's save waits, and all others go on.
+
+Money, prizes or scores that players share with each other need more than this, because a game on somebody's own computer can always be tampered with. Let the server work them out.
 
 ## Add a small game
 
@@ -52,11 +63,13 @@ save('best.snake', 120);              // false when the browser refused
 3. Draw a cover as `games/mini/posters/<game>.svg` and add its name to `POSTERS` in `tools/build.cjs`.
 4. Add an entry to `src/data/games.json` with status `beta`, a version, a build number and both dates.
 5. Add an entry to `src/data/updates.json`.
-6. Build, check, test.
+6. Want its record in the cloud? Add its id to `BEST`, `TOP` and the `minis` slot in `src/shared/rules.js`.
+7. Build, check, test.
 
 ## Put a new version of a big game in
 
 1. Replace its `game.html`.
 2. Run `node tools/check.cjs`. It fails and shows the new fingerprint. Put that in `GAME_FILES` at the top of `tools/check.cjs`.
 3. Update the version, build number and `updated` date in `games.json`, and add an entry to `updates.json`.
-4. Build, check, test. `node tests/run.cjs upgrade saves-guest saves-account saves-drift` covers the saves.
+4. Did the save change? Then `open`, `summary` and `hasProgress` in `src/shared/rules.js` may have to change with it. The build number protects the new save: an older page never replaces it.
+5. Build, check, test. `node tests/run.cjs upgrade saves-guest saves-account saves-drift save-rules cloud-wheelie cloud-drift` covers the saves.

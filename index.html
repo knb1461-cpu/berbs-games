@@ -2109,6 +2109,13 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
   ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
   return new Promise(done=>{
     let answer=null,busy=false,gone=false;
+    // The browser reports a closed box only when it draws the next picture, and a tab in the background draws none. What
+    // stood in the box may be secret, so that goes right away.
+    const finish=()=>{
+      gone=true;ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};
+      if(ask.open)ask.close();
+      $('#askBody').replaceChildren();done(answer);
+    };
     const go=async()=>{
       if(busy)return;
       const values=Object.fromEntries(new FormData(form));let problem='';
@@ -2119,17 +2126,18 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
         busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
       }
       if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
-      answer=values;ask.close();
+      answer=values;finish();
     };
     form.onsubmit=e=>{e.preventDefault();go()};
-    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
+    good.onclick=go;bad.onclick=()=>{if(!busy)finish()};
+    // Closed by a key, or by a tap next to it. When a box is open, the report is a late one about the box before.
     // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
     const end=()=>{
-      if(!answer&&!gone&&(must||busy)){ask.showModal();return}
-      ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};$('#askBody').replaceChildren();done(answer);
+      if(ask.open)return;
+      if(must||busy)ask.showModal();else finish();
     };
     ask.addEventListener('close',end);
-    closeAsk=()=>{gone=true;ask.close()};
+    closeAsk=finish;
     ask.showModal();
     if(ready)ready(form);
     const field=form.querySelector('input:not([type=radio],[type=checkbox])');
@@ -2231,7 +2239,7 @@ const Store=(()=>{
 // ======== src/js/catalog.js
 // The games, the changelog and the built-in announcements (from src/data and content/, added by the build).
 const CATALOG={"categories":[{"id":"all","label":"Everything"},{"id":"ready","label":"Ready to play"},{"id":"riding","label":"Riding and driving"},{"id":"arcade","label":"Arcade"},{"id":"board","label":"Boards and puzzles"},{"id":"friends","label":"Play with a friend"},{"id":"simulator","label":"Simulators"},{"id":"soon","label":"Coming soon"}],"games":[{"id":"wheelie","shelf":"main","title":"SF Wheelie Life","status":"break","launch":{"type":"frame","route":"wheelie-life","payload":"wheelieData","label":"v3.9"},"version":"3.9","build":"2026.12.22","released":"2026-12-20","updated":"2026-12-22","tagline":"Balance Point","icon":"spark","accent":"#ffe451","cover":"grapes","blurb":"Chain wheelies and tricks through San Francisco.","pitch":"Find the balance point, hold it, and try not to land on your back. Practice gates, missions, a garage full of bikes and 50 secrets hidden around the city.","notice":"SF WHEELIE LIFE — DEVELOPMENT BREAK. Still playable! New updates resume in January 2027.","categories":["riding","friends"],"find":["bike","bicycle","san francisco","stunt","trick","crew","ragdoll","sfwl"]},{"id":"username","shelf":"main","title":"Roll a Username","status":"beta","launch":{"type":"arcade","route":"username","needsCode":true},"version":"0.1","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","tagline":"Local multiplayer","icon":"group","accent":"#5df7ee","cover":"question-star","blurb":"Roll rare names solo or challenge a friend on this device.","pitch":"Every roll makes a brand new name. Most are common. A few are mythic. Bring your beta code.","categories":["friends","arcade"],"find":["name","luck","rng","gamertag","random","code"]},{"id":"drift","shelf":"main","title":"Drift RNG!","status":"playable","launch":{"type":"frame","route":"drift-rng","payload":"driftData","label":"Sakurahama / Japan"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","tagline":"Sakurahama, Japan","icon":"flag-jp","accent":"#ff69c9","cover":"drift","blurb":"Tune your ride and drift through Hakone Pass.","pitch":"Roll for cars and parts, build something ridiculous, then take it sideways down Hakone Pass while the petals fall.","categories":["riding"],"find":["car","race","racing","japan","sakura","tune","garage","hakone"]},{"id":"evil","shelf":"main","title":"Evil GTA","status":"soon","tagline":"Top secret","icon":"lock","accent":"#ffa675","cover":"shush","blurb":"No leaks. Even the duck signed an NDA.","categories":[],"find":["secret","duck"]},{"id":"lander","shelf":"mini","fresh":true,"title":"Moon Lander","status":"playable","launch":{"type":"arcade","route":"lander"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce6e","back":"#462596","cover":"poster","blurb":"Touch down softly. Save fuel.","categories":["arcade"],"find":["space","rocket","gravity"]},{"id":"blitz","shelf":"mini","fresh":true,"title":"Brick Blitz","status":"playable","launch":{"type":"arcade","route":"blitz"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff90aa","back":"#7d164a","cover":"poster","blurb":"Bounce the ball. Break every brick.","categories":["arcade"],"find":["ball","paddle","breaker"]},{"id":"memory","shelf":"mini","fresh":true,"title":"Match Mix","status":"playable","launch":{"type":"arcade","route":"memory"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#90eccb","back":"#055b78","cover":"poster","blurb":"Find all eight pairs in fewer turns.","categories":["board"],"find":["memory","cards","pairs","tiles"]},{"id":"patrol","shelf":"mini","fresh":true,"title":"Star Patrol","status":"playable","launch":{"type":"arcade","route":"patrol"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#70deff","back":"#173e98","cover":"poster","blurb":"Blast space rocks. Guard your ship.","categories":["arcade"],"find":["space","ship","laser","asteroid"]},{"id":"four","shelf":"mini","fresh":true,"title":"Four in a Row","status":"playable","launch":{"type":"arcade","route":"four"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#d6a8ff","back":"#6330a9","cover":"poster","blurb":"Link four discs. Beat a bot or friend.","categories":["board","friends"],"find":["discs","connect","bot"]},{"id":"stack","shelf":"mini","title":"Star Stack","status":"playable","launch":{"type":"arcade","route":"stack"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ffce39","back":"#6627c1","cover":"poster","blurb":"Spin the shapes. Clear the rows.","categories":["arcade","board"],"find":["blocks","falling","rows"]},{"id":"chess","shelf":"mini","title":"Chess","status":"playable","launch":{"type":"arcade","route":"chess"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#71ffed","back":"#046676","cover":"poster","blurb":"Normal or Crazy. Bot or friend.","categories":["board","friends"],"find":["king","queen","brilliant","bot"]},{"id":"snake","shelf":"mini","title":"Grape Snake","status":"playable","launch":{"type":"arcade","route":"snake"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#bbf856","back":"#392697","cover":"poster","blurb":"Eat grapes. Dodge your tail.","categories":["arcade"],"find":["grapes","tail"]},{"id":"dash","shelf":"mini","title":"Duck Dash","status":"playable","launch":{"type":"arcade","route":"dash"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#67d3ff","back":"#254ec3","cover":"poster-duck","blurb":"Jump the cones. Get the stars.","categories":["arcade"],"find":["duck","jump","runner","berb"]},{"id":"pig","shelf":"mini","title":"Pig Panic","status":"playable","launch":{"type":"arcade","route":"pig"},"version":"1.0","build":"2026.12.20","released":"2026-12-20","updated":"2026-12-20","accent":"#ff7fbb","back":"#a41663","cover":"poster-pig","blurb":"Tag the pigs before time runs out.","categories":["arcade"],"find":["pigs","aim","click","fast"]},{"id":"skate","shelf":"lab","title":"Skate Life","status":"soon","accent":"#8dff9a","back":"#0d4a3a","cover":"eye","doodle":"d-skate","blurb":"An open city, a board, and a lot of scraped elbows.","categories":["riding"],"find":["skateboard","skating","3d","open world","kickflip"]},{"id":"airport","shelf":"lab","title":"Airport Tycoon","status":"soon","accent":"#7cc7ff","back":"#0f3f77","cover":"eye","doodle":"d-plane","blurb":"One tiny runway. Big, very delayed dreams.","categories":["simulator"],"find":["plane","airplane","3d","management","build"]},{"id":"chess3d","shelf":"lab","title":"3D Chess","status":"soon","accent":"#ffd977","back":"#5b3a10","cover":"eye","doodle":"d-rook","blurb":"The same rules, on a board you can spin around.","categories":["board","friends"],"find":["king","queen","online"]},{"id":"arena","shelf":"lab","title":"Arena Shooter","status":"soon","working":true,"accent":"#ff8a8a","back":"#6d1230","cover":"eye","doodle":"d-aim","blurb":"Arcade chaos with bots and real friends.","categories":["friends"],"find":["multiplayer","shooter","3d","team"]},{"id":"restaurant","shelf":"lab","title":"Restaurant Job","status":"soon","working":true,"accent":"#ffb45e","back":"#6b2a0a","cover":"eye","doodle":"d-burger","blurb":"Survive your first shift. The fryer is watching.","categories":["simulator","friends"],"find":["burger","cook","food","work","3d"]},{"id":"berbos","shelf":"lab","title":"Berb OS","status":"soon","page":"#/berb-os","accent":"#c9a2ff","back":"#3b1c80","cover":"eye","doodle":"d-window","blurb":"A whole pretend computer that lives in your browser.","categories":[],"find":["desktop","computer","windows","operating system"]}]};
-const UPDATES={"launcher":{"version":"2.0","channel":"beta","build":"2026.12.27.1"},"updates":[{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]};
+const UPDATES={"launcher":{"version":"2.1","channel":"beta","build":"2026.12.27.2"},"updates":[{"id":"launcher-2.1-beta","game":"launcher","title":"Launcher 2.1: accounts and cloud saves","version":"2.1 beta","build":"2026.12.27.2","date":"2026-12-27","added":["Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed","Guests can still play everything, and can bring their progress along into an account","30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned","A box for bug reports and ideas on the About page","Announcements you have not read yet are marked","An admin dashboard for announcements, game status, the changelog and feedback"],"changed":["Your profile now has four pages: player card, my games, achievements and account"],"fixed":["A game you just closed no longer looks as if it were still open","The first click on the theme button no longer waits for the sound to start"],"known":["Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only","Achievements of guests are only counted on their own computer","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"launcher-2.0-beta","game":"launcher","title":"Launcher 2.0","version":"2.0 beta","build":"2026.12.27.1","date":"2026-12-27","added":["A whole new launcher with a side menu, search, categories and a featured game","Continue Playing, Recently Played and a local profile","An announcement bar, a live clock and three themes: dark, light and classic purple","Games open in their own tab, so the launcher stays where you left it","A save guard: the same game can't run in two tabs and overwrite itself","Save backups you can download and load again from Settings"],"changed":["Every game shows its real status and version, and What's New lists every build number. Games that never had a number start at 1.0, and Roll a Username starts at 0.1","Smaller artwork files, so the page loads faster"],"fixed":["Leaving SF Wheelie Life while signed in now waits for the save to finish, so your last few seconds of riding are kept"],"known":["Accounts and cloud saves are not built yet. Everything is saved in this browser only","There is no bug report form yet. It needs a server, just like accounts","Chromebooks don't come with Comic Sans, so they show a different round font"]},{"id":"wheelie-3.9","game":"wheelie","title":"SF Wheelie Life 3.9: Balance Point","version":"3.9","build":"2026.12.22","date":"2026-12-22","added":["Practice gates with a live pitch readout","50 missions and 50 secrets to find around the city","Crew rides with friends, using a private invite code","First-person camera, instant replay and new reward bikes"],"changed":["Wheelies use real balance now. Throttle, pedal timing, weight and brakes all matter","Bigger crashes, and you can get up and walk back to your bike"],"fixed":["Crew riders no longer spawn on top of each other","Nearby riders show their real bike, colors and crashes"],"known":["Crew invites can fail between two different networks","Records stay on your own device and are not checked by a server"]},{"id":"first-upload","game":"site","title":"Berb's Games goes online","version":"","build":"2026.12.20","date":"2026-12-20","added":["SF Wheelie Life 3.8: After Hours","Drift RNG! in Sakurahama, Japan","The Roll a Username beta","Ten mini games"],"changed":[],"fixed":[],"known":[]}]};
 const BUILT_IN={"updated":"2026-12-27T00:00:00-08:00","announcements":[{"id":"launcher-2-beta","type":"release","icon":"party","title":"The new launcher is here","message":"Same games, same saves, way more purple.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-01-17T00:00:00-08:00","dismissible":true,"link":{"label":"What changed","to":"#/whats-new/launcher"}},{"id":"wheelie-break-2026-12","type":"update","icon":"cone","title":"SF Wheelie Life is on a development break","message":"Still playable! New updates resume in January 2027.","publishAt":"2026-12-27T00:00:00-08:00","expiresAt":"2027-02-01T00:00:00-08:00","dismissible":true}],"gameStatus":{}};
 
 let content=Logic.newerContent(BUILT_IN,BUILT_IN);
@@ -2481,8 +2489,10 @@ const Api=(()=>{
   class Problem extends Error{constructor(code,message,more){super(message);this.code=code;this.more=more||{}}}
   const offline=()=>new Problem('offline','The account server is not answering. Check your internet and try again in a moment.');
   const signedOut=()=>new Problem('signed-out','You are signed out. Please sign in again.');
-  // Two tabs must never use the same refresh token at the same moment, so they take turns.
-  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):job();
+  // Two tabs must never use the same refresh token at the same moment, so they take turns. Where the browser has no locks,
+  // at least everything in this tab goes one after the other.
+  const lines={};
+  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):lines[name]=(lines[name]||Promise.resolve()).catch(()=>{}).then(job);
 
   async function send(path,body,headers,{timeout=12000,keepalive=false}={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
@@ -2939,18 +2949,20 @@ const Account=(()=>{
     const b=Store.book(),s=Api.session();
     return !b?'guest':s&&s.uid===b.uid&&s.refresh?'in':'over';
   }
+  const owner=()=>(Store.book()||{}).uid||'';
+  let picked=[];   // changes to the player card that the server has not answered yet
   function player(){
     if(!['in','over'].includes(state()))return null;
     const m=Cloud.me(),s=Api.session();
-    return m&&m.player||{username:s&&s.username||'',name:'',avatar:'duck',card:'midnight'};
+    return Object.assign({},m&&m.player||{username:s&&s.username||'',name:'',avatar:'duck',card:'midnight'},...picked);
   }
   const won=()=>{const m=Cloud.me();return m&&Array.isArray(m.won)?m.won:[]};
   const isAdmin=()=>{const m=Cloud.me();return state()==='in'&&!!m&&m.admin===true};
   const gameOpen=()=>new Api.Problem('open','A game is still open in another tab. Close it first, so its progress is saved, then try again.');
   const noRoom=()=>new Api.Problem('room','This browser has no room left for a second set of saves. Nothing was changed. A backup from Settings and a cleaned-up browser help.');
   // The page keeps favorites, settings and the like in memory. After a swap all of that is read again.
-  const mark=()=>state()+((Store.book()||{}).uid||'');
-  function redraw(){seen=mark();reloadMemory();drawWho();if(!launcher.hidden)drawMenus(page)}
+  const mark=()=>state()+owner();
+  function redraw(){seen=mark();picked=[];reloadMemory();drawWho();if(!launcher.hidden)drawMenus(page)}
 
   // Progress that has not reached the cloud waits in this browser until its owner signs in here again.
   function park(b){
@@ -2964,7 +2976,8 @@ const Account=(()=>{
 
   // The account's saves take the place of what is here. What was here is kept aside and comes back when signing out.
   async function enter(username,password){
-    if(state()==='in')throw new Api.Problem('open','Somebody is signed in here already. Sign out first.');
+    const taken=()=>new Api.Problem('open','Somebody is signed in here already. Sign out first.');
+    if(state()==='in')throw taken();
     if((await gamesOpen()).length)throw gameOpen();
     const tokens=await Api.signIn(username,password),token=tokens.access_token,uid=tokens.user.id,slow={timeout:25000};
     let made=false;   // is this account only a few minutes old?
@@ -2976,6 +2989,7 @@ const Account=(()=>{
       try{
         await Api.inTurn('cloud',async()=>{
           const b=Store.book();
+          if(b&&b.uid!==uid&&state()==='in')throw taken();   // another tab was faster
           // The same person again, after the sign-in ran out: the copy here stays, and the next look compares it.
           if(b&&b.uid===uid){Store.set('session',session);Store.set('me',info);return}   // enter() goes on below
           const items={},slots={},parked=Store.get('parked.'+uid),keep={session,me:info,...(b?park(b):{})};
@@ -2992,7 +3006,7 @@ const Account=(()=>{
       made=Date.parse(mine.now)-Date.parse(mine.player.since)<3e5;
     }catch(e){Api.signOut(token);throw e}
     Cloud.reset();redraw();
-    await Cloud.look();
+    Cloud.look();   // on its own: nobody has to wait for it
     return {made};
   }
 
@@ -3020,10 +3034,14 @@ const Account=(()=>{
 
   const join=input=>Api.open('signup',input,{timeout:25000});
   const recover=(username,code,password)=>Api.open('recover',{username,code,password},{timeout:25000});
+  // Quick changes to the card go one after the other, and never while the saves are being compared. That way an old answer
+  // cannot land on top of a newer one. Until the last one is here, the page shows what was picked.
   async function change(patch){
-    const r=await Api.ask('profile.set',patch);
-    Cloud.remember({player:r.player});drawWho();return r.player;
+    const who=owner();picked.push(patch);
+    try{await Api.inTurn('cloud',async()=>{if(owner()===who)Cloud.remember({player:(await Api.ask('profile.set',patch)).player})})}
+    finally{picked=picked.filter(p=>p!==patch)}
   }
+  window.addEventListener('pagehide',()=>{const sent=picked.length&&state()==='in'&&Api.shout('profile.set',Object.assign({},...picked));if(sent)sent.catch(()=>{})});
   // Supabase ends every sign-in when the password changes, this one too. So this page signs in again right away.
   let settling=false;
   async function newPassword(password,next){
@@ -4335,14 +4353,23 @@ function applyLook(){
   knob.title='Theme: '+THEME_NAME[theme];knob.setAttribute('aria-label','Theme: '+THEME_NAME[theme]+'. Press to change');
   drawStars(theme);
 }
+let fade=null;
 function setTheme(theme){
   save('setting.theme',theme);
   if(!document.startViewTransition||root.dataset.fx!=='full'||prefersReduced.matches){applyLook();return}
   // The browser drops the fade when the next one starts or the tab is hidden, and reports that as an error.
   // The theme itself still changes, so there is nothing to do about it.
-  const fade=document.startViewTransition(applyLook);
-  themeShown=fade.ready.catch(()=>{});fade.finished.catch(()=>{});
+  const mine=fade=document.startViewTransition(applyLook);
+  themeShown=mine.ready.catch(()=>{});mine.finished.catch(()=>{}).then(()=>{if(fade===mine)fade=null});
 }
+// While the old and the new colors fade into each other, the browser gives every click to the page as a whole and not to
+// the button under it. So the fade ends right there, and the click goes where it was meant to go.
+document.addEventListener('click',e=>{
+  if(!fade||e.target!==root)return;
+  fade.skipTransition();fade=null;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  if(el&&el!==root)el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:e.clientX,clientY:e.clientY}));
+},true);
 
 // ---- stars: three small tiles made once, then moved and faded by CSS alone. They are SVG text, because
 // drawing them on a canvas made the page wait half a second for the graphics card while it was opening.
@@ -5028,7 +5055,7 @@ function browserName(){
 }
 function readyFeedback(){
   const form=$('#feedbackForm');if(!form)return;
-  const box=form.elements.message,wrong=$('#msgWrong'),button=$('#msgGo');
+  const box=form.elements.message,wrong=$('#msgWrong'),button=$('#msgGo'),left=()=>!form.isConnected;   // went to another page before the answer came
   let last='',ticket='';   // the same message keeps its ticket, so it is stored once even when an answer got lost
   box.oninput=()=>{$('#msgCount').textContent=box.value.length?box.value.length+' / 2000':''};
   form.onsubmit=async e=>{
@@ -5038,9 +5065,13 @@ function readyFeedback(){
     if(last!==JSON.stringify(send)){last=JSON.stringify(send);ticket=randomId()}
     try{
       await (Account.state()==='in'?Api.ask:Api.open)('feedback',{...send,ticket});
-      tone([659,784,988],.07);form.outerHTML='<h2>'+icon('i-check')+'Sent. Thank you!</h2><p>Berb gets to it soon. There is no answer box, so watch What\'s New.</p><div class="btn-row"><a class="btn go" href="#/home">Back to games</a></div>';
+      tone([659,784,988],.07);if(left()){tell('Your message was sent. Thank you!',3600);return}
+      form.outerHTML='<h2>'+icon('i-check')+'Sent. Thank you!</h2><p>Berb gets to it soon. There is no answer box, so watch What\'s New.</p><div class="btn-row"><a class="btn go" href="#/home">Back to games</a></div>';
       announce('Your message was sent.');
-    }catch(e){wrong.textContent=Api.why(e);wrong.hidden=false;button.disabled=false;tone([330,247],.12)}
+    }catch(e){
+      const why=Api.why(e);wrong.textContent=why;wrong.hidden=false;button.disabled=false;tone([330,247],.12);
+      if(left())tell('Your message was not sent. '+why,6000);
+    }
   };
 }
 
@@ -5115,7 +5146,7 @@ function drawCard(){
 // Guests keep their card in this browser. With an account the server checks it and keeps it. Answers '' or what is wrong.
 async function saveCard(patch){
   let wrong='';
-  if(Account.state()==='in')try{await Account.change(patch)}catch(e){wrong=Api.why(e)}
+  if(Account.player())try{await Account.change(patch)}catch(e){wrong=Api.why(e)}
   else{
     Object.assign(profile,patch);
     if(!save('profile',{...profile,name:profile.name.trim()}))tell('Your card will last until you close this page.');
@@ -5133,7 +5164,7 @@ function readyCard(){
     clearTimeout(nameTimer);
     if(next.error){say(next.error,true);return}
     say('Saving...');
-    nameTimer=setTimeout(async()=>{const wrong=await saveCard({name:next.name});say(wrong||'Saved in your account.',!!wrong)},700);
+    nameTimer=setTimeout(async()=>{if(!Account.player())return;const wrong=await saveCard({name:next.name});say(wrong||'Saved in your account.',!!wrong)},700);
   };
   $$('input[name=face]').forEach(r=>r.onchange=async()=>{
     $('#bigFace').innerHTML=avatar(r.value);r.value==='duck'?quack():tone([659,880],.07);
@@ -5196,7 +5227,7 @@ function accountPage(){
     '<section class="pane"><h2>'+icon('i-key')+'Your account</h2>'+line('Username',escText(p.username)+(Number.isFinite(Date.parse(p.since))?', since '+escText(shortDay(p.since)):''),knob('leave','Sign out','go'))+
       line('Password','Changing it signs out every other device.',knob('password','Change'))+line('Recovery code','Lost it? A new one makes the old one useless.',knob('code','New code'))+
       line('Other devices','For when you forgot to sign out somewhere.',knob('others','Sign them out'))+'</section>'+
-    '<section class="pane"><h2>Your data</h2>'+line('Download everything','All saves, older versions and achievements in one file.',knob('download','Download'))+line('Delete account','Gone for good, with everything in it.',knob('delete','Delete','ghost risky-text'))+STORED+'</section></div></div>';
+    '<section class="pane"><h2>Your data</h2>'+line('Download everything','All saves, older versions and achievements in one file.',knob('download','Download'))+(Account.isAdmin()?line('Delete account','Not possible while this account runs the dashboard. Set up the dashboard with another account first.',''):line('Delete account','Gone for good, with everything in it.',knob('delete','Delete','ghost risky-text')))+STORED+'</section></div></div>';
 }
 
 // ---- choosing between two saves. The same boxes are used before a game starts (play.js) and on the account page.
@@ -5208,6 +5239,7 @@ const twoSaves=slot=>'<div class="save-picks">'+saveBoxes(slot).map(([id,title,t
 const pickOne=(name,options,now)=>'<div class="save-picks">'+options.map(([id,title,text,small])=>'<label class="save-pick"><input type="radio" name="'+name+'" value="'+escText(id)+'"'+(String(id)===String(now)?' checked':'')+'><b>'+escText(title)+'</b><span>'+escText(text||'An empty save')+'</span><small>'+escText(small)+'</small></label>').join('')+'</div>';
 async function chooseSave(slot){
   await Cloud.look({only:[slot]});
+  if(page!=='profile')return;   // gone to another page before the answer came
   if(Cloud.state[slot]!=='clash'){tell(Cloud.state[slot]==='same'?'That is sorted out already.':Cloud.status().text,4200);drawCloud();return}
   const done=await dialog({title:'Which save do you want?',wide:true,yes:'Use this one',html:'<p>'+escText(Rules.SLOTS[slot].label)+' was played on two computers, and the saves are different. The one you do not pick stays in your account as an older version.</p>'+pickOne('which',saveBoxes(slot),'mine'),
     run:v=>Cloud.choose(slot,v.which)});
@@ -5216,6 +5248,7 @@ async function chooseSave(slot){
 const WHY={'replaced by your choice':'Replaced when you picked another one','not picked':'The one you did not pick','before going back':'From before you went back'};
 async function showOlder(slot){
   const list=await Cloud.history(slot);
+  if(page!=='profile')return;
   if(!list.length){tell('There are no older versions of this save yet.',3600);return}
   const when=c=>new Date(c.at).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
   const done=await dialog({title:'Older versions',wide:true,yes:'Bring it back',html:'<p>'+escText(Rules.SLOTS[slot].label)+'. The save you have now becomes an older version itself, so you can always switch back.</p>'+
@@ -5324,17 +5357,20 @@ function readyForm(sub){
     busy=true;button.disabled=true;button.textContent='One second...';wrong.hidden=true;
     let bad='';try{bad=await f.run(Object.fromEntries(new FormData(form)))||''}catch(e){bad=Api.why(e)}
     busy=false;button.disabled=false;button.textContent=f.yes;
-    if(bad){wrong.textContent=bad;wrong.hidden=false;tone([330,247],.12)}
+    if(bad){wrong.textContent=bad;wrong.hidden=false;tone([330,247],.12);if(!form.isConnected)tell(bad,5200)}   // the form is gone when somebody left the page
   };
   const empty=[...form.querySelectorAll('input:not([type=checkbox])')].find(i=>!i.value);
   if(empty&&matchMedia('(hover:hover)').matches)empty.focus({preventScroll:true});
 }
-// Signed in: show the profile, then ask about progress on this computer, then say what is new.
+// Signed in: show the profile, then ask about progress on this computer, then say what is new. On a slow connection
+// somebody may have gone to another page by now. They stay there, and only the question about their progress comes.
 async function arrive(back){
+  const here=page==='profile';
   tone([523,659,784,1047],.08);
-  if(location.hash==='#/profile')refreshPage();else location.hash='#/profile';
+  if(!here)tell('You are signed in, '+displayName()+'.',3600);
+  else if(location.hash==='#/profile')refreshPage();else location.hash='#/profile';
   await offerProgress(false);
-  if(back&&Account.state()==='in')await welcomeBack();
+  if(back&&here&&Account.state()==='in')await welcomeBack();
 }
 // The recovery code is shown exactly once: the server keeps only a scrambled form of it.
 function showCode(code,username,why){
@@ -5364,7 +5400,7 @@ const DO={
     if(Cloud.unsent().length&&Cloud.status().dot!=='ok'&&!await question('Sign out now?','<p>Some of your progress is not in the cloud yet. If it cannot be sent now, it waits in this browser until you sign in here again.</p>','Sign out'))return;
     const waiting=await Account.leave();
     tell(waiting?'Signed out. Some progress could not be sent. It waits in this browser until you sign in here again.':'Signed out. You are playing as a guest again.',waiting?6000:3200);
-    location.hash='#/profile';
+    if(location.hash==='#/profile/account')location.hash='#/profile';   // the player may be on another page by now
   },
   async password(){
     const done=await dialog({title:'Change password',yes:'Change it',html:ownerField()+secretField('password','Password now','current-password')+secretField('next','New password','new-password','At least 8 characters.')+PEEK,

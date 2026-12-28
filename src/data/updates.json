@@ -1,6 +1,29 @@
 {
-  "launcher": { "version": "2.0", "channel": "beta", "build": "2026.12.27.1" },
+  "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
   "updates": [
+    {
+      "id": "launcher-2.1-beta", "game": "launcher", "title": "Launcher 2.1: accounts and cloud saves", "version": "2.1 beta", "build": "2026.12.27.2", "date": "2026-12-27",
+      "added": [
+        "Accounts are built in. With one, your money, bikes, cars, records and settings follow you to every computer. No email address needed",
+        "Guests can still play everything, and can bring their progress along into an account",
+        "30 achievements, a page with all your games, and card themes for your profile. Two of the themes have to be earned",
+        "A box for bug reports and ideas on the About page",
+        "Announcements you have not read yet are marked",
+        "An admin dashboard for announcements, game status, the changelog and feedback"
+      ],
+      "changed": [
+        "Your profile now has four pages: player card, my games, achievements and account"
+      ],
+      "fixed": [
+        "A game you just closed no longer looks as if it were still open",
+        "The first click on the theme button no longer waits for the sound to start"
+      ],
+      "known": [
+        "Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only",
+        "Achievements of guests are only counted on their own computer",
+        "Chromebooks don't come with Comic Sans, so they show a different round font"
+      ]
+    },
     {
       "id": "launcher-2.0-beta", "game": "launcher", "title": "Launcher 2.0", "version": "2.0 beta", "build": "2026.12.27.1", "date": "2026-12-27",
       "added": [

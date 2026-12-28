@@ -1,6 +1,6 @@
 # Putting it online
 
-The website is https://knb1461-cpu.github.io/berbs-games/. GitHub Pages shows whatever is on the `main` branch, a minute or two after it changes. It only hands out files: there is no server, no backend and there are no environment variables to set.
+The website is https://knb1461-cpu.github.io/berbs-games/. GitHub Pages shows whatever is on the `main` branch, a minute or two after it changes. It only hands out files, and it needs no settings. Accounts and cloud saves run on a server of their own: [ACCOUNTS-SETUP.md](ACCOUNTS-SETUP.md).
 
 Before every upload, run `node tools/check.cjs`. If it says a check failed, don't upload.
 
@@ -11,12 +11,15 @@ Before every upload, run `node tools/check.cjs`. If it says a check failed, don'
 **In the browser:**
 
 1. On github.com, open the repository, choose **Add file**, then **Upload files**.
-2. Open the `berbs-games` folder on your computer, select everything in it and drag it onto the page. If you see a folder called `.git`, leave that one out.
-3. Press **Commit changes** and wait a minute or two. Reload the site with Ctrl+F5.
+2. Open the `berbs-games` folder on your computer. Drag the folders `src` and `games` onto the page and press **Commit changes**.
+3. Do it again with everything else in the folder. If you see a folder called `.git`, leave that one out.
+4. Wait a minute or two and reload the site with Ctrl+F5.
 
-GitHub takes up to [100 files at once, 25 MiB each](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository). Everything here fits in one go.
+It takes two rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are more.
 
-In a hurry? `index.html` alone is the complete site. Upload the rest soon after, because the next update is built from it.
+In a hurry? `index.html` and `admin.html` are the complete site. Upload the rest soon after, because the next update is built from it.
+
+**Look before you drag.** Dragging takes everything in the folder. Your key file, recovery codes and downloaded saves must never be in it.
 
 **Don't upload an older copy of the project over a newer one.** A copy from before December 22, 2026 still has SF Wheelie Life 3.8.
 
@@ -24,18 +27,22 @@ In a hurry? `index.html` alone is the complete site. Upload the rest soon after,
 
 This way the page people use stays untouched, and you can test with your own real saves, for example on a Chromebook.
 
-1. Make a folder called `beta` on your computer and copy the new `index.html` into it.
+1. Make a folder called `beta` on your computer and copy the new `index.html` and `admin.html` into it.
 2. Upload that folder the same way, then open the site's address with `beta/` at the end.
 
-Both pages share the same saves, because they have the same web address. That is what makes it a real test.
+Both pages share the same saves, because they have the same web address. That is what makes it a real test. If a server is connected, accounts you make there are real ones too.
 
 ## Go back
 
 Every earlier version stays on GitHub. Open `index.html` in the repository, choose **History**, open the version you want, download it and upload it again as `index.html`. Saves are not affected: the original page still reads everything the new one leaves behind. This is tested.
 
+A version from before accounts knows nothing about them. Whoever is signed in keeps playing with the account's saves in that browser, and the guest's come back once the newer version is online again.
+
 ## Announcements
 
-Open `content/announcements.json` on github.com, press the pencil, change it and commit. Open pages look for a newer file every ten minutes.
+**With the dashboard:** open the website's address with `admin.html` at the end. It works once a server is connected. You see a preview while you type, and it can plan, end and reuse announcements. After the first one you save there, only the dashboard's list counts.
+
+**Without it:** open `content/announcements.json` on github.com, press the pencil, change it and commit. Open pages look for a newer file every ten minutes.
 
 ```json
 {
@@ -71,7 +78,7 @@ Expired announcements stay on the What's New page until you delete them.
 
 If the file has a mistake in it, the page ignores it and shows its built-in announcements.
 
-Only people who can edit the repository can do this. A dashboard with an admin login is part of Phase 2.
+Only people who can edit the repository can change this file.
 
 ## Settings for the tools
 
@@ -79,21 +86,19 @@ Nothing is required. These can be set as environment variables:
 
 | Name | Used by | Meaning |
 | --- | --- | --- |
-| `PORT` | `tools/serve.cjs`, `sf-wheelie/crew-server.cjs` | Port to listen on, 8080 if not set |
+| `PORT` | `tools/serve.cjs`, `tools/preview.cjs`, `sf-wheelie/crew-server.cjs` | Port to listen on. If not set, 8080, and 8090 for the preview |
 | `HOST` | `sf-wheelie/crew-server.cjs` | Address to listen on, only this computer if not set |
 | `CHROME`, `GIT` | `tests/run.cjs` | Full path, if they aren't found by themselves |
 | `FULL=1`, `SHOTS=<folder>` | `tests/run.cjs` | Print every test line, save pictures |
+| `LAG=300` | `tests/run.cjs`, `tools/preview.cjs` | Makes the pretend account server as slow as a real one. The number is in milliseconds |
+| `LANES=1`, `LIMIT=1200` | `tests/run.cjs` | For slow computers: one suite after the other, and twenty minutes for each instead of ten |
+
+The account server has settings of its own. They are in [ACCOUNTS-SETUP.md](ACCOUNTS-SETUP.md#settings-of-the-server).
 
 ## What Phase 2 needs
 
-Accounts, cloud saves, the admin dashboard and the feedback form can't be done with GitHub Pages alone, because a server has to check passwords, saves and admin rights. Nothing of this is built yet.
+Accounts, cloud saves, the feedback box and the dashboard are built. They can't run on GitHub Pages alone, because a server has to check passwords, saves and admin rights. Until one is connected, the website says that accounts are not switched on yet, and everything else works as before.
 
-The plan is [Supabase](https://supabase.com/pricing). It handles sign-in and sessions itself, so this project never has to store passwords. Its database can enforce who may read or change what, and small server functions can check the admin PIN and the USB key file. Its free plan covers [two projects](https://supabase.com/docs/guides/platform/billing-on-supabase), and a free project pauses after a week without activity. Cloudflare Workers was the other candidate, but its free plan allows [10 ms of computing per request](https://developers.cloudflare.com/workers/platform/limits/), too little to check a password safely. These limits are from December 2026. Look at them again before signing up.
+The owner connects it once, step by step: [ACCOUNTS-SETUP.md](ACCOUNTS-SETUP.md). Nobody else can do that part, because it needs an account at Supabase and keys that must stay private.
 
-What the site owner has to do, because it can't be done by anyone else:
-
-1. Create the Supabase account and one project.
-2. Keep the project's secret keys, the admin PIN and the USB key file private. They go into the service's own secret settings, never into this folder, a chat or a screenshot.
-3. Decide who may be an admin.
-
-The page itself gets only the project's public address and public key, which are made to be seen.
+Why Supabase: it handles sign-in itself, so this project never stores a password, and its free plan is enough to start. Cloudflare Workers was the other candidate, but its free plan allows [10 ms of computing per request](https://developers.cloudflare.com/workers/platform/limits/), too little to check a PIN safely.
