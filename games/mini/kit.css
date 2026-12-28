@@ -1,0 +1,104 @@
+/* The seven action mini games: score line, board, start window, medals, help and touch buttons. */
+.casual{--maxboard:calc(100dvh - 190px);display:flex;align-items:center;justify-content:center;gap:clamp(16px,2.4vw,40px);width:100%}
+.gamebox{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.game-stats,.playfield,.pad{grid-column:1/-1}
+.game-stats{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 2px}
+.game-stats>div{min-width:52px}
+.game-stats small{display:block;color:var(--muted);font-size:.84rem}
+.game-stats b{font:bold 1.25rem/1.22 var(--comic);color:var(--game);font-variant-numeric:tabular-nums;white-space:nowrap}
+.casual[data-mode=duel] .game-stats>div:nth-child(1) b{color:#5df7ee}
+.casual[data-mode=duel] .game-stats>div:nth-child(2) b{color:#ff8ad8}
+#pauseMini{font-size:.85rem;padding:7px 11px;min-height:36px}
+.playfield{position:relative;overflow:hidden;justify-self:center;border-radius:15px;background:#150a31;border:3px solid var(--game);box-shadow:0 5px 0 #0e0420,0 0 70px -18px var(--game);
+ width:min(66vw,calc(var(--w)*2px),calc(var(--maxboard)*var(--w)/var(--h)))}
+#board{display:block;width:100%;height:auto;aspect-ratio:var(--w)/var(--h);outline:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.is-pig #board{cursor:crosshair}
+
+.veil{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:8px;background:#13063180;backdrop-filter:blur(3px)}
+.gamecall{text-align:center;width:min(96%,390px);padding:clamp(12px,2.2vw,24px) 17px clamp(14px,2.2vw,22px);border-color:var(--game)}
+#arcade .gamecall h3{color:var(--game)}
+.gamecall p,.helpbox p,.hint{font:1rem/1.45 var(--comic);color:var(--muted)}
+.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:13px}
+.modes button{padding:6px 12px;border-radius:9px;border:2px solid #7a55ac;background:#2b1350;font:700 .92rem/1.3 var(--comic);color:#e6d8fb}
+.modes button[aria-pressed=true]{color:#160528;background:var(--game);border-color:#fff9}
+.call-row{display:flex;justify-content:center;gap:10px;margin-top:15px}
+.call-row .primary{min-width:134px}
+
+.medal{position:relative;display:inline-block;flex:none;width:1em;height:1em;border-radius:50%;--m:#6d5a8d;background:radial-gradient(circle at 34% 30%,#ffffffb0 0 9%,transparent 22%),radial-gradient(circle,var(--m) 0 48%,color-mix(in srgb,var(--m) 62%,#1a0730) 50%);box-shadow:0 .06em 0 #0c0320}
+.medal::after{content:"";position:absolute;inset:27%;background:#fff;opacity:.85;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,81% 97%,50% 75%,19% 97%,30% 60%,0 38%,38% 36%)}
+.medal.is-bronze{--m:#d8874a}.medal.is-silver{--m:#c3cde2}.medal.is-gold{--m:#ffcb2e}
+.gamecall .medal{font-size:3rem;margin-bottom:8px;animation:medal-in .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes medal-in{from{transform:scale(.1) rotate(-160deg)}}
+
+.helpbox{padding:20px;width:clamp(202px,21vw,262px);display:flex;flex-direction:column;align-items:stretch;flex-shrink:0}
+#arcade .helpbox h3{color:var(--game)}
+.helpbox kbd,.table-aside kbd{display:inline-block;padding:0 6px;border-radius:5px;font:700 .86rem/1.45 var(--comic);color:#fff;background:#150726;border:1px solid #6a469b}
+.goals{display:flex;justify-content:space-between;gap:3px;margin-top:15px;padding:9px 8px;border-radius:11px;background:#150727}
+.goals:empty{display:none}
+.goals span{display:flex;align-items:center;gap:4px;font-weight:700;font-size:.87rem;letter-spacing:-.01em;color:#9b84bf}
+.goals .medal{font-size:1.15rem;opacity:.42}
+.goals .got{color:#fff}.goals .got .medal{opacity:1}
+.subhelp{color:#bda9d8;font-size:.91rem;margin-top:11px}
+.subhelp:empty{display:none}
+.helpbox>button{margin-top:18px}
+
+/* Touch buttons: only on devices that have a touch screen at all. */
+.pad{display:none;gap:8px;justify-content:center}
+.pad:empty{display:none!important}
+.pad button{flex:1;font:bold 1.25rem/1 var(--comic);padding:8px 10px;min-height:50px;user-select:none;-webkit-user-select:none;touch-action:none!important}
+.pad button:active{color:#1a032a;background:var(--game)}
+.pad .word{flex:1.5;font:400 .95rem/1.2 var(--pixel);text-transform:uppercase}
+.pad [data-command=act]{background:var(--game);color:#19072c}
+@media(any-pointer:coarse){.casual{--maxboard:calc(100dvh - 254px)}.pad{display:flex}}
+/* Two players on a touch screen: player 1 on the left, player 2 on the right. */
+.casual[data-players="2"] .pad{grid-column:auto;order:5}
+.casual[data-players="2"] .pad-far{order:6}
+.casual[data-players="2"] .pad button{padding-inline:4px;border-color:#5df7eeb8}
+.casual[data-players="2"] .pad-far button{border-color:#ff8ad8b8}
+.casual[data-players="2"] .gamebox{column-gap:26px}
+
+@media(max-width:875px){
+ .casual{flex-direction:column;--maxboard:calc(100dvh - 262px)}
+ .playfield{width:min(94vw,calc(var(--w)*2px),max(250px,calc(var(--maxboard)*var(--w)/var(--h))))}
+ .helpbox{width:min(94vw,520px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:12px 14px}
+ #arcade .helpbox h3,.subhelp{display:none}
+ .helpbox>button{grid-area:1/2;margin:0;padding:8px;font-size:.8rem}
+ .helpbox p{font-size:.91rem}
+ .goals{grid-column:1/-1;margin:0;padding:6px 10px}
+}
+@media(max-width:875px) and (any-pointer:coarse){.casual{--maxboard:calc(100dvh - 330px)}}
+/* On a phone the two sit across from each other: the buttons of player 2 are at the top, turned around. */
+@media(max-width:620px){
+ .casual[data-players="2"] .pad{grid-column:1/-1}
+ .casual[data-players="2"] .pad-far{order:-1;transform:rotate(180deg)}
+ .casual[data-players="2"]{--maxboard:calc(100dvh - 380px)}
+ .game-stats{gap:7px}
+ .game-stats small{font-size:.745rem}
+ .game-stats b{font-size:1.08rem}
+ .pad button{min-height:46px;padding:6px 8px}
+ .gamecall{padding:12px}
+ #arcade .gamecall h3{font-size:1rem;margin-bottom:6px}
+ .gamecall p{font-size:.88rem;line-height:1.35}
+ .modes{gap:5px;margin-top:9px}
+ .modes button{padding:4px 9px;font-size:.84rem}
+ .call-row{margin-top:10px}
+ .call-row button{min-height:38px;padding:7px 12px}
+ .gamecall .medal{font-size:2.1rem;margin-bottom:4px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .casual{flex-direction:row;--maxboard:calc(100dvh - 122px)}
+ .playfield{width:min(58vw,max(150px,calc(var(--maxboard)*var(--w)/var(--h))))}
+ .gamebox{gap:7px}
+ .helpbox{width:30vw;display:flex;align-items:stretch;gap:0}
+ .helpbox p{font-size:.84rem;line-height:1.35}
+ .helpbox>button{margin-top:9px}
+ .gamecall{padding:8px 10px 10px}
+ .gamecall p{font-size:.81rem;line-height:1.3}
+ .modes{margin-top:7px;gap:5px}
+ .modes button{padding:3px 8px;font-size:.8rem}
+ .call-row{margin-top:8px}
+ .call-row button{padding:5px 10px;min-height:32px}
+ .gamecall .medal{display:none}
+}
+@media(orientation:landscape) and (max-height:550px) and (any-pointer:coarse){.casual{--maxboard:calc(100dvh - 168px)}.pad button{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.gamecall .medal{animation:none}}

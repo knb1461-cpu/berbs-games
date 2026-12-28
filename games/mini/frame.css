@@ -1,5 +1,5 @@
 /* The bars around a running game. These are the original page's rules with the overridden ones left out,
-   so the mini games keep the look they had. arcade.css comes right after this file. */
+   so the mini games keep the look they had. arcade.css, kit.css and boards.css come right after this file. */
 #arcade,#player,#hold{color:#fdfaff;color-scheme:dark}
 .controls,.tab,.control{display:flex;align-items:center;justify-content:center}
 .controls{gap:12px}

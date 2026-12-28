@@ -14,11 +14,12 @@ const HALF=process.argv[2]==='2',ALL=['lander','blitz','patrol','stack','snake',
     await sleep(350);t.ok(await g.eval("document.querySelector('#stage').childElementCount>0"),'nothing on screen');
     await g.size(1366,768);await sleep(150);await g.shot('mini-'+id);
     const buttons=await g.eval("[...document.querySelectorAll('#stage button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim().replace(/\\s+/g,' ').slice(0,22))");
-    // press the first sensible start button, then some keys
-    await g.eval("(()=>{const b=[...document.querySelectorAll('#stage button')].filter(b=>b.offsetParent);const x=b.find(b=>/start|play|begin|go|bot|normal/i.test(b.textContent))||b[0];if(x)x.click()})();1");await sleep(250);
+    // Start it if it has a start button, then press some keys.
+    const action=await g.eval("!!document.querySelector('.casual')");
+    if(action){await g.click('#startMini');await g.until("document.querySelector('.casual').game().state==='running'")}else await g.eval("(()=>{const b=[...document.querySelectorAll('#stage button')].filter(b=>b.offsetParent);(b.find(b=>/bot|normal|roll/i.test(b.textContent))||b[0]).click()})();1");
     for(const k of ['ArrowLeft','ArrowUp',' ','ArrowRight','ArrowDown'])await g.key(k,{hold:60});
-    t.ok(!g.closed,'a key press closed the game');
-    await sleep(500);t.same(g.problems,[]);
+    t.ok(!g.closed,'a key press closed the game');if(action)await g.until("document.querySelector('.casual').game().round.time>.5");
+    await sleep(300);t.same(g.problems,[]);
     t.same(await g.eval("document.documentElement.scrollWidth<=innerWidth"),true,'wider than the screen');
     await g.click('#leaveGame');for(let i=0;i<40&&!g.closed;i++)await sleep(80);t.ok(g.closed,'tab stayed open');
     return buttons.slice(0,5).join(' / ');
