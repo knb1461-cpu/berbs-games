@@ -225,6 +225,7 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
           res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
         });
       });
+      server.keepAliveTimeout=6e4;   // the real service also keeps a connection open for a while
       server.once('error',no);server.listen(port,'127.0.0.1',()=>{it.server=server;it.url='http://127.0.0.1:'+server.address().port;ready(it)});
     }),
     close:()=>new Promise(done=>{if(!it.server)return done();it.server.closeAllConnections();it.server.close(done)})

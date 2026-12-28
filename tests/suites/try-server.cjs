@@ -1,7 +1,7 @@
 'use strict';
 // tools/try-server.cjs is for the real server. Here it gets the stand-in: once as it should be, and then broken in
 // different ways, because a test that never complains is worth nothing.
-const {suite}=require('../driver.cjs'),{standin}=require('../server.cjs'),{tryServer}=require('../../tools/try-server.cjs');
+const {suite}=require('../driver.cjs'),{standin}=require('../server.cjs'),{tryServer}=require('../../tools/try-server.cjs'),{preview}=require('../../tools/preview.cjs');
 (async()=>{const t=suite('The test for the real server');
   const URL_='https://abcdefgh.supabase.co',json=(status,body)=>new Response(JSON.stringify(body),{status});
   // outside changes what the tool gets to see, inside what the server function gets from the database and the sign-in service
@@ -37,6 +37,13 @@ const {suite}=require('../driver.cjs'),{standin}=require('../server.cjs'),{trySe
   for(const [what,says,change] of BROKEN)await t('it notices '+what,async()=>{
     const r=await run(change);t.ok(r.bad>0,'it said that all is well');t.ok(says.test(r.failed),r.failed.slice(0,300));
     if(!what.includes('deleted'))t.same([r.s.count('auth_users'),r.s.count('players')],[0,0],'test accounts are left');
+  });
+  await t('the preview starts, says that it is a test server, and passes the same test over the network',async()=>{
+    const p=await preview({port:0}),lines=[];
+    try{
+      for(const page of ['','admin.html']){const html=await (await fetch(p.url+page)).text();t.ok(html.includes('const BACKEND={"url":"'+p.s.url+'","key":"'+p.s.PUBLIC+'","test":true};'),'wrong server in /'+page);t.ok(!html.includes(p.setupCode)&&!html.includes(p.s.SECRET),'a secret is in /'+page)}
+      t.same((await (await fetch(p.s.url+p.s.FUNCTION)).json()).adminSetup,'a set-up code is set');t.same(await tryServer({url:p.s.url,key:p.s.PUBLIC,say:x=>lines.push(x)}),0,lines.join('\n'));
+    }finally{await p.close()}
   });
   process.exitCode=t.done()?1:0;
 })();
