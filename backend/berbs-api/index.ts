@@ -508,7 +508,7 @@ function createApi(options){
 // The build puts all files of this folder inside one function, createApi(options). options.env reads a setting by name.
 // The tests pass their own clock and settings; on Supabase the real ones are used (see serve.js).
 const env=options.env,web=options.fetch||((...a)=>fetch(...a)),clock=options.now||(()=>Date.now());
-const VERSION='1';
+const VERSION='9f441c286c71';   // a fingerprint of the whole file, filled in by the build
 
 // New Supabase projects keep their keys in a small list, older ones in a single value. Both work.
 function keyFrom(name,oldName){

@@ -70,7 +70,8 @@ function buildApi(){
     "if(typeof Deno!=='undefined'&&Deno.serve)Deno.serve(createApi({env:name=>Deno.env.get(name)}));"
   ].join('\n\n')+'\n';
   try{new Function(code)}catch(e){stop('The server function does not parse: '+e.message)}
-  return code;
+  // Opening its address shows this, so it is easy to see whether Supabase runs the newest version.
+  return put(code,'%%CODE%%',sha(code).slice(0,12));
 }
 
 // Where the accounts live. Both values are public by design; the secret key must never be in here.

@@ -155,6 +155,7 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
       if(!r.used)r.used=now();
       return tokens(r.sid);
     }
+    if(at==='GET /settings')return [200,{external:{anonymous_users:false,email:true},disable_signup:true,mailer_autoconfirm:false}];
     if(at==='GET /user'){const s=mine();return !s?oops(403,'bad_jwt','invalid JWT: unable to parse or verify signature, token is expired'):s==='gone'?oops(403,'session_not_found','Session from session_id claim in JWT does not exist'):[200,show(user(s.uid))]}
     if(at==='POST /logout'){const s=mine();if(!s||s==='gone')return oops(403,'session_not_found','no session');const how=url.searchParams.get('scope')||'global';for(const [sid,x] of sessions)if(x.uid===s.uid&&(how==='global'||how==='local'&&sid===s.sid||how==='others'&&sid!==s.sid))sessions.delete(sid);return [204,null]}
     if(at==='POST /signup'){const [status,made]=newUser(String(body.email||''),body.password);return status===200?open(made.id):[status,made]}
