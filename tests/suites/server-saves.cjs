@@ -49,6 +49,9 @@ const H='berbs.games.',W='2026.12.22',D='2026.12.20';
     t.same([r.items,r.dropped.length],[{[H+'best.snake']:'300',[H+'fewestTurns.memory']:'15'},5]);
     const worse=await put('minis',{[H+'best.snake']:'100',[H+'fewestTurns.memory']:'30',[H+'best.stack']:'50'},1);t.same(worse.items,{[H+'best.snake']:'300',[H+'best.stack']:'50',[H+'fewestTurns.memory']:'15'});
     t.same((await put('minis',{[H+'fewestTurns.memory']:'7'},2)).code,'empty','seven turns cannot happen');
+    // A book of progress is cleaned and only gets better, whatever an old tab sends.
+    const book=(best,count)=>({[H+'tennis.save']:JSON.stringify({version:1,best,low:{},count,has:[],set:{}})}),first=await put('tennis',book({rally:30,fastest:900},{won:3,duck:3}),0),older=await put('tennis',book({rally:12,fastest:40},{won:2,duck:2,love:0}),1);
+    t.same([JSON.parse(first.items[H+'tennis.save']).best,JSON.parse(older.items[H+'tennis.save'])],[{rally:30},{version:1,best:{fastest:40,rally:30},low:{},count:{duck:3,won:3},has:[],set:{}}]);
   });
 
   // ---- achievements

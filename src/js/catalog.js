@@ -31,11 +31,27 @@ const coverClass=g=>'art art-'+g.cover.split('-')[0]+' cover-'+g.cover;
 const loadFavorites=()=>{const v=read('favorites',[]);return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])};
 let favorites=loadFavorites();
 
+// A game's own book of progress (src/shared/rules.js says what is in it). Every change is stored right away.
+function openBook(id){
+  let b=Rules.book(read(id+'.save',null),id);
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),of=(part,k)=>own(b[part],k)?b[part][k]:0,store=()=>{b=Rules.book(b,id);return save(id+'.save',b)};
+  return {
+    best:k=>of('best',k),low:k=>of('low',k),count:k=>of('count',k),has:k=>b.has.includes(k),get:(k,other)=>own(b.set,k)?b.set[k]:other,
+    // The next four answer whether anything changed: a new record, a lower number, the new total, something unlocked.
+    beat(k,n){n=Math.floor(n);if(!(n>of('best',k)))return false;b.best[k]=n;store();return true},
+    under(k,n){const old=of('low',k);if(!(n>0)||old&&n>=old)return false;b.low[k]=n;store();return true},
+    add(k,n=1){b.count[k]=of('count',k)+n;store();return b.count[k]},
+    win(k){if(b.has.includes(k))return false;b.has.push(k);store();return true},
+    put(k,v){b.set[k]=v;store()}
+  };
+}
+const bookStarted=id=>Rules.bookUsed(Rules.book(read(id+'.save',null),id));
+
 const hasText=key=>{try{return !!localStorage.getItem(key)}catch{return false}};
 function hasSave(id){
   if(id==='wheelie')return hasText('sfwl.save.2');
   if(id==='drift')return hasText('portAzure.save.v3');
-  if(id==='username')return (read('nameCollection',[])||[]).length>0;
+  if(id==='username'&&(read('nameCollection',[])||[]).length>0||bookStarted(id))return true;
   if(id==='memory')return Number(read('fewestTurns.memory',0))>0;
   return Number(read('best.'+id,0))>0;
 }

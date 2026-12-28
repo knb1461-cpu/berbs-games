@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `sf-wheelie-life/game.html` | SF Wheelie Life 3.9, complete in one file | In its own frame, unchanged |
 | `drift-rng/game.html` | Drift RNG! 1.0, complete in one file | In its own frame, unchanged |
+| `table-tennis/` | Table Tennis 0.1 beta. [Its own guide](table-tennis/README.md) | Inside the page, started by `src/js/play.js` |
 | `mini/` | Ten mini games and Roll a Username | Inside the page, started by `src/js/play.js` |
 
 `sf-wheelie/` in the main folder holds SF Wheelie Life's changelog, checks and crew server. It stays where it is because its commands and links use that place.
@@ -19,6 +20,7 @@ All progress is in the browser's `localStorage`. These names must never change:
 | `sfwl.ranks`, `sfwl.bump.v1` | SF Wheelie Life records and one-time markers |
 | `wheelie-rush.bay.v1` | An older Wheelie game. Only read, never written |
 | `portAzure.save.v3`, `portAzure.save.v3.backup` | Drift RNG! |
+| `berbs.games.<game>.save` | A game's book of progress, see below. Used by `tennis` |
 | `berbs.games.best.<game>` | Best score of a mini game |
 | `berbs.games.fewestTurns.memory` | Match Mix record |
 | `berbs.games.nameCollection`, `berbs.games.equippedName` | Roll a Username |
@@ -44,11 +46,40 @@ const best = read('best.snake', 0);   // the second value is used when nothing i
 save('best.snake', 120);              // false when the browser refused
 ```
 
+## A game's book of progress
+
+New games inside the page keep everything in one value, `berbs.games.<game>.save`, and always in this shape:
+
+```json
+{ "version": 1, "best": { "rally": 42 }, "low": {}, "count": { "won": 7 }, "has": ["gold"], "set": { "table": "blue" } }
+```
+
+| Part | For | When two computers played |
+| --- | --- | --- |
+| `best` | Records where more is better | The higher number |
+| `low` | Records where less is better | The lower number |
+| `count` | Things that add up, such as wins | Added together, nothing counted twice |
+| `has` | Everything that was unlocked | All of it |
+| `set` | What the player picked | The newest choice |
+
+Names are lowercase words, numbers are whole and above zero. `book` in `src/shared/rules.js` throws out anything else, so a broken save never breaks a game. A game uses it like this, and every change is stored right away:
+
+```js
+const book = openBook('tennis');
+book.beat('rally', 43);        // true when it is a new record. book.under() does the same for "low"
+book.add('won');               // the new total
+book.win('gold');              // true when it was not unlocked before
+book.put('table', 'green');
+book.best('rally'); book.count('won'); book.has('gold'); book.get('table', 'blue');
+```
+
+Is there a highest number that can really happen? Then put it into `CAPS`, and the server throws out everything above it.
+
 ## Cloud saves for a new game
 
 A game only ever saves in the browser. The launcher does the rest: signing in, uploading, and sorting things out when two computers played. It just has to know what belongs to the game.
 
-1. **Name the save.** In `src/shared/rules.js`, add an entry to `SLOTS` with a label, the game's id and a test for its keys. `whole: true` means that two different saves can't be put together, so the player picks one.
+1. **Name the save.** In `src/shared/rules.js`, add an entry to `SLOTS` with a label, the game's id and a test for its keys. `whole: true` means that two different saves can't be put together, so the player picks one. `records: true` is for games with a book of progress: two of them always go together, and the account's copy only gets better.
 2. **Explain it.** In the same file, add the game to `open` (reads the save), `summary` (one line that tells two saves apart), `hasProgress` (would a player miss it?) and `doubts` (numbers that can't be true).
 3. **Achievements** go into `ACHIEVEMENTS` in that file. The game also gets a line in `CUP_GROUPS` in `src/js/pages-account.js`. The server gives them out after checking the save, never the game itself.
 4. **Test it** in `tests/suites/save-rules.cjs`.

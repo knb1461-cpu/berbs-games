@@ -43,7 +43,7 @@ actions['saves.put']=async input=>{
   if(now&&Rules.newerBuild(now.build,input.build))refuse('older-game','This save was last played in a newer version of the game. Reload the page to get it.',200,{current:meta(now)});
   if(now?now.rev!==base:base!==0)conflict(await wholeSave(me.id,slot));
   // Records only ever get better, whatever is sent.
-  const final=slot==='minis'&&now?Rules.merge('minis',null,items,readItems((await wholeSave(me.id,slot)||{}).data)):items;
+  const final=Rules.SLOTS[slot].records&&now?Rules.merge(slot,null,items,readItems((await wholeSave(me.id,slot)||{}).data)):items;
   const row=pack(slot,final,input),fresh=!now||now.mark!==row.mark;
   let saved=now;
   if(fresh||now.build!==row.build){

@@ -5,9 +5,9 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
 (async()=>{const t=suite('Rules for saves and achievements'),games=JSON.parse(source('src/data/games.json')).games;
 
   await t('every saved value belongs to exactly one kind of save, and all of them are part of the backup too',async()=>{
-    const keys={wheelie:['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.my-rider_1','wheelie-rush.bay.v1'],drift:['portAzure.save.v3','portAzure.save.v3.backup'],username:[H+'nameCollection',H+'equippedName'],minis:[H+'fewestTurns.memory',H+'best.snake',H+'best.pig'],launcher:[H+'favorites',H+'recent',H+'setting.theme',H+'seenUpdate',H+'readNews']};
+    const keys={wheelie:['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.my-rider_1','wheelie-rush.bay.v1'],drift:['portAzure.save.v3','portAzure.save.v3.backup'],tennis:[H+'tennis.save'],username:[H+'nameCollection',H+'equippedName',H+'username.save'],minis:[H+'fewestTurns.memory',H+'best.snake',H+'best.pig',H+'snake.save',H+'chess.save'],launcher:[H+'favorites',H+'recent',H+'setting.theme',H+'seenUpdate',H+'readNews']};
     for(const [slot,list] of Object.entries(keys))for(const k of list){t.same(Rules.SLOT_IDS.filter(s=>Rules.SLOTS[s].owns(k)),[slot],k);t.ok(Logic.ownsKey(k),k)}
-    for(const k of [H+'setting.fx',H+'profile',H+'best.',H+'best.memory','berbs.account.session','sfwl.vault.','sfwl.vault.A B','sfwl.save.3','toString','',null,5])t.same(Rules.slotOf(k),'',String(k));
+    for(const k of [H+'setting.fx',H+'profile',H+'best.',H+'best.memory',H+'best.tennis',H+'wheelie.save',H+'nope.save',H+'tennis.save.x','berbs.account.session','sfwl.vault.','sfwl.vault.A B','sfwl.save.3','toString','',null,5])t.same(Rules.slotOf(k),'',String(k));
   });
   await t('every game that can be played has a place for its save, and every achievement a real game',async()=>{
     for(const g of games.filter(g=>g.launch))t.ok(Rules.slotOfGame(g.id),g.id+' has no save');t.same(Rules.slotOfGame('evil'),'');
@@ -27,6 +27,25 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
   await t('records: the best of both, whichever way round',async()=>{
     const a={[H+'best.snake']:'100',[H+'fewestTurns.memory']:'20',[H+'best.pig']:'9000'},b={[H+'best.snake']:'50',[H+'best.dash']:'700',[H+'fewestTurns.memory']:'12'},want={[H+'best.dash']:'700',[H+'best.snake']:'100',[H+'fewestTurns.memory']:'12'};
     for(const r of [Rules.merge('minis',null,a,b),Rules.merge('minis',null,b,a),Rules.merge('minis',a,b,a)])t.same(Object.fromEntries(Object.entries(r).sort()),want);
+  });
+  await t('a book of progress: broken things are thrown out, and reading it twice changes nothing',async()=>{
+    const good={version:1,best:{rally:23},low:{},count:{duck:3,won:5},has:['gold'],set:{faces:['duck','pig'],help:false,size:1.5,table:'blue'}};t.same(Rules.book(good,'tennis'),good);
+    const messy=Rules.book({version:9,best:{rally:-4,Longest:3,longest:2.5,fastest:61,constructor:7,'__proto__x':1},low:[1],count:{won:'5',lost:null,duck:1e10,pig:4},has:['ok','ok','Not Ok',5,null],set:{table:'x'.repeat(61),faces:[1],deep:{a:1},paddle:'red',nan:NaN},extra:1},'tennis');t.same(messy,{version:1,best:{constructor:7},low:{},count:{pig:4},has:['ok'],set:{paddle:'red'}});
+    for(const v of [null,undefined,5,'x',[],[1],{best:null,has:'gold'}])t.same(Rules.book(v),{version:1,best:{},low:{},count:{},has:[],set:{}});t.same(J(Rules.book(JSON.parse(J(messy)),'tennis')),J(messy));
+  });
+  await t('two books: records stay the best, wins add up once, the newest choice counts',async()=>{
+    const B=(best,count,set,low={},has=[])=>({[H+'tennis.save']:J({version:1,best,low,count,has,set})}),m=(b,x,y)=>read(Rules.merge('tennis',b,x,y),'tennis.save');
+    const base=B({rally:10},{won:5,duck:3},{table:'blue',paddle:'red'},{turns:20},['a']),mine=B({rally:30},{won:7,duck:4},{table:'green',paddle:'red'},{turns:18},['a','b']),theirs=B({rally:20,longest:9},{won:6,duck:3,love:1},{table:'blue',paddle:'duck'},{turns:19},['a','c']);
+    t.same(m(base,mine,theirs),{version:1,best:{longest:9,rally:30},low:{turns:18},count:{duck:4,love:1,won:8},has:['a','c','b'],set:{paddle:'duck',table:'green'}});
+    const together=m(null,mine,theirs);t.same([together.count.won,together.best.rally,together.set.table],[7,30,'green'],'without a common start nothing may be counted twice');t.same(m(base,mine,base),Rules.book(read(mine,'tennis.save')));t.same(Rules.merge('tennis',null,{},theirs),theirs);
+    t.same([Rules.adds('tennis',mine,theirs),Rules.adds('tennis',theirs,mine),Rules.adds('tennis',mine,mine),Rules.adds('tennis',B({rally:9},{won:5},{table:'red'}),base)],[true,true,false,false]);
+    const mini=(best,n)=>({[H+'best.snake']:String(best),[H+'snake.save']:J({version:1,best:{big:n},low:{},count:{},has:[],set:{}})}),both=Rules.merge('minis',null,mini(50,7),mini(90,3));t.same([both[H+'best.snake'],read(both,'snake.save').best.big],['90',7]);
+  });
+  await t('table tennis: what counts as progress, what cannot be true, and what it wins',async()=>{
+    const s=o=>({[H+'tennis.save']:J({version:1,best:{},low:{},count:{},has:[],set:{},...o})});t.same([Rules.hasProgress('tennis',{}),Rules.hasProgress('tennis',s({set:{table:'red'}})),Rules.hasProgress('tennis',s({count:{lost:1}}))],[false,false,true]);
+    t.same([Rules.summary('tennis',s({best:{rally:23},count:{won:4,duck:2,love:1,pig:1}})),Rules.summary('tennis',s({count:{won:1,duck:1}})),Rules.summary('tennis',{})],['3 of 6 rivals beaten · rally of 23','1 of 6 rivals beaten','']);
+    t.same(Rules.won('tennis',s({best:{rally:40},count:{won:6,clean:1,duck:1,love:1,pig:1,star:1,rage:1,shush:1}})).sort(),['tennis-all','tennis-clean','tennis-first','tennis-rally']);t.same(Rules.won('tennis',s({best:{rally:39},count:{won:0}})),[]);
+    t.same(Rules.won('tennis',s({count:{won:1,shush:1}})),[],'the last rival before the first one');t.same(Rules.won('tennis',s({count:{won:1,duck:1,love:1}})),[],'two rivals with one win');
   });
   await t('saved names: all of them, sixty at most, the rare ones and the one you wear stay',async()=>{
     const list=(n,tier,p)=>Array.from({length:n},(_,i)=>({name:p+i,tier})),slot=(names,on)=>({[H+'nameCollection']:J(names),...(on?{[H+'equippedName']:J(on)}:{})});
