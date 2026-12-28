@@ -27,7 +27,7 @@ function setTheme(theme){
   // The browser drops the fade when the next one starts or the tab is hidden, and reports that as an error.
   // The theme itself still changes, so there is nothing to do about it.
   const fade=document.startViewTransition(applyLook);
-  fade.ready.catch(()=>{});fade.finished.catch(()=>{});
+  themeShown=fade.ready.catch(()=>{});fade.finished.catch(()=>{});
 }
 
 // ---- stars: three small tiles made once, then moved and faded by CSS alone. They are SVG text, because

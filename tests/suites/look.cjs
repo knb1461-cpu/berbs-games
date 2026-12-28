@@ -21,7 +21,7 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
     await p.eval("location.hash='#/settings';1");await sleep(150);await pick('set-motion','auto');await sleep(100);t.ok(await p.eval("document.getAnimations().length>0"));
   });
   await t('a computer that asks for less motion gets it by itself',async()=>{
-    await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await p.go(BASE+'?r#/home');await sleep(300);t.same(await p.eval('document.getAnimations().length'),0);await p.send('Emulation.setEmulatedMedia',{features:[]});await sleep(100);t.ok(await p.eval("document.getAnimations().length>0"),'did not come back');
+    await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await p.go(BASE+'?r#/home');await sleep(300);t.same(await p.eval('document.getAnimations().length'),0);await p.send('Emulation.setEmulatedMedia',{features:[]});await p.until("document.getAnimations().length>0",3000);
   });
   await t('loading screen: always, never, once',async()=>{
     await p.eval("location.hash='#/settings';1");await sleep(150);await pick('set-boot','always');await p.go(BASE+'?a#/settings');t.ok(await p.eval("!!document.querySelector('#boot')"),'always');await p.key(' ');await p.until("!document.querySelector('#boot')",1500);
@@ -38,10 +38,10 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
   await t('sounds: they play from the first click on, but only after the click has done its work; muted means silent',async()=>{
     const q=await b.open('about:blank',[1366,768]);
     await q.send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__s=[];const A=AudioContext,go=OscillatorNode.prototype.start;window.AudioContext=function(...x){__s.push('ready, theme '+document.documentElement.dataset.theme);return new A(...x)};OscillatorNode.prototype.start=function(...x){__s.push('note');return go.apply(this,x)}"});
-    await q.go(BASE+'?s#/settings');await sleep(300);const was=(await attr()).theme;await q.click('#themeKnob');await q.until("__s.includes('note')",4000);await sleep(100);
+    await q.go(BASE+'?s#/settings');await q.until("!document.querySelector('#boot')");const was=(await attr()).theme;await q.click('#themeKnob');await q.until("__s.includes('note')",4000);await sleep(100);
     const s=await q.eval('__s'),next={dark:'light',light:'classic',classic:'dark'}[was];t.same(s.filter(x=>x!=='note'),['ready, theme '+next],'the theme changed first');t.ok(s.length>=2,'notes: '+s);
     await q.eval("document.querySelector('input[name=sounds][value=off]').click();__s.length=0;1");await sleep(150);await q.eval('__s.length=0;1');await q.click('#themeKnob');await q.click('.side .chaos');await sleep(400);t.same(await q.eval('__s'),[],'muted');
-    await q.eval("document.querySelector('input[name=sounds][value=on]').click();1");for(let i=0;i<2;i++){await q.key('Escape');await q.click('#themeKnob');await sleep(500)}
+    await q.eval("document.querySelector('input[name=sounds][value=on]').click();1");await q.key('Escape');await q.click('#themeKnob');await sleep(500);
     t.same((await attr()).theme,was,'theme for the next test');await q.close();
   });
   await t('sounds switch is one setting everywhere',async()=>{

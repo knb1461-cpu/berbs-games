@@ -30,8 +30,10 @@ function speaker(){
   return audio;
 }
 // Starting the sound system stops the page for a tenth of a second or more, but only once. It waits until the click
-// that asked for it has done its work, so the first press of Play is as quick as the others.
-function warmUp(then){setTimeout(()=>{try{if(speaker())then()}catch{}},0)}
+// that asked for it has done its work, so the first press of Play is as quick as the others. A new theme needs a moment
+// until it shows: look.js puts the promise for that in here.
+let themeShown=Promise.resolve();
+function warmUp(then){themeShown.then(()=>setTimeout(()=>{try{if(speaker())then()}catch{}},0))}
 function tone(notes=[554,831],duration=.09,volume=.037){
   if(!sounds)return;
   if(!audio){warmUp(()=>tone(notes,duration,volume));return}
