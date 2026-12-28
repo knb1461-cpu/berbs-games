@@ -1,0 +1,208 @@
+/* The three board games: Chess, Four in a Row and Match Mix. */
+
+/* Four faces: how strong the bot is. A crown marks the ones that were beaten. */
+.levels button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 2px 4px;font-size:.84rem}
+.levels .face{width:32px;height:32px}
+.levels .beaten::after{content:"";position:absolute;top:1px;left:50%;width:19px;height:13px;margin-left:-9.5px;background:#ffd42e;clip-path:polygon(0 18%,25% 52%,50% 0,75% 52%,100% 18%,90% 100%,10% 100%);filter:drop-shadow(0 1px 0 #1a0730)}
+.levels .beaten .face{box-shadow:0 0 0 2px #ffd42e}
+
+/* ---- Chess */
+.chesslayout{display:flex;align-items:center;gap:clamp(20px,3vw,50px);width:min(100%,1020px);justify-content:center}
+.chess-left{width:clamp(402px,min(57vw,calc(100dvh - 224px)),660px);flex-shrink:0}
+.chess-modes{display:flex;justify-content:space-between;gap:10px}
+#checkStatus{font-weight:bold;font-size:1.05rem;min-height:40px;display:flex;justify-content:center;align-items:center;margin:3px auto;color:#fff9cb}
+.board-row{display:flex;gap:9px}
+.board-rim{position:relative;flex:1;min-width:0;border-radius:13px;padding:6px;background:#20102e;border:2px solid #c491ff;box-shadow:0 6px #0d0420,0 0 45px #6b46db55}
+#chessboard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;grid-template-rows:repeat(8,1fr);touch-action:none;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;container-type:inline-size}
+#chessboard button.sq{width:100%;height:100%;display:grid;place-items:center;position:relative;touch-action:none}
+/* Who is ahead: the light part belongs to White. */
+.evalbar{position:relative;width:13px;flex:none;border-radius:8px;overflow:hidden;background:#2b1a4d;border:2px solid #c491ff}
+.evalbar i{position:absolute;inset:auto 0 0;height:var(--white,50%);background:#fff9de;transition:height .5s}
+.evalbar.turned i{inset:0 0 auto}
+.sq.pale{background:#eadfff;color:#654198}
+.sq.dark{background:#8455be;color:#f8edff}
+.sq.played.pale{background:#a1ebd8}
+.sq.played.dark{background:#4ab9b6}
+.sq.danger{background:#ff6a89}
+.sq.selected{background:#ffdc65;color:#553276;box-shadow:inset 0 0 0 3px #feae14}
+.sq.hinted{box-shadow:inset 0 0 0 4px #14cfc0}
+.sq.mine{cursor:grab}.sq.dest,.sq.capture{cursor:pointer}
+.sq.dest::after{content:'';width:29%;aspect-ratio:1;border-radius:50%;background:#25154167}
+.sq.capture::after{content:'';position:absolute;inset:3%;border:4px solid #ffbd38;border-radius:50%}
+.sq:focus-visible{outline:3px solid #ffff68;outline-offset:-4px}
+.chesspiece{width:91%;height:91%;display:block;pointer-events:none;stroke:none;filter:drop-shadow(0 2px #19072a38)}
+.rank,.file{font:bold clamp(8px,2.05cqw,14px) Arial,sans-serif;position:absolute;pointer-events:none}
+.rank{top:3%;left:4%}.file{bottom:2%;right:4%}
+.brillbadge{z-index:2;background:#12dfca;color:#102439;position:absolute;top:1%;right:1%;width:39%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:bold clamp(11px,3.1cqw,20px) Arial,sans-serif;box-shadow:0 2px #143755;transform:rotate(8deg);pointer-events:none}
+.chess-panel{display:flex;flex-direction:column;gap:12px;padding:15px;width:min(33vw,318px)}
+#verdict{background:#311956;text-align:center;padding:11px 10px;border-radius:12px;min-height:96px;display:flex;justify-content:center;flex-direction:column}
+#verdict.larp{background:linear-gradient(135deg,#72ffe9,#17c3b3);color:#101c36}
+#verdict.larp h3{font-size:clamp(1.28rem,1.86vw,1.55rem);text-shadow:1px 2px #a1fff3}
+#arcade #verdict h3{margin-bottom:5px}
+#verdict p{font:bold .97rem/1.35 var(--comic)}
+.taken>div{display:flex;align-items:center;min-height:25px}
+.taken span{width:84px;flex:none;color:var(--muted);font-size:.86rem;font-weight:700}
+.taken .chesspiece{width:20px;height:20px;margin-right:-6px;flex:none}
+.taken b{margin-left:13px;color:var(--mint);font-size:.9rem}
+.movesWrap{min-width:0}
+#arcade .movesWrap h3{font-size:1rem;margin-bottom:6px}
+#moves{overflow:auto;height:clamp(64px,13vh,170px);font-size:.97rem;color:#e7d9ff;background:#150827;border-radius:10px;padding:5px 10px}
+#moves>div{display:grid;grid-template-columns:16% 42% 42%;padding:3px 0}
+#moves>div>span:first-child{color:#af91d9}
+#moves b{color:var(--mint);padding-left:3px}
+.chess-actions{display:grid;gap:9px;grid-template-columns:1fr 1fr}
+.chess-actions .primary{grid-column:1/-1}
+.chess-actions .chip{min-height:36px;padding:7px 4px;font-size:.82rem}
+.chess-panel .hint{font-size:.86rem;line-height:1.35}
+#promote{position:absolute;inset:0;display:grid;place-items:center;background:#1005279e;z-index:5}
+.promobox{background:#281447;border:2px solid var(--mint);border-radius:13px;padding:20px;text-align:center}
+.promobox button{width:clamp(42px,10vw,68px);aspect-ratio:1;margin:3px;background:#9963da;border-radius:6px}
+.promobox .chip{width:100%;aspect-ratio:auto;display:block;background:#53307e}
+@media(max-width:1024px){
+ .chess-panel{padding:13px}
+ .chess-actions .chip{font-size:.78rem}
+ .chess-modes .choose button{padding:5px 9px;font-size:.875rem}
+ .chesslayout{gap:18px}
+}
+@media(max-width:790px){
+ .chesslayout{flex-direction:column;gap:14px}
+ .chess-left,.chess-panel{width:min(94vw,clamp(325px,calc(100dvh - 367px),530px))}
+ .chess-panel{display:grid;grid-template-columns:1.15fr 1fr;padding:12px;gap:11px;align-items:center}
+ .chess-panel .levels,.movesWrap{grid-column:1/-1}
+ .levels button{flex-direction:row;justify-content:center;gap:5px;padding:4px 2px;font-size:.8rem}
+ .levels .face{width:25px;height:25px}
+ .levels .beaten::after{top:-6px;left:-3px;margin:0;transform:rotate(-20deg)}
+ #verdict{min-height:78px;padding:8px}
+ #verdict.larp h3,#arcade .chess-panel h3{font-size:1rem;margin:0 0 4px}
+ #verdict p{font-size:.84rem}
+ .chess-panel .hint{display:none}
+ .taken{order:4}.chess-actions{grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:7px;order:5}
+ .chess-actions .chip,.chess-actions .primary{min-height:36px;padding:6px 3px;font-size:.76rem}
+ .movesWrap{order:6}
+ #moves{height:68px}
+ .chess-modes .choose{flex:1;gap:1px;padding:3px}
+ .chess-modes .choose button{padding:5px 6px;font-size:.86rem}
+ #checkStatus{font-size:.96rem;min-height:30px}
+ .board-row{gap:6px}.evalbar{width:10px;border-width:1px}
+}
+@media(max-width:415px){
+ .chess-modes{gap:5px}
+ .chess-modes .choose button{font-size:.789rem;padding:5px 3px}
+ .chess-actions .chip{font-size:.69rem}
+}
+
+/* ---- Four in a Row and Match Mix */
+.table-game{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(20px,3vw,48px)}
+.board-wing{width:min(62vw,calc(100dvh - 246px),640px);min-width:320px}
+.table-aside{width:clamp(226px,24vw,308px);padding:clamp(15px,1.7vw,24px);display:flex;flex-direction:column;gap:16px}
+#arcade .table-aside h3{font-size:1.28rem;margin:0;color:var(--game)}
+.table-aside p{line-height:1.44;color:var(--muted)}
+.table-aside .goals{margin-top:0}
+.table-actions{display:flex;gap:10px;flex-wrap:wrap}
+.table-actions button{flex:auto;padding-inline:9px;font-size:.9rem}
+.table-actions .primary{flex-basis:100%}
+.ruling{font-weight:700;line-height:1.45;font-size:1.08rem}
+.score-strip,.table-mode{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.score-strip div{padding:3px 9px;border-radius:10px;border:2px solid transparent;font-family:var(--pixel);text-transform:uppercase;font-size:.9rem;color:var(--muted)}
+.score-strip b{font:700 1.2rem/1.4 var(--comic);color:var(--game);margin-left:4px}
+.score-strip .turn{background:#2b1350;border-color:var(--turn,var(--game));color:#fff}
+
+/* Match Mix */
+#pairNote{background:#12092a;border-radius:10px;color:var(--mint);padding:13px;min-height:74px;display:grid;align-items:center}
+#pairGrid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:clamp(5px,1.1vw,12px);padding:clamp(8px,1.2vw,15px);border-color:var(--turn,var(--line));transition:border-color .25s}
+.memory[data-size=medium] .board-wing{width:min(62vw,calc((100dvh - 246px)*1.22),720px)}
+.memory[data-size=large] #pairGrid{gap:clamp(4px,.75vw,9px)}
+.tile{aspect-ratio:1;position:relative;border-radius:11px;perspective:640px;transform-style:preserve-3d;animation:deal .3s var(--late,0ms) backwards}
+@keyframes deal{from{opacity:0;transform:translateY(-14px) scale(.8)}}
+.tile span{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;backface-visibility:hidden;transition:transform .22s;pointer-events:none}
+.tile .backplate{color:#fde6ff;font:clamp(1.85rem,4.2vw,4.2rem)/1 var(--pixel);text-shadow:0 4px #452296;background:radial-gradient(#ffffff3b 1px,transparent 2px) 0 0/13px 13px,linear-gradient(146deg,#a56dfa,#5023ac);border:2px solid #d4aaff;box-shadow:0 3px #0f0425}
+.memory[data-size=large] .tile{border-radius:9px}
+.memory[data-size=large] .backplate{font-size:clamp(1.2rem,2.6vw,2.4rem)}
+.tile .frontplate{transform:rotateY(-180deg);background:linear-gradient(120deg,#435495,#7376ca);border:2px solid #e1cbff}
+.frontplate svg{width:96%;height:92%;overflow:visible}
+.frontplate canvas{width:90%;height:90%}
+.tile.revealed .backplate{transform:rotateY(180deg)}
+.tile.revealed .frontplate{transform:rotateY(0)}
+.tile.matched{cursor:default}
+.tile.matched .frontplate{background:#228175;border:2px solid var(--own,#9dffe1)}
+.tile.matched .frontplate:after{content:'✓';position:absolute;right:2px;top:2px;border-radius:100%;background:var(--own,#a4ffd1);color:#0d493d;font:bold .92rem/1.15rem var(--comic);width:1.2rem;text-align:center}
+.tile:focus-visible{outline:3px solid #ffff68;outline-offset:2px}
+
+/* Four in a Row */
+.four .board-wing{width:min(60vw,calc(100dvh - 276px),620px)}
+.table-mode{margin-bottom:4px}
+.counters{font-size:.97rem;font-weight:bold;white-space:nowrap}
+.counters b{color:#fff;margin-right:5px}
+.coral,#fourStatus[data-team="1"]{color:#ff879e}
+.gold,#fourStatus[data-team="2"]{color:#ffe162}
+#fourStatus{text-align:center;padding:1px 0 2px}
+/* The disc that waits above the board. */
+#fourHand{position:relative;margin:0 calc(1.8% + 3px);padding-top:11.6%;transition:opacity .15s}
+#fourHand.off{opacity:0}
+.hand{position:absolute;bottom:2px;left:calc(var(--col,3)*100%/7);width:calc(100%/7);display:grid;place-items:center;transition:left .11s ease-out}
+.hand .disc{width:74%;margin:0;animation:hover 1.2s ease-in-out infinite alternate}
+@keyframes hover{to{transform:translateY(-5%)}}
+#fourGrid{display:grid;grid-template-columns:repeat(7,1fr);background:linear-gradient(155deg,#6243d5,#352092);border:3px solid #b798fc;border-radius:18px;padding:0 1.8% 2.2%;box-shadow:0 7px #16082e,0 15px 30px #05002255}
+#fourGrid button{min-width:0;padding:0 5%;display:flex;flex-direction:column;align-items:center;border-radius:11px;gap:0}
+#fourGrid button[aria-disabled=true]{cursor:default}
+#fourGrid button.hinted{background:#5df7ee52}
+#fourGrid b{font:1rem/1.7 var(--pixel);color:#eee4ff}
+.disc{display:block;width:100%;aspect-ratio:1;border-radius:50%;margin:5% 0;background:#160b38;box-shadow:inset 0 5px 0 #08031b7a,0 2px #c2a7ff66}
+.disc.team1{--coin:#ff4779;--edge:#b21056}
+.disc.team2{--coin:#ffde37;--edge:#ec8c2d}
+.disc.team1,.disc.team2{background:radial-gradient(ellipse at 34% 20%,#ffffff90 0 5%,transparent 6%),radial-gradient(circle,var(--coin) 52%,var(--edge) 53% 58%,var(--coin) 60%);box-shadow:inset 0 -4px 0 var(--edge),inset 0 3px 2px #fff8,0 2px 4px #0d093c88}
+#fourGrid[data-team="1"] .landing{box-shadow:inset 0 0 0 3px #ff4779b0}
+#fourGrid[data-team="2"] .landing{box-shadow:inset 0 0 0 3px #ffde37b0}
+.disc.newest{outline:2px solid #fffb;outline-offset:-6px}
+.disc.winning{outline:3px solid white;outline-offset:-1px;filter:drop-shadow(0 0 6px #fffc)}
+@media(hover:hover){
+ .tile:not(.revealed):hover .backplate{background-color:#6122bb;border-color:var(--game);filter:brightness(1.2)}
+ #fourGrid button[aria-disabled=false]:hover{background:#ffffff24}
+}
+@media(max-width:780px){
+ .table-game{flex-direction:column;gap:18px}
+ .table-game .board-wing,.table-aside{width:min(93vw,550px);min-width:0}
+ .memory[data-size] .board-wing{width:min(93vw,550px)}
+ .table-aside{padding:13px;display:grid;gap:11px;grid-template-columns:1fr auto;align-items:center}
+ #arcade .table-aside h3{display:none}
+ .taken span{width:78px}
+ .table-aside p,.table-aside .levels,.table-aside .goals,.table-actions{grid-column:1/-1}
+ .table-aside p{font-size:.9rem}
+ .table-actions .primary{flex-basis:auto}
+ #pairNote{font-size:.95rem;padding:9px;min-height:50px;grid-row:1}
+ #mixAgain{font-size:.89rem;padding:8px;grid-row:1;grid-column:2}
+ .score-strip div,.score-strip b{font-size:.83rem}
+ .score-strip div{padding:2px 6px}
+ .table-mode .choose button{padding:6px 9px}
+ .counters{font-size:.84rem}
+ #fourGrid b{font-size:.87rem}
+}
+@media(max-width:415px){.table-mode .choose button{font-size:.8rem;padding:6px 7px}.counters{font-size:.76rem}.counters b{margin-right:2px}}
+/* A phone on its side: the board on the left, everything else next to it. */
+@media(orientation:landscape) and (max-height:550px){
+ .chesslayout,.table-game{display:grid;grid-template-columns:auto minmax(220px,370px);grid-template-rows:auto auto 1fr;justify-content:center;align-items:start;gap:6px 18px;width:100%;--high:calc(100dvh - 66px)}
+ .chess-left,.table-game .board-wing{display:contents}
+ .chess-modes,#checkStatus,.chess-panel,.table-mode,.score-strip,#fourStatus,.table-aside{grid-column:2;width:auto;margin:0}
+ #checkStatus{min-height:24px;font-size:.95rem}
+ /* The board stays where it is while the panel next to it is scrolled. */
+ .board-row{grid-area:1/1/4/2;position:sticky;top:8px}
+ .board-rim{flex:none;width:var(--high)}
+ .chess-panel{padding:10px}
+ #pairGrid{grid-area:1/1/4/2;width:calc(var(--high) - 6px)}
+ .memory[data-size=medium] #pairGrid{width:calc(var(--high)*1.21)}
+ #fourHand{grid-area:1/1/2/2;width:calc(var(--high)*.9 - 14px);margin:0 auto;padding-top:34px}
+ #fourGrid{grid-area:2/1/5/2;width:calc(var(--high)*.9)}
+ #fourStatus{text-align:left}
+ .hand .disc{width:32px}
+ .table-mode{flex-wrap:wrap}
+ #arcade .table-aside h3{display:none}
+ .table-aside{padding:11px;gap:10px}
+ .table-aside p{font-size:.88rem}
+ .table-actions .primary{flex-basis:auto}
+ #pairNote{min-height:46px;padding:8px 10px}
+ .levels button{flex-direction:row;justify-content:center;gap:5px;padding:4px 2px;font-size:.8rem}
+ .levels .face{width:25px;height:25px}
+ .levels .beaten::after{top:-6px;left:-3px;margin:0;transform:rotate(-20deg)}
+ #verdict{min-height:70px;padding:7px}
+}
+@media(prefers-reduced-motion:reduce){.tile span{transition:none}.tile,.hand .disc{animation:none}.hand,.evalbar i{transition:none}}
