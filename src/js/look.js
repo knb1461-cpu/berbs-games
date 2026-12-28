@@ -21,14 +21,23 @@ function applyLook(){
   knob.title='Theme: '+THEME_NAME[theme];knob.setAttribute('aria-label','Theme: '+THEME_NAME[theme]+'. Press to change');
   drawStars(theme);
 }
+let fade=null;
 function setTheme(theme){
   save('setting.theme',theme);
   if(!document.startViewTransition||root.dataset.fx!=='full'||prefersReduced.matches){applyLook();return}
   // The browser drops the fade when the next one starts or the tab is hidden, and reports that as an error.
   // The theme itself still changes, so there is nothing to do about it.
-  const fade=document.startViewTransition(applyLook);
-  themeShown=fade.ready.catch(()=>{});fade.finished.catch(()=>{});
+  const mine=fade=document.startViewTransition(applyLook);
+  themeShown=mine.ready.catch(()=>{});mine.finished.catch(()=>{}).then(()=>{if(fade===mine)fade=null});
 }
+// While the old and the new colors fade into each other, the browser gives every click to the page as a whole and not to
+// the button under it. So the fade ends right there, and the click goes where it was meant to go.
+document.addEventListener('click',e=>{
+  if(!fade||e.target!==root)return;
+  fade.skipTransition();fade=null;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  if(el&&el!==root)el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:e.clientX,clientY:e.clientY}));
+},true);
 
 // ---- stars: three small tiles made once, then moved and faded by CSS alone. They are SVG text, because
 // drawing them on a canvas made the page wait half a second for the graphics card while it was opening.

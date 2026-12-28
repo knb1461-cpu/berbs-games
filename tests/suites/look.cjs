@@ -9,7 +9,12 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
       await p.go(BASE+'?'+th+'#/settings');await sleep(300);t.same((await p.eval('__first')).split('|')[0],th,'first picture');t.ok(await p.eval("document.querySelector('input[name=set-theme][value="+th+"]').checked"),'radio')}
     t.ok(new Set(seen).size===3,'two themes look the same: '+seen);
   });
-  await t('the theme button walks through all three',async()=>{const s=[];for(let i=0;i<3;i++){await p.click('#themeKnob');await sleep(450);s.push((await attr()).theme)}t.same(s,['light','classic','dark']);t.ok(await p.eval("document.querySelector('input[name=set-theme][value=dark]').checked"),'Settings page did not follow')});
+  const shows=th=>p.until("document.documentElement.dataset.theme==='"+th+"'",8000);
+  await t('the theme button walks through all three',async()=>{const s=[];for(const th of ['light','classic','dark']){await p.click('#themeKnob');await shows(th);s.push(th)}t.same(s,['light','classic','dark']);t.ok(await p.eval("document.querySelector('input[name=set-theme][value=dark]').checked"),'Settings page did not follow')});
+  await t('a second press while the colors still fade counts too',async()=>{
+    const slow=await p.eval("(()=>{const s=document.createElement('style');s.id='slowFade';s.textContent='::view-transition-old(root),::view-transition-new(root){animation-duration:4s!important}';document.head.append(s);return !!document.startViewTransition&&document.documentElement.dataset.fx==='full'})()");
+    await p.click('#themeKnob');await shows('light');await p.click('#themeKnob');await shows('classic');await p.click('#themeKnob');await shows('dark');await p.eval("document.querySelector('#slowFade').remove();1");await p.until("!document.getAnimations().some(a=>a.effect&&(a.effect.pseudoElement||'').startsWith('::view-transition'))",9000);return slow?'with fades of 4 s':'no fade here';
+  });
   await t('pressing the theme button very fast causes no errors',async()=>{await p.eval("for(let i=0;i<6;i++)document.querySelector('#themeKnob').click();1");await sleep(500);t.same((await attr()).theme,'dark');t.same(p.problems,[])});
   await t('effects: full, light, auto',async()=>{
     const glass=()=>p.eval("getComputedStyle(document.querySelector('.bar')).backdropFilter");
@@ -54,7 +59,7 @@ const {launch,sleep,suite,BASE}=require('../driver.cjs');
     await p.go(BASE+'?p#/profile');await sleep(250);t.same(await p.eval("[document.querySelector('#nameBox').value,document.querySelector('.faces input:checked').value]"),['<i>Bo</i>','pig']);
     await p.eval("document.querySelector('#nameBox').value='';document.querySelector('#nameBox').dispatchEvent(new Event('input'));1");t.same(await p.eval("document.querySelector('#who').textContent.trim()"),'Guest');
   });
-  await t('a theme picked in one tab shows up in the other',async()=>{const q=await b.open(BASE+'?q#/home',[1366,768]);await sleep(200);await p.click('#themeKnob');await sleep(300);t.same(await q.eval('document.documentElement.dataset.theme'),'light');await q.close()});
+  await t('a theme picked in one tab shows up in the other',async()=>{const q=await b.open(BASE+'?q#/home',[1366,768]);await sleep(200);await p.click('#themeKnob');await q.until("document.documentElement.dataset.theme==='light'",8000);await q.close()});
   await t('damaged settings fall back to normal ones',async()=>{
     await p.eval("for(const k of ['setting.theme','setting.fx','setting.motion','setting.boot','setting.hours','recent','favorites','hiddenNews','profile','sounds','best.snake','equippedName','nameCollection','seenUpdate'])localStorage.setItem('berbs.games.'+k,k.length%2?'{broken':'{\"a\":[1,null]}');1");
     for(const h of ['home','games','mini','recent','favorites','whats-new','profile','settings']){await p.go(BASE+'?d='+h+'#/'+h);await sleep(150);t.ok(await p.eval("document.querySelector('#view').childElementCount>0"),h)}t.same((await attr()).theme,'dark');
