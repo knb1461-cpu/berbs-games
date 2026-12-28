@@ -128,7 +128,7 @@ function browserName(){
 }
 function readyFeedback(){
   const form=$('#feedbackForm');if(!form)return;
-  const box=form.elements.message,wrong=$('#msgWrong'),button=$('#msgGo');
+  const box=form.elements.message,wrong=$('#msgWrong'),button=$('#msgGo'),left=()=>!form.isConnected;   // went to another page before the answer came
   let last='',ticket='';   // the same message keeps its ticket, so it is stored once even when an answer got lost
   box.oninput=()=>{$('#msgCount').textContent=box.value.length?box.value.length+' / 2000':''};
   form.onsubmit=async e=>{
@@ -138,8 +138,12 @@ function readyFeedback(){
     if(last!==JSON.stringify(send)){last=JSON.stringify(send);ticket=randomId()}
     try{
       await (Account.state()==='in'?Api.ask:Api.open)('feedback',{...send,ticket});
-      tone([659,784,988],.07);form.outerHTML='<h2>'+icon('i-check')+'Sent. Thank you!</h2><p>Berb gets to it soon. There is no answer box, so watch What\'s New.</p><div class="btn-row"><a class="btn go" href="#/home">Back to games</a></div>';
+      tone([659,784,988],.07);if(left()){tell('Your message was sent. Thank you!',3600);return}
+      form.outerHTML='<h2>'+icon('i-check')+'Sent. Thank you!</h2><p>Berb gets to it soon. There is no answer box, so watch What\'s New.</p><div class="btn-row"><a class="btn go" href="#/home">Back to games</a></div>';
       announce('Your message was sent.');
-    }catch(e){wrong.textContent=Api.why(e);wrong.hidden=false;button.disabled=false;tone([330,247],.12)}
+    }catch(e){
+      const why=Api.why(e);wrong.textContent=why;wrong.hidden=false;button.disabled=false;tone([330,247],.12);
+      if(left())tell('Your message was not sent. '+why,6000);
+    }
   };
 }

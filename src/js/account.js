@@ -12,18 +12,20 @@ const Account=(()=>{
     const b=Store.book(),s=Api.session();
     return !b?'guest':s&&s.uid===b.uid&&s.refresh?'in':'over';
   }
+  const owner=()=>(Store.book()||{}).uid||'';
+  let picked=[];   // changes to the player card that the server has not answered yet
   function player(){
     if(!['in','over'].includes(state()))return null;
     const m=Cloud.me(),s=Api.session();
-    return m&&m.player||{username:s&&s.username||'',name:'',avatar:'duck',card:'midnight'};
+    return Object.assign({},m&&m.player||{username:s&&s.username||'',name:'',avatar:'duck',card:'midnight'},...picked);
   }
   const won=()=>{const m=Cloud.me();return m&&Array.isArray(m.won)?m.won:[]};
   const isAdmin=()=>{const m=Cloud.me();return state()==='in'&&!!m&&m.admin===true};
   const gameOpen=()=>new Api.Problem('open','A game is still open in another tab. Close it first, so its progress is saved, then try again.');
   const noRoom=()=>new Api.Problem('room','This browser has no room left for a second set of saves. Nothing was changed. A backup from Settings and a cleaned-up browser help.');
   // The page keeps favorites, settings and the like in memory. After a swap all of that is read again.
-  const mark=()=>state()+((Store.book()||{}).uid||'');
-  function redraw(){seen=mark();reloadMemory();drawWho();if(!launcher.hidden)drawMenus(page)}
+  const mark=()=>state()+owner();
+  function redraw(){seen=mark();picked=[];reloadMemory();drawWho();if(!launcher.hidden)drawMenus(page)}
 
   // Progress that has not reached the cloud waits in this browser until its owner signs in here again.
   function park(b){
@@ -37,7 +39,8 @@ const Account=(()=>{
 
   // The account's saves take the place of what is here. What was here is kept aside and comes back when signing out.
   async function enter(username,password){
-    if(state()==='in')throw new Api.Problem('open','Somebody is signed in here already. Sign out first.');
+    const taken=()=>new Api.Problem('open','Somebody is signed in here already. Sign out first.');
+    if(state()==='in')throw taken();
     if((await gamesOpen()).length)throw gameOpen();
     const tokens=await Api.signIn(username,password),token=tokens.access_token,uid=tokens.user.id,slow={timeout:25000};
     let made=false;   // is this account only a few minutes old?
@@ -49,6 +52,7 @@ const Account=(()=>{
       try{
         await Api.inTurn('cloud',async()=>{
           const b=Store.book();
+          if(b&&b.uid!==uid&&state()==='in')throw taken();   // another tab was faster
           // The same person again, after the sign-in ran out: the copy here stays, and the next look compares it.
           if(b&&b.uid===uid){Store.set('session',session);Store.set('me',info);return}   // enter() goes on below
           const items={},slots={},parked=Store.get('parked.'+uid),keep={session,me:info,...(b?park(b):{})};
@@ -65,7 +69,7 @@ const Account=(()=>{
       made=Date.parse(mine.now)-Date.parse(mine.player.since)<3e5;
     }catch(e){Api.signOut(token);throw e}
     Cloud.reset();redraw();
-    await Cloud.look();
+    Cloud.look();   // on its own: nobody has to wait for it
     return {made};
   }
 
@@ -93,10 +97,14 @@ const Account=(()=>{
 
   const join=input=>Api.open('signup',input,{timeout:25000});
   const recover=(username,code,password)=>Api.open('recover',{username,code,password},{timeout:25000});
+  // Quick changes to the card go one after the other, and never while the saves are being compared. That way an old answer
+  // cannot land on top of a newer one. Until the last one is here, the page shows what was picked.
   async function change(patch){
-    const r=await Api.ask('profile.set',patch);
-    Cloud.remember({player:r.player});drawWho();return r.player;
+    const who=owner();picked.push(patch);
+    try{await Api.inTurn('cloud',async()=>{if(owner()===who)Cloud.remember({player:(await Api.ask('profile.set',patch)).player})})}
+    finally{picked=picked.filter(p=>p!==patch)}
   }
+  window.addEventListener('pagehide',()=>{const sent=picked.length&&state()==='in'&&Api.shout('profile.set',Object.assign({},...picked));if(sent)sent.catch(()=>{})});
   // Supabase ends every sign-in when the password changes, this one too. So this page signs in again right away.
   let settling=false;
   async function newPassword(password,next){

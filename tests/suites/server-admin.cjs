@@ -138,8 +138,11 @@ const MIN=6e4,HOUR=36e5;
     const log=(await boss.boss('admin.log')).log,text=JSON.stringify(log),all=text+JSON.stringify(s.schema.order.map(n=>s.db.prepare('select * from '+n).all()));for(const a of ['set up','unlocked','unlock refused','key added','key switched off','announcement added','settings changed','new recovery code for a player','PIN changed'])t.ok(text.includes('"'+a+'"'),a+' is missing');
     for(const secret of [boss.pin,boss.admin,boss.token,boss.password,CODE,...boss.codes])t.ok(!all.includes(secret),'a secret is stored in plain text');
   });
+  await t('the password alone cannot delete the account that runs the dashboard',async()=>{
+    await fresh();t.same((await boss.call('account.delete',{password:boss.password})).code,'admin');t.same((await boss.boss('account.delete',{password:boss.password})).code,'admin');t.same([s.count('admins'),(await boss.boss('admin.data')).ok],[1,true]);
+  });
   await t('the last way back in: a new set-up code replaces admin, keys, codes and sessions',async()=>{
-    await fresh();s.skip(61*MIN);await fresh();const before={...boss};s.settings.ADMIN_SETUP_CODE=word()+word();const heir=await makeAdmin(s,'NewBoss');t.same([(await before.call('me')).admin,(await heir.call('me')).admin,s.count('admins')],[false,true,1]);t.same((await before.call('admin.data',{admin:before.admin})).code,'locked');t.same((await unlock(before,before)).status,403);
+    await fresh();s.skip(61*MIN);await fresh();const before={...boss};s.settings.ADMIN_SETUP_CODE=word()+word();const heir=await makeAdmin(s,'NewBoss');t.same([(await before.call('me')).admin,(await heir.call('me')).admin,s.count('admins')],[false,true,1]);t.same((await before.call('admin.data',{admin:before.admin})).code,'locked');t.same((await unlock(before,before)).status,403);t.ok((await before.call('account.delete',{password:before.password})).ok,'the old admin is a normal player now');
     t.ok((await heir.boss('admin.data')).ok);s.settings.ADMIN_SETUP_CODE=CODE;s.skip(61*MIN);heir.token=(await enter(s,'NewBoss',heir.password)).token;t.same((await heir.call('admin.setup',{code:CODE,pin:digits(),key:publicPart(await makeKey())})).code,'setup-code','an old set-up code works again');
   });
   process.exitCode=t.done()?1:0;

@@ -68,7 +68,7 @@ function drawCard(){
 // Guests keep their card in this browser. With an account the server checks it and keeps it. Answers '' or what is wrong.
 async function saveCard(patch){
   let wrong='';
-  if(Account.state()==='in')try{await Account.change(patch)}catch(e){wrong=Api.why(e)}
+  if(Account.player())try{await Account.change(patch)}catch(e){wrong=Api.why(e)}
   else{
     Object.assign(profile,patch);
     if(!save('profile',{...profile,name:profile.name.trim()}))tell('Your card will last until you close this page.');
@@ -86,7 +86,7 @@ function readyCard(){
     clearTimeout(nameTimer);
     if(next.error){say(next.error,true);return}
     say('Saving...');
-    nameTimer=setTimeout(async()=>{const wrong=await saveCard({name:next.name});say(wrong||'Saved in your account.',!!wrong)},700);
+    nameTimer=setTimeout(async()=>{if(!Account.player())return;const wrong=await saveCard({name:next.name});say(wrong||'Saved in your account.',!!wrong)},700);
   };
   $$('input[name=face]').forEach(r=>r.onchange=async()=>{
     $('#bigFace').innerHTML=avatar(r.value);r.value==='duck'?quack():tone([659,880],.07);
@@ -149,7 +149,7 @@ function accountPage(){
     '<section class="pane"><h2>'+icon('i-key')+'Your account</h2>'+line('Username',escText(p.username)+(Number.isFinite(Date.parse(p.since))?', since '+escText(shortDay(p.since)):''),knob('leave','Sign out','go'))+
       line('Password','Changing it signs out every other device.',knob('password','Change'))+line('Recovery code','Lost it? A new one makes the old one useless.',knob('code','New code'))+
       line('Other devices','For when you forgot to sign out somewhere.',knob('others','Sign them out'))+'</section>'+
-    '<section class="pane"><h2>Your data</h2>'+line('Download everything','All saves, older versions and achievements in one file.',knob('download','Download'))+line('Delete account','Gone for good, with everything in it.',knob('delete','Delete','ghost risky-text'))+STORED+'</section></div></div>';
+    '<section class="pane"><h2>Your data</h2>'+line('Download everything','All saves, older versions and achievements in one file.',knob('download','Download'))+(Account.isAdmin()?line('Delete account','Not possible while this account runs the dashboard. Set up the dashboard with another account first.',''):line('Delete account','Gone for good, with everything in it.',knob('delete','Delete','ghost risky-text')))+STORED+'</section></div></div>';
 }
 
 // ---- choosing between two saves. The same boxes are used before a game starts (play.js) and on the account page.
@@ -161,6 +161,7 @@ const twoSaves=slot=>'<div class="save-picks">'+saveBoxes(slot).map(([id,title,t
 const pickOne=(name,options,now)=>'<div class="save-picks">'+options.map(([id,title,text,small])=>'<label class="save-pick"><input type="radio" name="'+name+'" value="'+escText(id)+'"'+(String(id)===String(now)?' checked':'')+'><b>'+escText(title)+'</b><span>'+escText(text||'An empty save')+'</span><small>'+escText(small)+'</small></label>').join('')+'</div>';
 async function chooseSave(slot){
   await Cloud.look({only:[slot]});
+  if(page!=='profile')return;   // gone to another page before the answer came
   if(Cloud.state[slot]!=='clash'){tell(Cloud.state[slot]==='same'?'That is sorted out already.':Cloud.status().text,4200);drawCloud();return}
   const done=await dialog({title:'Which save do you want?',wide:true,yes:'Use this one',html:'<p>'+escText(Rules.SLOTS[slot].label)+' was played on two computers, and the saves are different. The one you do not pick stays in your account as an older version.</p>'+pickOne('which',saveBoxes(slot),'mine'),
     run:v=>Cloud.choose(slot,v.which)});
@@ -169,6 +170,7 @@ async function chooseSave(slot){
 const WHY={'replaced by your choice':'Replaced when you picked another one','not picked':'The one you did not pick','before going back':'From before you went back'};
 async function showOlder(slot){
   const list=await Cloud.history(slot);
+  if(page!=='profile')return;
   if(!list.length){tell('There are no older versions of this save yet.',3600);return}
   const when=c=>new Date(c.at).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
   const done=await dialog({title:'Older versions',wide:true,yes:'Bring it back',html:'<p>'+escText(Rules.SLOTS[slot].label)+'. The save you have now becomes an older version itself, so you can always switch back.</p>'+
@@ -277,17 +279,20 @@ function readyForm(sub){
     busy=true;button.disabled=true;button.textContent='One second...';wrong.hidden=true;
     let bad='';try{bad=await f.run(Object.fromEntries(new FormData(form)))||''}catch(e){bad=Api.why(e)}
     busy=false;button.disabled=false;button.textContent=f.yes;
-    if(bad){wrong.textContent=bad;wrong.hidden=false;tone([330,247],.12)}
+    if(bad){wrong.textContent=bad;wrong.hidden=false;tone([330,247],.12);if(!form.isConnected)tell(bad,5200)}   // the form is gone when somebody left the page
   };
   const empty=[...form.querySelectorAll('input:not([type=checkbox])')].find(i=>!i.value);
   if(empty&&matchMedia('(hover:hover)').matches)empty.focus({preventScroll:true});
 }
-// Signed in: show the profile, then ask about progress on this computer, then say what is new.
+// Signed in: show the profile, then ask about progress on this computer, then say what is new. On a slow connection
+// somebody may have gone to another page by now. They stay there, and only the question about their progress comes.
 async function arrive(back){
+  const here=page==='profile';
   tone([523,659,784,1047],.08);
-  if(location.hash==='#/profile')refreshPage();else location.hash='#/profile';
+  if(!here)tell('You are signed in, '+displayName()+'.',3600);
+  else if(location.hash==='#/profile')refreshPage();else location.hash='#/profile';
   await offerProgress(false);
-  if(back&&Account.state()==='in')await welcomeBack();
+  if(back&&here&&Account.state()==='in')await welcomeBack();
 }
 // The recovery code is shown exactly once: the server keeps only a scrambled form of it.
 function showCode(code,username,why){
@@ -317,7 +322,7 @@ const DO={
     if(Cloud.unsent().length&&Cloud.status().dot!=='ok'&&!await question('Sign out now?','<p>Some of your progress is not in the cloud yet. If it cannot be sent now, it waits in this browser until you sign in here again.</p>','Sign out'))return;
     const waiting=await Account.leave();
     tell(waiting?'Signed out. Some progress could not be sent. It waits in this browser until you sign in here again.':'Signed out. You are playing as a guest again.',waiting?6000:3200);
-    location.hash='#/profile';
+    if(location.hash==='#/profile/account')location.hash='#/profile';   // the player may be on another page by now
   },
   async password(){
     const done=await dialog({title:'Change password',yes:'Change it',html:ownerField()+secretField('password','Password now','current-password')+secretField('next','New password','new-password','At least 8 characters.')+PEEK,

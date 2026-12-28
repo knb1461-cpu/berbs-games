@@ -118,8 +118,10 @@ actions['account.export']=async input=>{
   return {data:{app:'berbs-games',kind:'account-data',version:1,createdAt:iso(),player:card(me),achievements:won,saves:saves.map(unpack),olderSaves:history.map(unpack),feedback}};
 };
 // Deletes the sign-in and with it everything that belongs to the account. The database removes the rest by itself.
+// Not for the account that runs the dashboard: its password alone must never be enough to take the dashboard away.
 actions['account.delete']=async input=>{
   const me=await player(input);
+  if(await isAdmin(me.id))refuse('admin','This account runs the dashboard, so it cannot be deleted. Set up the dashboard with another account first.');
   await checkPassword(me,input.password);
   const done=await auth('DELETE',userPath(me.id),{secret:true});
   if(!done.ok)authFault(done);

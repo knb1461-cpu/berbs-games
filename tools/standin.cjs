@@ -9,6 +9,9 @@ const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:f
 const {buildApi,root}=require('./build.cjs');
 const createApi=()=>new Function(buildApi()+'\nreturn createApi')();
 const FUNCTION='/functions/v1/berbs-api';
+// LAG=300 makes it as slow as a server far away: each way takes up to 300 ms, never the same, so answers can also overtake
+// each other.
+const LAG=Number(process.env.LAG)||0,onTheWay=()=>LAG?new Promise(go=>setTimeout(go,Math.random()*LAG)):null;
 
 // ---- schema.sql, line by line into SQLite. Anything this does not know stops with an error instead of being skipped.
 function readSchema(sql){
@@ -175,7 +178,7 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
   }
 
   // ---- the gate in front of both: which key came with the request?
-  let down=false,lost=null,losses=0;const seen=[],silent=new Set();
+  let down=false,lost=null,losses=0,late=null,delay=0;const seen=[],silent=new Set();
   async function answer(request){
     const url=new URL(request.url),h=request.headers,cors={'access-control-allow-origin':'*'},reply=(status,body,extra)=>new Response(body===null||status===204?null:JSON.stringify(body),{status,headers:{...cors,...extra,...(body===null?{}:{'content-type':'application/json; charset=utf-8'})}});
     if(url.pathname===FUNCTION)return handler(request);
@@ -208,6 +211,9 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
     // Requests that fit are carried out, but their answer never arrives. Chrome repeats a request by itself when a
     // connection breaks, so losing one answer is something else than losing all of them.
     loseAnswer:(test,times=Infinity)=>{lost=test;losses=times},
+    // The answers to requests that fit take that many milliseconds longer. Instead of a number it can be a promise: then
+    // they wait for that, however slow the computer is.
+    slow:(test,wait=0)=>{late=test;delay=wait},
     count:table=>db.prepare('select count(*) n from '+table).get().n,
     // For the Node tests: call('me',{token}) gives back {status, ...answer}
     async call(action,input={},headers={}){
@@ -222,8 +228,11 @@ function standin({setupCode='',env:more={},keepPage=0,oldKeys=false}={}){
         if(down==='silent'){silent.add(req.socket);return}
         if(down){req.socket.destroy();return}
         const parts=[];req.on('data',x=>parts.push(x));req.on('end',async()=>{
+          await onTheWay();
           const body=Buffer.concat(parts),r=await answer(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:Object.entries(req.headers).filter(([k])=>!['host','connection','content-length','transfer-encoding'].includes(k)),body:body.length?body:undefined})).catch(e=>new Response(String(e&&e.stack||e),{status:500}));
           if(lost&&losses>0&&lost(req.url+' '+body)){losses--;req.socket.destroy();return}
+          if(late&&late(req.url+' '+body))await (typeof delay==='number'?new Promise(go=>setTimeout(go,delay)):delay);
+          await onTheWay();
           res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
         });
       });

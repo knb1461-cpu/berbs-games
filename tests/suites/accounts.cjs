@@ -1,7 +1,7 @@
 'use strict';
 // Two computers, one player: joining, the player card, signing in somewhere else and signing out again.
-const {launch,sleep,suite}=require('../driver.cjs'),{wheelie,word}=require('../server.cjs');
-const {world,visit,saved,all,text,goTo,askOpen,yes,no,submit,keepCode,signIn,session,calm,stored,real,played}=require('../cloud.cjs');
+const {launch,sleep,suite}=require('../driver.cjs'),{wheelie,word,join}=require('../server.cjs');
+const {world,visit,saved,all,text,note,goTo,fill,askOpen,yes,no,noMore,submit,keepCode,signIn,session,gate,soon,calm,stored,real,played}=require('../cloud.cjs');
 const HOME='berbs.games.',ME='Test_Rider7',pass=word();
 const first={...wheelie({cash:9100,earned:7700,distance:940,best:12,owned:[0,3]}),[HOME+'best.snake']:'240',[HOME+'best.pig']:'9',[HOME+'favorites']:'["drift","snake"]',[HOME+'nameCollection']:'[{"name":"Zed_9","tier":3}]',
   [HOME+'profile']:'{"name":"Captain","avatar":"pig","card":"grape"}',[HOME+'setting.theme']:'"light"',[HOME+'recent']:'[{"id":"snake","at":1767000000000,"n":4}]'};
@@ -53,6 +53,23 @@ const second={...wheelie({cash:1600,earned:100,distance:300,best:2}),[HOME+'best
       const no=await a.eval("await (async()=>{const s=JSON.parse(localStorage.getItem('berbs.account.session'));const r=await fetch('"+s.url+s.FUNCTION+"',{method:'POST',body:JSON.stringify({action:'profile.set',token:s.access,card:'gold'})});return (await r.json()).code})()");
       t.same([no,stored(s,ME).card],['card','sunset'],'the server gives a locked theme to whoever asks for it');
     });
+    await t('quick picks on the player card: a late answer never puts the old one back',async()=>{
+      const kept=(p,avatar,card)=>p.until("(()=>{const x=JSON.parse(localStorage.getItem('berbs.account.me')).player;return x.avatar==='"+avatar+"'&&x.card==='"+card+"'})()");
+      const quick=async(p,face,avatar,pick,card)=>{
+        await p.eval("window.cards=[];new MutationObserver(()=>cards.push(document.querySelector('#idCard').dataset.card)).observe(document.querySelector('#idCard'),{attributes:true,attributeFilter:['data-card']});1");
+        s.slow(x=>/"avatar":/.test(x),900);await p.click('.faces label:nth-child('+face+') .face');await p.click('.card-picks label:nth-child('+pick+') input');
+        await kept(p,avatar,card);await sleep(1200);s.slow(null);await kept(p,avatar,card);t.same([...new Set(await p.eval('cards'))],[card],'the card went back and forth');t.same([stored(s,ME).avatar,stored(s,ME).card],[avatar,card]);
+      };
+      await quick(a,2,'love',4,'mint');
+      // The same in a browser that has no locks.
+      one.early="Object.defineProperty(Navigator.prototype,'locks',{value:undefined})";const c=await one.open(base+'?nolocks#/profile',[1366,768]);one.early='';await c.until("!document.querySelector('#boot')&&!!document.querySelector('#idCard')");await calm(c);
+      t.same(await c.eval('typeof navigator.locks'),'undefined');await quick(c,1,'duck',2,'grape');
+      // The page is just asking how the account is doing when the card changes. By the time that answer comes, it is old.
+      let asked=0;const ask=async p=>{asked=0;s.slow(x=>/"action":"me"/.test(x)&&++asked>0,900);await p.eval("dispatchEvent(new Event('online'));1");await soon(()=>asked>0,9000,'it did not ask')};
+      await ask(a);await a.click('.card-picks label:nth-child(3) input');await kept(a,'duck','sunset');await calm(a);t.same([JSON.parse(await saved(a,'berbs.account.me')).player.card,await a.eval("document.querySelector('#idCard').dataset.card")],['sunset','sunset'],'the old answer won');
+      // Picked, and closed in the same moment.
+      await ask(c);await c.click('.faces label:nth-child(5) .face');await c.close();s.slow(null);await soon(()=>stored(s,ME).avatar==='star',9000,'the last pick got lost');
+    });
     await t('a reload and a second tab stay signed in',async()=>{
       await a.go(base+'?again#/profile/account');await calm(a);t.ok(/Signed in as Test_Rider7/.test(await text(a,'#view')));await a.shot('acc-account');
       const c=await one.open(base+'?tab#/profile',[1366,768]);await c.until("!document.querySelector('#boot')");t.same(await text(c,'#who'),'Speedy Duck');await c.close();
@@ -77,6 +94,15 @@ const second={...wheelie({cash:1600,earned:100,distance:300,best:2}),[HOME+'best
       await goTo(b,'#/profile/account');await b.click('[data-do=leave]');await b.until("/Signed out/.test(document.querySelector('#notice').textContent)");
       t.same(await played(b),played(second));t.same(await b.eval("document.documentElement.dataset.theme"),'classic');t.same(await session(b),null);
       const left=JSON.stringify(await all(b));t.ok(!/access-|Speedy|Zed_9/.test(left),'something is left: '+left.slice(0,200));t.same(await text(b,'#who'),'Guest');
+    });
+    await t('a slow connection: whoever goes to another page while signing in stays there and hears how it went',async()=>{
+      const send=async(p,username,password)=>{await goTo(p,'#/profile/sign-in');await fill(p,'#signForm',{username,password});await p.click('#signGo')},away=async say=>{await goTo(b,'#/games');await b.until('('+say+").test(document.querySelector('#notice:not([hidden])').textContent)");t.same([await b.eval('location.hash'),await b.eval("document.querySelector('#ask').open")],['#/games',false])};
+      let door=gate(s,x=>/grant_type=password/.test(x));await send(b,ME,word());await door.here();await goTo(b,'#/games');door.open();await away(/do not belong together/);t.same(await session(b),null);
+      // Two tabs, two players, the same moment. The slower one is told, and nothing gets mixed up.
+      const other=await join(s,'Test_Other'),c=await two.open(base+'?other#/profile',[1366,768]);await c.until("!document.querySelector('#boot')");door=gate(s,x=>/"action":"saves\.get"/.test(x)&&!x.includes('"slot"'));
+      await send(c,other.username,other.password);await door.here();s.slow(null);t.same(await signIn(b,ME,pass),'');door.open();await c.until("/signed in here already/.test(document.querySelector('#signWrong')?.textContent||document.querySelector('#notice').textContent)");t.same([(await session(b)).username,await played(b)],[ME,await played(a)]);await c.close();
+      await noMore(b);await goTo(b,'#/profile/account');await b.click('[data-do=leave]');await b.until("/Signed out/.test(document.querySelector('#notice').textContent)");
+      door=gate(s,x=>/"action":"saves\.get"/.test(x));await send(b,ME,pass);await door.here();await goTo(b,'#/games');door.open();await away(/You are signed in, Speedy Duck/);await calm(b);
     });
     await t('the page talks to the website and the account server, and to nobody else',async()=>{
       const asked=[...one.asked,...two.asked].filter(u=>!/^(data|blob|about|chrome|devtools)/.test(u));t.ok(asked.some(u=>u.startsWith(s.url+'/functions/v1/berbs-api'))&&asked.some(u=>u.startsWith(s.url+'/auth/v1/')),'nothing was recorded');

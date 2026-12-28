@@ -24,6 +24,13 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
   ask.dataset.must=must?'yes':'no';ask.classList.toggle('wide',wide);
   return new Promise(done=>{
     let answer=null,busy=false,gone=false;
+    // The browser reports a closed box only when it draws the next picture, and a tab in the background draws none. What
+    // stood in the box may be secret, so that goes right away.
+    const finish=()=>{
+      gone=true;ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};
+      if(ask.open)ask.close();
+      $('#askBody').replaceChildren();done(answer);
+    };
     const go=async()=>{
       if(busy)return;
       const values=Object.fromEntries(new FormData(form));let problem='';
@@ -34,17 +41,18 @@ function showBox({title,html,yes='OK',no='Cancel',run=null,must=false,wide=false
         busy=false;good.disabled=false;ask.dataset.must=must?'yes':'no';
       }
       if(problem){wrong.textContent=problem;wrong.hidden=false;const first=form.querySelector('input:not([type=radio],[type=checkbox])');if(first)first.focus();return}
-      answer=values;ask.close();
+      answer=values;finish();
     };
     form.onsubmit=e=>{e.preventDefault();go()};
-    good.onclick=go;bad.onclick=()=>{if(!busy)ask.close()};
+    good.onclick=go;bad.onclick=()=>{if(!busy)finish()};
+    // Closed by a key, or by a tap next to it. When a box is open, the report is a late one about the box before.
     // Pressing Escape twice closes any dialog, whatever the page says. One that must be answered opens again.
     const end=()=>{
-      if(!answer&&!gone&&(must||busy)){ask.showModal();return}
-      ask.removeEventListener('close',end);ask.dataset.must='no';closeAsk=()=>{};$('#askBody').replaceChildren();done(answer);
+      if(ask.open)return;
+      if(must||busy)ask.showModal();else finish();
     };
     ask.addEventListener('close',end);
-    closeAsk=()=>{gone=true;ask.close()};
+    closeAsk=finish;
     ask.showModal();
     if(ready)ready(form);
     const field=form.querySelector('input:not([type=radio],[type=checkbox])');

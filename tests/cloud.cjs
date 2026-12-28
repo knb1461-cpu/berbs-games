@@ -73,6 +73,8 @@ async function play(b,home,id){
   return b.waitPage(p=>p!==home&&!p.closed&&p.eval('document.documentElement.dataset.mode==="game"&&location.hash==='+js(id==='drift'?'#drift-rng':'#wheelie-life')));
 }
 async function leave(g){await g.click('#goHome');for(let i=0;i<250&&!g.closed;i++)await sleep(80);if(!g.closed)throw Error('the game tab stayed open')}
+// Holds back the answers to requests that fit, until open() is called. here() waits until the first one is being held.
+function gate(s,fits){let open,held=false;const wait=new Promise(go=>{open=go});s.slow(x=>{const yes=fits(x);if(yes)held=true;return yes},wait);return {open:()=>{s.slow(null);open()},here:()=>soon(()=>held,40000,'the request never came')}}
 async function soon(test,ms,what){const end=Date.now()+ms;while(Date.now()<end){if(await test())return;await sleep(80)}throw Error(typeof what==='function'?await what():what)}
 // The dot in the corner is green: everything is in the account.
 const calm=(p,ms=30000)=>p.until("!!document.querySelector('#who .cloud-dot.is-ok')",ms);
@@ -85,4 +87,4 @@ function stored(s,username){
 // Chrome writes every refused request into the console, also the ones a test asks for on purpose.
 const real=(p,...expected)=>p.problems.filter(x=>!expected.some(e=>e.test(x)));
 
-module.exports={world,booted,visit,again,later,saved,all,played,setSite,text,note,goTo,fill,askOpen,askGone,yes,no,noMore,submit,keepCode,join,signIn,session,signedIn,play,leave,soon,calm,stored,real,js};
+module.exports={world,booted,visit,again,later,saved,all,played,setSite,text,note,goTo,fill,askOpen,askGone,yes,no,noMore,submit,keepCode,join,signIn,session,signedIn,play,leave,gate,soon,calm,stored,real,js};

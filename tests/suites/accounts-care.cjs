@@ -1,8 +1,8 @@
 'use strict';
 // Everything around an account that already exists: a forgotten password, signing out other devices, one's own data,
 // feedback, and deleting the account.
-const {launch,sleep,suite}=require('../driver.cjs'),server=require('../server.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {world,visit,saved,text,goTo,fill,askOpen,askGone,yes,noMore,submit,keepCode,signIn,session,calm,stored,real,played}=require('../cloud.cjs');
+const {launch,sleep,tidy,suite}=require('../driver.cjs'),server=require('../server.cjs'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {world,visit,saved,text,setSite,goTo,fill,askOpen,askGone,yes,no,noMore,submit,keepCode,signIn,session,gate,calm,stored,real,played}=require('../cloud.cjs');
 const {wheelie,word}=server,HOME='berbs.games.',ME='Test_Rider8',pass=word(),pass2=word(),pass3=word();
 const saves={...wheelie({cash:9100,earned:7700,distance:940,best:12,owned:[0,3]}),[HOME+'best.snake']:'240'},guest={[HOME+'best.pig']:'12'};
 
@@ -57,6 +57,20 @@ const saves={...wheelie({cash:9100,earned:7700,distance:940,best:12,owned:[0,3]}
       await goTo(b,'#/about/feedback');await sleep(300);await b.shot('acc-feedback');await b.click('#msgGo');await b.until("!document.querySelector('#msgWrong').hidden");
       await b.click('.seg label:nth-child(2)');await b.click('#feedbackForm [name=message]');await b.send('Input.insertText',{text:'Please add a hat for the duck.\nA big one.'});await b.click('#msgGo');await b.until("/Thank you/.test(document.querySelector('#view').textContent)");
       const f=s.db.prepare('select * from feedback').all();t.same([f.length,f[0].kind,f[0].message,f[0].player],[1,'idea','Please add a hat for the duck.\nA big one.',me.id]);t.ok(/^(Chrome|Edge) \d+ on [\w ]+$/.test(f[0].browser),f[0].browser);
+      // On another page before the answer comes: a note says how it went.
+      for(const [box,say] of [['everyone',/message was sent/],['off',/message was not sent/]]){
+        await goTo(b,'#/games');await goTo(b,'#/about/feedback');await b.click('#feedbackForm [name=message]');await b.send('Input.insertText',{text:'Sent on a slow connection.'});setSite(s,'feedback',box);const door=gate(s,x=>/"action":"feedback"/.test(x));await b.click('#msgGo');await door.here();await goTo(b,'#/games');door.open();
+        await b.until('('+say+").test(document.querySelector('#notice:not([hidden])').textContent)");t.same(await b.eval('location.hash'),'#/games');
+      }
+      setSite(s,'feedback','everyone');t.same(s.count('feedback'),2);
+    });
+    await t('the account that runs the dashboard gets a way in, and cannot be deleted',async()=>{
+      const admin=()=>b.eval("[!!document.querySelector('a[href=\"admin.html\"]'),!!document.querySelector('[data-do=delete]')]"),again=async()=>{await b.click('[data-do=check]');await b.until("!document.querySelector('[data-do=check]').disabled");await goTo(b,'#/profile');await goTo(b,'#/profile/account')};
+      await goTo(b,'#/profile/account');t.same(await admin(),[false,true],'a normal player');
+      s.db.prepare('insert into admins (player,pin_salt,pin_hash,pin_rounds,created_at,updated_at) values (?,?,?,?,?,?)').run(me.id,'0'.repeat(32),'0'.repeat(64),210000,new Date().toISOString(),new Date().toISOString());
+      // The page does not know yet. Then the server says no.
+      await b.click('[data-do=delete]');await askOpen(b,'Delete your account');await fill(b,'#askForm',{password:pass3});await b.click('#askYes');await b.until("/runs the dashboard/.test(document.querySelector('#askWrong').textContent)");await no(b);t.ok(stored(s,ME),'it is gone');
+      await again();t.same(await admin(),[true,false],'the admin');s.db.exec('delete from admins');await again();t.same(await admin(),[false,true],'not the admin any more');
     });
     await t('deleting the account takes the right password, then everything is gone',async()=>{
       await goTo(b,'#/profile/account');await b.click('[data-do=delete]');await askOpen(b,'Delete your account');await sleep(250);await b.shot('acc-delete');await fill(b,'#askForm',{password:pass});await b.click('#askYes');await b.until("/not your password/.test(document.querySelector('#askWrong').textContent)");
@@ -65,5 +79,5 @@ const saves={...wheelie({cash:9100,earned:7700,distance:940,best:12,owned:[0,3]}
       t.same([await played(b),await session(b)],[played(guest),null],'the guest');t.ok(/do not belong together/.test(await signIn(b,ME,pass3)),'still signs in');
     });
     await t('no errors, apart from the refusals the test asked for',async()=>{const ok=[/status of 40[03].*auth\/v1/,/status of 401.*berbs-api/,/ERR_(EMPTY_RESPONSE|CONNECTION_RESET).*berbs-api/];t.same([real(a,...ok),real(b,...ok)],[[],[]])});
-  }finally{const bad=t.done();await Promise.all([one.close(),two.close(),w.close()]);fs.rmSync(dir,{recursive:true,force:true});process.exitCode=bad?1:0}
+  }finally{const bad=t.done();await Promise.all([one.close(),two.close(),w.close()]);await tidy(dir);process.exitCode=bad?1:0}
 })();

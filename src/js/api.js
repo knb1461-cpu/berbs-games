@@ -7,8 +7,10 @@ const Api=(()=>{
   class Problem extends Error{constructor(code,message,more){super(message);this.code=code;this.more=more||{}}}
   const offline=()=>new Problem('offline','The account server is not answering. Check your internet and try again in a moment.');
   const signedOut=()=>new Problem('signed-out','You are signed out. Please sign in again.');
-  // Two tabs must never use the same refresh token at the same moment, so they take turns.
-  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):job();
+  // Two tabs must never use the same refresh token at the same moment, so they take turns. Where the browser has no locks,
+  // at least everything in this tab goes one after the other.
+  const lines={};
+  const inTurn=(name,job)=>canLock?new Promise((ok,no)=>{holdLock(Store.BOX+name,{},()=>job().then(ok,no)).catch(no)}):lines[name]=(lines[name]||Promise.resolve()).catch(()=>{}).then(job);
 
   async function send(path,body,headers,{timeout=12000,keepalive=false}={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
