@@ -2,12 +2,14 @@
 // Helpers for the browser tests that need accounts. They use the real page and the real server function; only Supabase
 // itself is replaced by the stand-in in tools/standin.cjs. The page and the server are two different addresses, the way
 // GitHub Pages and Supabase will be. Every name and password is made up here and works nowhere else.
-const {standin}=require('./server.cjs'),{build}=require('../tools/build.cjs'),{serve}=require('../tools/serve.cjs'),{sleep}=require('./driver.cjs');
+const {standin}=require('./server.cjs'),{build,buildAdmin}=require('../tools/build.cjs'),{serve}=require('../tools/serve.cjs'),{sleep}=require('./driver.cjs');
 
 async function world(options={},change=page=>page){
   const s=standin(options);await s.listen();
-  const web=await serve({port:0,extra:{'/index.html':change(build({backend:{url:s.url,key:s.PUBLIC,test:true}})),'/empty.html':'<!doctype html><link rel="icon" href="data:,"><title>empty</title>'}});
-  return {s,base:'http://localhost:'+web.address().port+'/',close:async()=>{web.closeAllConnections();web.close();await s.close()}};
+  const backend={url:s.url,key:s.PUBLIC,test:true};
+  const pages={'/index.html':change(build({backend})),'/admin.html':buildAdmin({backend}),'/empty.html':'<!doctype html><link rel="icon" href="data:,"><title>empty</title>'};
+  const web=await serve({port:0,extra:pages});
+  return {s,pages,base:'http://localhost:'+web.address().port+'/',close:async()=>{web.closeAllConnections();web.close();await s.close()}};
 }
 
 const js=JSON.stringify;

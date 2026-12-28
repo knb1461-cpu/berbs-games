@@ -22,10 +22,11 @@ async function enter(s,username,password,code){
   return p;
 }
 
-// The same kind of key the admin page makes: the private half never leaves this object.
+// The same kind of key the admin page makes.
 async function makeKey(label='Test drive'){
-  const pair=await crypto.webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),{x,y}=await crypto.webcrypto.subtle.exportKey('jwk',pair.publicKey);
-  return {id:crypto.randomBytes(10).toString('hex'),label,publicKey:{x,y},sign:async text=>Buffer.from(await crypto.webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(text))).toString('base64')};
+  const pair=await crypto.webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),{kty,crv,x,y,d}=await crypto.webcrypto.subtle.exportKey('jwk',pair.privateKey),id=crypto.randomBytes(10).toString('hex');
+  // file is what the page would have put on the USB drive
+  return {id,label,publicKey:{x,y},file:JSON.stringify({app:'berbs-games',kind:'admin-key',version:1,id,label,createdAt:new Date().toISOString(),privateKey:{kty,crv,x,y,d}}),sign:async text=>Buffer.from(await crypto.webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(text))).toString('base64')};
 }
 const publicPart=k=>({id:k.id,label:k.label,publicKey:k.publicKey});
 // Opens the dashboard the way the page does. "change" lets a test get one thing wrong on purpose.
