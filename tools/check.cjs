@@ -20,8 +20,8 @@ const at=s=>new Date(s).getTime(),HOUR=36e5,DAY=864e5;
 // ---- the page
 for(const [name,make] of OUTPUT)check(name+' was built from these sources',()=>assert.ok(make()===text(name),'Run: node tools/build.cjs'));
 
-// The two big games are packed, never changed. If a new version of a game is meant to go in, update its line here.
-const GAME_FILES={wheelieData:'c29ff6d53481e24eb7049502961316b139cbebecb3003efce11f97f826797e2a',driftData:'b34aa207c914f2d44aa3043d873595ab3f3b98df9bcaeeb320d4379e75424c6b'};
+// The two big games are packed exactly as they are. If a new version of a game is meant to go in, update its line here.
+const GAME_FILES={wheelieData:'c29ff6d53481e24eb7049502961316b139cbebecb3003efce11f97f826797e2a',driftData:'59327077c79f466baa68a6bf1ae9553b3a8110c726e743e3b8f0caa30669d6d3'};
 check('SF Wheelie Life and Drift RNG are byte for byte the versions we expect',()=>{
   for(const [id,file] of PAYLOADS){
     assert.equal(sha(fs.readFileSync(path.join(root,file))),GAME_FILES[id],file);

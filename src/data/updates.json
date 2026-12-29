@@ -2,6 +2,35 @@
   "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
   "updates": [
     {
+      "id": "drift-2.0", "game": "drift", "title": "Drift RNG! 2.0: races, night and rain", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "Races: three courses, nine rivals, a countdown, blue arrows on the road and record times",
+        "Day, evening, night and rain. A wet road is slippery and mirrors the lights",
+        "All 15 cars have their own shape now. Put neon under yours, and give it colored smoke",
+        "Opening a pack is a real roll, with the same chances as before",
+        "A radio with three songs that were made for this game",
+        "Seven new places, four more deliveries, and arrows on the road that show the way",
+        "Stars for every event, extra points for close calls, three challenges every day and nine new goals",
+        "20 lucky cats are hidden all over the town",
+        "A camera app that saves real pictures of your car",
+        "Gamepads work, and every menu can be used without a mouse",
+        "Three new achievements"
+      ],
+      "changed": [
+        "New players learn their first slide step by step",
+        "The third view sits on the hood",
+        "A slow computer gets a softer picture instead of a slow game"
+      ],
+      "fixed": [
+        "On phones and small windows the menus sit in the middle, and nothing covers the pedals",
+        "A car that is stuck gets a button that brings it back to the road, also on a phone"
+      ],
+      "known": [
+        "Your garage, money and builds from the first version are all still there",
+        "You race against the computer. There is no online play"
+      ]
+    },
+    {
       "id": "mini-games-2.0", "game": "site", "title": "All ten mini games, version 2.0", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
         "Every mini game has a mode for 2 players on one keyboard: WASD against the arrow keys",

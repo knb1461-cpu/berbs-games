@@ -42,14 +42,14 @@
       "find": ["name", "luck", "rng", "gamertag", "random", "code", "wasd", "two player", "2 player"]
     },
     {
-      "id": "drift", "shelf": "main", "title": "Drift RNG!", "status": "playable",
+      "id": "drift", "shelf": "main", "title": "Drift RNG!", "status": "beta",
       "launch": { "type": "frame", "route": "drift-rng", "payload": "driftData", "label": "Sakurahama / Japan" },
-      "version": "1.0", "build": "2026.12.20", "released": "2026-12-20", "updated": "2026-12-20",
+      "version": "2.0", "build": "2026.12.28.1", "released": "2026-12-20", "updated": "2026-12-28",
       "tagline": "Sakurahama, Japan", "icon": "flag-jp", "accent": "#ff69c9", "cover": "drift",
-      "blurb": "Tune your ride and drift through Hakone Pass.",
-      "pitch": "Roll for cars and parts, build something ridiculous, then take it sideways down Hakone Pass while the petals fall.",
+      "blurb": "Roll for cars, race nine rivals, drift at night.",
+      "pitch": "Roll for cars and parts, build something ridiculous, race nine rivals, then take it sideways down Hakone Pass while the petals fall. Or the rain.",
       "categories": ["riding"],
-      "find": ["car", "race", "racing", "japan", "sakura", "tune", "garage", "hakone"]
+      "find": ["car", "race", "racing", "japan", "sakura", "tune", "garage", "hakone", "night", "rain", "radio", "neon", "cats", "gamepad", "controller"]
     },
     {
       "id": "evil", "shelf": "main", "title": "Evil GTA", "status": "soon",

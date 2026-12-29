@@ -3,7 +3,7 @@
 | Folder | What | How it runs |
 | --- | --- | --- |
 | `sf-wheelie-life/game.html` | SF Wheelie Life 3.9, complete in one file | In its own frame, unchanged |
-| `drift-rng/game.html` | Drift RNG! 1.0, complete in one file | In its own frame, unchanged |
+| `drift-rng/game.html` | Drift RNG! 2.0 beta, complete in one file. [Its own guide](drift-rng/README.md) | In its own frame |
 | `table-tennis/` | Table Tennis 0.1 beta. [Its own guide](table-tennis/README.md) | Inside the page, started by `src/js/play.js` |
 | `username/` | Roll a Username 0.2 beta. [Its own guide](username/README.md) | Inside the page, started by `src/js/play.js` |
 | `mini/` | The ten mini games 2.0 beta. [Their own guide](mini/README.md) | Inside the page, started by `src/js/play.js` |

@@ -163,6 +163,8 @@ const Rules=(()=>{
   const doneIn=(p,k)=>isObject(p.trip39)&&isObject(p.trip39[k])?Object.keys(p.trip39[k]).filter(i=>p.trip39[k][i]&&+i>=1&&+i<=50).length:0;
   const driftLevel=d=>1+Math.floor(Math.sqrt(Math.max(0,num(d.xp))/480));
   const cars=d=>list(d.owned).filter(n=>num(n)>0).length;
+  const extra=d=>isObject(d.plus)?d.plus:{},rivals=d=>{const b=extra(d).beat;return isObject(b)?[0,1,2].reduce((n,k)=>n+Math.min(3,Math.floor(num(b[k]))),0):0};   // three courses with three rivals each
+  const luckyCats=d=>new Set(list(extra(d).cats).filter(i=>Number.isInteger(i)&&i>=0&&i<20)).size;
 
   const say=(n,one,many)=>n.toLocaleString('en-US')+' '+(n===1?one:many||one+'s');
   const cash=n=>'$'+Math.floor(num(n)).toLocaleString('en-US');
@@ -217,6 +219,7 @@ const Rules=(()=>{
       odd(num(s.best)>num(s.total)+1,'a best run bigger than all runs together');
       odd(num(s.wins)>num(s.events),'more wins than events');
       odd(num(s.best)>0&&num(s.runs)<1,'a best run without a run');
+      odd(rivals(s)>num(extra(s).won),'more rivals beaten than races won');
     }
     if(slot==='tennis'){
       const n=RIVALS.map(r=>inBook(s.book,'count',r));
@@ -250,6 +253,9 @@ const Rules=(()=>{
     {id:'drift-level',slot:'drift',game:'drift',title:'Getting serious',text:'Reach level 10.',goal:10,of:driftLevel},
     {id:'drift-cars',slot:'drift',game:'drift',title:'Full house',text:'Own 5 different cars.',goal:5,of:cars},
     {id:'drift-all',slot:'drift',game:'drift',title:'The whole lineup',text:'Own all 15 cars.',goal:15,of:cars},
+    {id:'drift-rival',slot:'drift',game:'drift',title:'First to the goal',text:'Beat a rival in a race.',goal:1,of:rivals},
+    {id:'drift-rivals',slot:'drift',game:'drift',title:'Nobody left',text:'Beat all nine rivals.',goal:9,of:rivals},
+    {id:'drift-cats',slot:'drift',game:'drift',title:'Cat person',text:'Find all 20 lucky cats.',goal:20,of:luckyCats},
 
     {id:'tennis-first',slot:'tennis',game:'tennis',title:'Sorry, Berb',text:'Win your first match.',goal:1,of:t=>inBook(t.book,'count','won')},
     {id:'tennis-rally',slot:'tennis',game:'tennis',title:'Do not blink',text:'Hit 40 balls in one Rally.',goal:40,of:t=>inBook(t.book,'best','rally')},
