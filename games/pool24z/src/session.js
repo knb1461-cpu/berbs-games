@@ -132,7 +132,7 @@ export class Session{
   }
 
   // ── replay ──
-  openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=true;this.ui.say('');this.app.layout()}
-  closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.app.layout()}
+  openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=this.ui.foot.hidden=true;this.ui.say('');this.app.layout()}
+  closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.ui.foot.hidden=false;this.app.layout()}
 }
 export {EX,EZ,deg};

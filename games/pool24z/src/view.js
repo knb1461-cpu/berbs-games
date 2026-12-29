@@ -114,7 +114,7 @@ export class View{
   }
   drawRoom(eye,vp,photo){
     const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});o.main.draw();if(o.top&&(photo||eye[1]<1.75))o.top.draw();
-    if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo)}
+    if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo,o.def.s||{})}
     if(photo){k.use().with({uModel:this.one,uOwn:1,uTint:this.tint});if(!this.noLamp)o.lamp.draw()}
     o.sky.use({uEnv:this.env,uBack:M4.flip(vp,this.back),uFelt:this.felt,uP:this.params});this.quad.draw();
     if(photo&&o.panes.length)this.drawPanes(eye);
@@ -125,6 +125,9 @@ export class View{
   thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
   build(fn){const m=new Mesh();fn(m);return m}
   drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
+
+  // A small picture of a few things in front of a plain color, for the shelves of the Shop. Call it before the real picture is drawn.
+  photo(w,h,cam,scene){w=Math.min(w,this.el.width);h=Math.min(h,this.el.height);this.flats.clear();this.sprites.n=0;this.camera(cam,w,h);this.draw({bare:true,noLamp:true,alone:true,...scene},[0,0,w,h]);const c=canvas(w,h);c.getContext('2d').drawImage(this.el,0,this.el.height-h,w,h,0,0,w,h);return c}
 
   // ── one picture ──
   camera(cam,w=this.w,h=this.h){
@@ -139,16 +142,16 @@ export class View{
   draw(scene,area=null){
     const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
     const W=this.el.width,H=this.el.height;if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
-    this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     this.collect(scene);
     if(!scene.bare)this.drawTable(scene,o);
     this.drawBalls(scene);this.drawCues(scene);
     const lampSeen=!scene.noLamp&&this.eye[1]<LAMP.y+.12;
     if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y,this.lampSwing[1],Q.euler(this.lampSwing[1]*.7,0,-this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
     if(scene.solid)scene.solid(this);
-    this.drawRoom(this.eye,this.vp,false);
+    if(!scene.alone)this.drawRoom(this.eye,this.vp,false);
     g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
-    if(o.panes.length)this.drawPanes(this.eye);
+    if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
     if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
     if(scene.glass)scene.glass(this);
     this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
@@ -187,7 +190,7 @@ export class View{
   // cue: {id, x, y, z (the tip), dx, dy, dz (where it points), alpha, lit}
   drawCues(scene){
     if(!scene.cues||!scene.cues.length)return;const shape=this.cueMesh||(this.cueMesh=new Shape(this.gpu,cueShape(24))),p=this.program('cue',S.cueVS,S.cueFS),m=this.cm||(this.cm=new Float32Array(16));
-    for(const c of scene.cues){const [a,b]=this.cue(c.id),q=Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
+    for(const c of scene.cues){const [a,b]=this.cue(c.id),q=c.q||Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
     this.gpu.blend('off');
   }
   drawSprites(){const s=this.sprites;if(!s.n)return;const v=this.v;s.shape.fillEach(s.data,s.n*12);this.gpu.blend('glass');this.program('sprite',S.spriteVS,S.spriteFS).use({uRight:[v[0],v[4],v[8]],uTop:[v[1],v[5],v[9]]});this.gpu.gl.disable(this.gpu.gl.CULL_FACE);s.shape.draw(4,0,s.n);this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}

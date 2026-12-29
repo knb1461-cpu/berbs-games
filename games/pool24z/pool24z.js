@@ -1201,6 +1201,7 @@ if(this.n>=QUADS)return;const n=this.n++,c=Math.cos(turn),s=Math.sin(turn),f=thi
 for(let k=0;k<4;k++){const a=k===0||k===3?-1:1,b=k<2?1:-1,i=n*40+k*10,px=a*hx,pz=b*hz;f[i]=x+px*c-pz*s;f[i+1]=y;f[i+2]=z+px*s+pz*c;f[i+3]=a*ux+u0;f[i+4]=b*uz;f[i+5]=s0;f[i+6]=s1;f[i+7]=s2;f[i+8]=s3;const j=i*4+36;u[j]=color[0];u[j+1]=color[1];u[j+2]=color[2];u[j+3]=clamp(alpha,0,1)*255}
 }
 line(x1,z1,x2,z2,w,color,alpha=1,{dash=0,shift=0,y=.0012,list='mix'}={}){const l=Math.hypot(x2-x1,z2-z1);if(l<1e-5)return;this.put(list,(x1+x2)/2,y,(z1+z2)/2,l/2,w/2+.002,Math.atan2(z2-z1,x2-x1),0,w/2,dash,shift,color,alpha,l/2,w/2+.002,l/2)}
+path(list,w,color,alpha=1,dash=0,o={}){let shift=0;for(let i=1;i<list.length;i++){const a=list[i-1],b=list[i];this.line(a[0],a[1],b[0],b[1],w,color,alpha,{dash,shift,...o});shift+=Math.hypot(b[0]-a[0],b[1]-a[1])}}
 ring(x,z,r,w,color,alpha=1,{dashes=0,y=.0012,list='mix',turn=0}={}){const s=r+w+.003;this.put(list,x,y,z,s,s,turn,1,r,w/2,dashes,color,alpha)}
 disc(x,z,r,color,alpha=1,{soft=.002,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,0,2,r,soft,0,color,alpha)}
 shadow(x,z,r,k,high,y=.0006){this.put('dark',x,y,z,r*4,r*4,0,3,r,k,high,[0,0,0],1)}
@@ -1274,7 +1275,7 @@ const p=this.program('kit'+variant,S.kitVS(variant),S.kitFS(variant));return p.u
 }
 drawRoom(eye,vp,photo){
 const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});o.main.draw();if(o.top&&(photo||eye[1]<1.75))o.top.draw();
-if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo)}
+if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo,o.def.s||{})}
 if(photo){k.use().with({uModel:this.one,uOwn:1,uTint:this.tint});if(!this.noLamp)o.lamp.draw()}
 o.sky.use({uEnv:this.env,uBack:M4.flip(vp,this.back),uFelt:this.felt,uP:this.params});this.quad.draw();
 if(photo&&o.panes.length)this.drawPanes(eye);
@@ -1283,6 +1284,7 @@ prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;
 thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
 build(fn){const m=new Mesh();fn(m);return m}
 drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
+photo(w,h,cam,scene){w=Math.min(w,this.el.width);h=Math.min(h,this.el.height);this.flats.clear();this.sprites.n=0;this.camera(cam,w,h);this.draw({bare:true,noLamp:true,alone:true,...scene},[0,0,w,h]);const c=canvas(w,h);c.getContext('2d').drawImage(this.el,0,this.el.height-h,w,h,0,0,w,h);return c}
 camera(cam,w=this.w,h=this.h){
 M4.view(this.v,cam.eye,cam.at,cam.up);M4.lens(this.p,cam.fov,w/h,cam.near||.03,cam.far||900,cam.shift?cam.shift[0]:0,cam.shift?cam.shift[1]:0);M4.mul(this.p,this.v,this.vp);M4.flip(this.vp,this.back);this.eye=cam.eye;this.cam=cam;this.thin=Math.hypot(cam.eye[0]-cam.at[0],cam.eye[1]-cam.at[1],cam.eye[2]-cam.at[2])*2*Math.tan(cam.fov/2)/h;
 }
@@ -1292,17 +1294,17 @@ onPlane(px,py,y=R){const [o,d]=this.ray(px,py);if(Math.abs(d[1])<1e-4)return nul
 draw(scene,area=null){
 const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
 const W=this.el.width,H=this.el.height;if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
-this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 this.collect(scene);
 if(!scene.bare)this.drawTable(scene,o);
 this.drawBalls(scene);this.drawCues(scene);
 const lampSeen=!scene.noLamp&&this.eye[1]<LAMP.y+.12;
 if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y,this.lampSwing[1],Q.euler(this.lampSwing[1]*.7,0,-this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
 if(scene.solid)scene.solid(this);
-this.drawRoom(this.eye,this.vp,false);
+if(!scene.alone)this.drawRoom(this.eye,this.vp,false);
 g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
-if(o.panes.length)this.drawPanes(this.eye);
-if(scene.ghost)this.drawGhost(scene.ghost);
+if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
+if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
 if(scene.glass)scene.glass(this);
 this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
 g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
@@ -1332,12 +1334,12 @@ if(!this.ballCount)return;const lv=this.level,sh=this.balls[lv],mirror=this.deta
 this.program('ball'+mirror,S.ballVS,S.ballFS(mirror)).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:this.set,uPal:this.pal,uBall:this.ballPos,uDots:this.dots||0,uBare:[1,1,1]});sh.draw(sh.count,0,this.ballCount);
 }
 drawGhost(gh){
-const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,0,0,0,1,0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
-this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:new Float32Array(64),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
+const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,...(gh.q||[0,0,0,1]),gh.id||0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
+this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:this.noBalls||(this.noBalls=new Float32Array(64)),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
 }
 drawCues(scene){
 if(!scene.cues||!scene.cues.length)return;const shape=this.cueMesh||(this.cueMesh=new Shape(this.gpu,cueShape(24))),p=this.program('cue',S.cueVS,S.cueFS),m=this.cm||(this.cm=new Float32Array(16));
-for(const c of scene.cues){const [a,b]=this.cue(c.id),q=Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
+for(const c of scene.cues){const [a,b]=this.cue(c.id),q=c.q||Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
 this.gpu.blend('off');
 }
 drawSprites(){const s=this.sprites;if(!s.n)return;const v=this.v;s.shape.fillEach(s.data,s.n*12);this.gpu.blend('glass');this.program('sprite',S.spriteVS,S.spriteFS).use({uRight:[v[0],v[4],v[8]],uTop:[v[1],v[5],v[9]]});this.gpu.gl.disable(this.gpu.gl.CULL_FACE);s.shape.draw(4,0,s.n);this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}
@@ -1368,7 +1370,7 @@ out(walls=null){
 const n=this.now,o=this.o,b=back(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012:0;let d=n.dist;
 if(walls&&n.pitch<1.2)for(let i=0;i<3;i++)if(b[i]){const m=((b[i]>0?walls[1][i]:walls[0][i])-n.t[i])/b[i];if(m>.2&&m<d)d=m}
 const j=q?[Math.sin(this.time*71)*q,Math.sin(this.time*93+1)*q,Math.sin(this.time*83+2)*q]:[0,0,0];
-for(let i=0;i<3;i++){o.at[i]=n.t[i]+j[i];o.eye[i]=n.t[i]+b[i]*d+j[i]}const u=top(n.yaw,n.pitch);o.up[0]=u[0];o.up[1]=u[1];o.up[2]=u[2];o.fov=n.fov;o.shift[0]=this.sx;o.shift[1]=this.sy;return o;
+for(let i=0;i<3;i++){o.at[i]=n.t[i]+j[i];o.eye[i]=n.t[i]+b[i]*d+j[i]}const u=top(n.yaw,n.pitch);o.up[0]=u[0];o.up[1]=u[1];o.up[2]=u[2];o.fov=d<n.dist?Math.min(1.35,2*Math.atan(Math.tan(n.fov/2)*n.dist/d)):n.fov;o.shift[0]=this.sx;o.shift[1]=this.sy;return o;
 }
 fit(yaw,pitch,fov,points=CORNERS,t=[0,0,0],pad=1){
 const b=back(yaw,pitch),u=top(yaw,pitch),s=cross(u,b),tan=Math.tan(fov/2),[fx,fy]=this.free(),X=tan*this.aspect*fx/pad,Y=tan*fy/pad;let d=1;t=[...t];
@@ -1647,17 +1649,17 @@ class UI{
 constructor(app,root){
 this.app=app;this.root=root;this.hudKey={};this.back=null;this.onkey=null;
 root.append(this.hud=h('div',{id:'hud',hidden:true}),this.screen=h('div',{id:'screen',hidden:true}),this.modal=h('div',{id:'modal',hidden:true}),this.film=h('div',{id:'film',hidden:true}),this.extra=h('div',{id:'extra'}),
-h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}));
+h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}),this.words=h('div',{id:'words','aria-hidden':'true'}));
 this.buildHud();addEventListener('pointerdown',()=>{this.byKeys=false;root.classList.remove('keys')},true);addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')){this.byKeys=true;root.classList.add('keys')}},true);
 }
 get sound(){return this.app.sound}
 get open(){return !this.modal.hidden||!this.screen.hidden}
 hold(on){this.hud.inert=this.foot.inert=on}
 show(name,kids,{back=null,cls='',focus=true,key=null}={}){
-this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.back=back;this.onkey=key;this.hold(true);
+this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.root.dataset.screen=name.split(' ')[0];this.back=back;this.onkey=key;this.hold(true);
 if(focus){const f=this.screen.querySelector('[autofocus]')||this.screen.querySelector('button:not([disabled]),[tabindex="0"]');if(f)f.focus({preventScroll:true})}this.app.layout&&this.app.layout();
 }
-close(){this.screen.hidden=true;this.screen.replaceChildren();this.name='';this.back=null;this.onkey=null;this.hold(false);this.app.layout&&this.app.layout()}
+close(){this.screen.hidden=true;this.screen.replaceChildren();this.name='';this.root.dataset.screen='';this.back=null;this.onkey=null;this.hold(false);this.app.layout&&this.app.layout()}
 ask({title,text='',body=null,buttons=[['OK',true,'main']],cls='',escape}){
 return new Promise(done=>{
 const before=document.activeElement,end=v=>{if(this.modal.hidden)return;this.modal.hidden=true;this.modal.replaceChildren();this.screen.inert=this.film.inert=false;this.hold(!this.screen.hidden);this.modalEnd=null;this.sound.play(v?'click':'back');if(before&&before.isConnected)before.focus({preventScroll:true});done(v)};
@@ -1740,7 +1742,7 @@ this.cards=[h('div',{class:'card l'}),h('div',{class:'mid'}),h('div',{class:'car
 this.views={cue:b('','cue','View down the cue (C)',()=>A.act('view','cue')),wide:b('','wide','Broadcast view (C)',()=>A.act('view','wide')),top:b('','top','Overhead view (C)',()=>A.act('view','top'))};
 this.replayB=b('replay','replay','Replay the last shot',()=>A.act('replay'));this.pinB=b('pin small','pin','Keep the spin after the shot (P)',()=>A.act('pin'));
 const ns=(t,o)=>{const e=document.createElementNS(SVG,t);for(const k in o)e.setAttribute(k,o[k]);return e},spin=this.spin=ns('svg',{viewBox:'-50 -50 100 100',class:'spin',role:'slider',tabindex:'0','aria-label':'Where the cue hits the ball. Arrow keys move it, X puts it in the middle.','aria-valuenow':'0'});
-spin.innerHTML='<defs><radialGradient id="sb" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#e3d9bf"/><stop offset="1" stop-color="#a89b7c"/></radialGradient></defs><circle r="46" fill="url(#sb)"/><circle r="26" fill="none" stroke="#0b1326" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M-9 0H9M0-9V9" stroke="#0b1326" stroke-opacity=".35"/><circle class="dot" r="7.5" fill="#2f7fd6" stroke="#0b1326" stroke-width="2"/>';this.dot=spin.querySelector('.dot');
+spin.innerHTML='<defs><radialGradient id="sb" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#e3d9bf"/><stop offset="1" stop-color="#a89b7c"/></radialGradient></defs><circle r="46" fill="url(#sb)"/><circle r="26" fill="none" stroke="#0b1326" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M-9 0H9M0-9V9" stroke="#0b1326" stroke-opacity=".35"/><circle class="tiphint" r="10.5" fill="none" stroke="#12805f" stroke-width="3.5" hidden/><circle class="dot" r="7.5" fill="#2f7fd6" stroke="#0b1326" stroke-width="2"/>';this.dot=spin.querySelector('.dot');this.tipHint=spin.querySelector('.tiphint');
 const tipAt=e=>{const r=spin.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100-50,y=(e.clientY-r.top)/r.height*100-50;A.act('spin',[x/52,-y/52])};spin.addEventListener('pointerdown',e=>{spin.setPointerCapture(e.pointerId);this.spinning=true;tipAt(e);e.preventDefault()});spin.addEventListener('pointermove',e=>{if(this.spinning)tipAt(e)});spin.addEventListener('pointerup',()=>{this.spinning=false});spin.addEventListener('pointercancel',()=>{this.spinning=false});spin.addEventListener('dblclick',()=>A.act('spin',[0,0]));
 const power=this.power=ns('svg',{viewBox:'0 0 74 260',class:'power',role:'slider',tabindex:'0','aria-label':'Power','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'}),arc='M56 250Q6 130 56 10';
 power.innerHTML=`<path d="${arc}" class="back"/><path d="${arc}" class="fill" pathLength="100"/><g class="ticks">${[.25,.5,.75].map(t=>{const y=250-240*t,x=(1-t)**2*56+2*t*(1-t)*6+t*t*56;return `<path d="M${x-11} ${y}h22"/>`}).join('')}</g><circle class="knob" r="7"/>`;this.fill=power.querySelector('.fill');this.knob=power.querySelector('.knob');
@@ -1752,11 +1754,12 @@ put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)
 set(part,key,fn){const k=JSON.stringify(key);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
 play(s){
 if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
-const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.dots?h('div',{class:'dots'},c.dots.map(d=>h('u',{class:d}))):null])});
+const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.facts?h('dl',{class:'facts'},c.facts.map(([k,v,b])=>h('div',{},h('dt',{},k),h('dd',{class:b?'hit':''},b?chip(b):null,b&&!v?`Ball ${b}`:v)))):null,c.dots?h('div',{class:'dots'},c.dots.map(d=>h('u',{class:d}))):null])});
 card(0,s.left);card(1,s.mid);card(2,s.right);
 this.set('view',[s.view,s.replay,s.pin,s.hide],()=>{for(const k in this.views){this.views[k].classList.toggle('on',s.view===k);this.views[k].setAttribute('aria-pressed',String(s.view===k))}this.replayB.hidden=!s.replay;this.pinB.classList.toggle('on',!!s.pin);this.pinB.setAttribute('aria-pressed',String(!!s.pin));const no=s.hide||[];this.hud.querySelector('.spinbox').hidden=no.includes('spin');this.hud.querySelector('.rcol').hidden=no.includes('power');this.hud.querySelector('.lcol').hidden=no.includes('views')});
 const p=Math.round((s.live??s.power)*100);if(p!==this.shown||this.pulling!==s.pulling){this.shown=p;this.pulling=s.pulling;const t=p/100;this.fill.style.strokeDasharray=`${p} 200`;this.knob.setAttribute('cx',(1-t)**2*56+2*t*(1-t)*6+t*t*56);this.knob.setAttribute('cy',250-240*t);this.pct.textContent=p+'%';this.power.setAttribute('aria-valuenow',p);this.power.classList.toggle('hot',!!s.pulling)}this.lastPower=s.power;
 this.dot.setAttribute('cx',(s.side*52).toFixed(1));this.dot.setAttribute('cy',(-s.up*52).toFixed(1));this.set('tip',[Math.round(s.side*20),Math.round(s.up*20)],()=>this.spin.setAttribute('aria-valuetext',s.side||s.up?`${s.up>0?'top':'bottom'} ${Math.abs(Math.round(s.up*200))}%, ${s.side>0?'right':'left'} ${Math.abs(Math.round(s.side*200))}%`:'middle'));
+this.set('hint',[s.hint??null],()=>{const on=s.hint!=null;this.tipHint.toggleAttribute('hidden',!on);if(on)this.tipHint.setAttribute('cy',(-s.hint*52).toFixed(1))});
 this.set('shoot',[s.shoot],()=>{this.shootB.disabled=!s.shoot});
 this.set('foot',[(s.foot||[]).map(f=>[f[0],f[2],f[3]])],()=>{this.foot.replaceChildren();put(this.foot,(s.foot||[]).map(([t,act,c,ic])=>button(t,e=>{this.sound.play('click');act();if(!this.byKeys&&e.currentTarget)e.currentTarget.blur()},{class:c||'',icon:ic})))});
 }
@@ -1769,7 +1772,8 @@ say(text,tone='',seconds=4.5){clearTimeout(this.sayT);this.line.className=tone;t
 pop(text,x,y,tone=''){const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
 caption(text){if(!this.app.save.data.settings.captions)return;const e=h('span',{},text);this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
 numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
-loading(text,k=0){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
+labels(list){const t=this.words;if(!list.length&&!t.childElementCount)return;while(t.childElementCount<list.length)t.append(h('span',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){e.style.transform=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%)`;if(e.textContent!==b.text)e.textContent=b.text;if(e.className!==(b.cls||''))e.className=b.cls||''}})}
+loading(text,k=0,thin=false){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.className=thin?'thin':'';this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
 loaded(){if(this.loadBox)this.loadBox.hidden=true}
 }
 return {UI,button,chip,coins,fmt}});
@@ -1786,7 +1790,9 @@ el.addEventListener('pointerup',e=>{if(e.pointerId!==this.id)return;at(e);this.i
 el.addEventListener('pointercancel',()=>this.drop());el.addEventListener('pointerleave',()=>{p.inside=false});el.addEventListener('contextmenu',e=>e.preventDefault());
 el.addEventListener('wheel',e=>{const s=stage();if(s&&s.wheel){s.wheel(e.deltaY);e.preventDefault()}},{passive:false});
 addEventListener('keydown',e=>{
-if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
+const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
+if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing&&(k==='z'||k==='y')){const s=app.stage;if(s&&s.undo&&!app.ui.open){s.undo(k==='y'||e.shiftKey?1:-1);e.preventDefault()}return}
+if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();
 if(!typing)this.held.add(k);if(app.key(e,k,typing))e.preventDefault();
 });
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);const s=stage();if(s&&s.keyup)s.keyup(e,k)});
@@ -1830,7 +1836,7 @@ const {R,HX,HZ,HEAD,POCKETS,free,nearestFree}=$('table.js');
 const {Sim,Ticker,look,cueSpeed,STILL,MOVING,POTTED}=$('physics.js');
 const {RAIL_TOP,trayPlace,TRAY,EX,EZ}=$('model.js');
 const {Film,LEAD}=$('replay.js');
-const MINT=[127,227,196],HOT=[255,106,43],BRASS=[231,180,90];
+const MINT=[127,227,196],HOT=[255,106,43],BRASS=[231,180,90],GOLD=[255,196,60];   // gold: what a ball really did
 const GAP=.0085,DRAW=.3,STEEP=deg(42);
 const rightOf=a=>[-Math.sin(a),Math.cos(a)];
 function inTray(sim,list,i,clock){
@@ -1853,11 +1859,11 @@ constructor(app){
 this.app=app;this.sim=new Sim();this.tick=new Ticker(this.sim);this.probe=new Sim();this.probe.lite=true;this.rolled=[];this.films=[];this.clock=0;this.steep=deg(3);
 this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.line=null;this.key='';this.paths=null;
 }
-lay(list,seed=1,{keep=false}={}){
-const s=this.sim,rnd=random(seed^77);for(let i=0;i<16;i++){s.take(i);if(s.r[i]!==R)s.size(i,R)}for(const b of list){s.put(b.id,b.x,b.z);if(b.q)s.q.set(b.q,b.id*4);else this.tumble(b.id,rnd)}
+lay(list,seed=1,{keep=false,face=false}={}){
+const s=this.sim,rnd=random(seed^77);for(let i=0;i<16;i++){s.take(i);if(s.r[i]!==R)s.size(i,R)}for(const b of list){s.put(b.id,b.x,b.z);if(b.q)s.q.set(b.q,b.id*4);else this.tumble(b.id,rnd,face)}
 if(!keep)this.rolled=[];this.tick.sync();this.phase='off';this.key='';this.paths=null;this.heard=s.log.length;
 }
-tumble(i,rnd){this.sim.q.set(Q.mul(Q.axis(0,1,0,rnd()*TAU),Q.euler(-.5-rnd()*.75,0,(rnd()-.5)*.9)),i*4)}
+tumble(i,rnd,face=false){this.sim.q.set(face?Q.mul(Q.axis(0,1,0,.3+(rnd()-.5)*.5),Q.euler(-.85+(rnd()-.5)*.3,0,(rnd()-.5)*.4)):Q.mul(Q.axis(0,1,0,rnd()*TAU),Q.euler(-.5-rnd()*.75,0,(rnd()-.5)*.9)),i*4)}
 fillTray(ids){this.rolled=ids.map(id=>({id,t:-99}));for(const id of ids)this.sim.state[id]=POTTED}
 put(i,x,z){this.rolled=this.rolled.filter(b=>b.id!==i);this.sim.put(i,x,z);this.tick.sync();this.key=''}
 balls(){const s=this.sim,o=[];for(let i=0;i<16;i++)if(s.on(i))o.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)].map(v=>Math.round(v*1e5)/1e5)});return o}
@@ -1930,9 +1936,9 @@ const d=Math.hypot(g.x[0]-px,g.z[0]-pz);if(d>.25){px=g.x[0];pz=g.z[0];break}if(d
 }
 if(!met){h.x=g.x[0];h.z=g.z[0];h.lead[h.lead.length-1].push([h.x,h.z])}h.t=met?9:9;return h;
 }
-forecast(){
-const key='f'+[this.angle.toFixed(4),this.power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
-const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(this.power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
+forecast(power=this.power){
+const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
+const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
 for(let n=0;n<1500&&g.busy;n++){g.step();if(n%4===0){if(g.on(0))o.cue.push([g.x[0],g.z[0]]);if(!o.id){const h=g.log.find(e=>e.type==='hit'&&e.a===0);if(h)o.id=h.b}if(o.id&&g.on(o.id))o.ball.push([g.x[o.id],g.z[o.id]])}}
 o.end=g.on(0)?[g.x[0],g.z[0]]:null;return o;
 }
@@ -1972,7 +1978,7 @@ if(!this.aiming)this.touch=null;
 scene(o={}){const s=this.sim,c=this.poseCue(o.dt||0);return {sim:s,at:(i,p)=>this.tick.at(i,p),cues:c?[c]:[],ghost:this.ghost||(o.top?null:this.touch),tray:i=>inTray(s,this.rolled,i,this.clock)}}
 }
 const pocketNear=(x,z)=>POCKETS.findIndex(p=>Math.hypot(p.x-x,p.z-z)<(p.side?.1:.115));
-return {BRASS,HOT,MINT,Play,STILL,TABLE,cuePose,inTray,pocketNear,rightOf,steepness,strokeGap}});
+return {BRASS,GOLD,HOT,MINT,Play,STILL,TABLE,cuePose,inTray,pocketNear,rightOf,steepness,strokeGap}});
 def('title.js',()=>{
 const {TAU,Q,clamp,mix,sub,unit,smooth,deg}=$('math.js');
 const {R,HEAD,FOOT}=$('table.js');
@@ -2193,9 +2199,9 @@ ui.film.replaceChildren();put(ui.film,[h('div',{class:'mark2'},o.title),h('div',
 let was=null;return {update(){const t=o.at(),p=o.playing();if(document.activeElement!==range||p)range.value=(t-o.from)/(o.length-o.from)*1000;clock.textContent=`${time(Math.max(0,t))} / ${time(o.length)}`;if(p!==was){was=p;play.replaceChildren(icon(p?'pause':'play'))}},cam(v){if(cams)mark(cams,v)},speed(v){mark(speeds,v)},close(){ui.film.hidden=true;ui.film.replaceChildren()}};
 }
 class Reel{
-constructor(session,films,{index=films.length-1,cam='wide'}={}){this.s=session;this.app=session.app;this.films=films;this.cam=cam;this.yaw=0;this.pitch=0;this.zoom=1;this.open(index)}
+constructor(session,films,{index=films.length-1,cam='wide',speed=1}={}){this.s=session;this.app=session.app;this.films=films;this.cam=cam;this.speed0=speed;this.yaw=0;this.pitch=0;this.zoom=1;this.open(index)}
 open(i){
-this.index=i;const speed=this.p?this.p.speed:1;this.p=new Projector(this.films[i]);this.p.speed=speed;this.bar&&this.bar.close();
+this.index=i;const speed=this.p?this.p.speed:this.speed0;this.p=new Projector(this.films[i]);this.p.speed=speed;this.bar&&this.bar.close();
 this.bar=reelBar(this.app.ui,{title:'Replay',length:this.p.length,from:-LEAD,at:()=>this.p.t,playing:()=>this.p.playing,toggle:()=>this.toggle(),seek:t=>{this.p.playing=false;this.p.seek(t)},speed:v=>{this.p.speed=v},now:speed,cameras:[['wide','Table'],['cue','Cue'],['ball','Ball'],['top','Above']],cam:this.cam,camera:v=>{this.cam=v;this.yaw=this.pitch=0},
 more:this.films.length>1?h('div',{class:'seg',role:'group','aria-label':'Shot'},this.films.map((_,k)=>h('button',{type:'button',class:k===i?'on':'',onclick:()=>this.open(k)},k===this.films.length-1?'Last shot':'Before'))):null,close:()=>this.s.closeReel()});
 }
@@ -2212,7 +2218,7 @@ follow(s,f){const h=f.log.find(e=>e.type==='hit'&&e.a===0),i=h&&this.p.t>=h.t?h.
 speed(){return this.held?14:this.cam==='ball'?6:3.5}
 scene(){
 const p=this.p,f=p.film,c=f.cmd,s=p.sim,b=f.start,out=p.t<.25;const cue=out?cuePose(f.cue,b.x[0],b.r[0],b.z[0],c.angle,c.side,c.up,f.steep,p.t<0?strokeGap(p.t,c.power):-Math.min(.05,p.t*.6),{r:b.r[0],alpha:clamp(1-p.t*5,0,1)}):null;
-const list=f.rolled.slice();for(const e of f.log)if(e.type==='down'&&e.a>0&&e.t<=p.t)list.push({id:e.a,t:e.t});this.s.decorate(this.app.view,s,0,true);return this.s.dressScene({sim:s,at:(i,o)=>p.at(i,o),cues:cue?[cue]:[],tray:i=>inTray(s,list,i,p.t)},s,true);
+const list=f.rolled.slice();for(const e of f.log)if(e.type==='down'&&e.a>0&&e.t<=p.t)list.push({id:e.a,t:e.t});this.s.decorate(this.app.view,s,0,f);return this.s.dressScene({sim:s,at:(i,o)=>p.at(i,o),cues:cue?[cue]:[],tray:i=>inTray(s,list,i,p.t)},s,f);
 }
 down(p){this.held=[this.yaw,this.pitch,p.x,p.y]}
 drag(p){const a=this.held;if(!a)return;this.yaw=wrap(a[0]-(p.x-a[2])*.0055);this.pitch=clamp(a[1]+(p.y-a[3])*.0035,-.6,1);if(this.cam==='top'&&Math.hypot(p.x-a[2],p.y-a[3])>5){this.cam='wide';this.bar.cam('wide')}}
@@ -2244,7 +2250,7 @@ tick(){}
 decorate(){}
 dressScene(o){return o}
 cards(){return {}}
-leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.app.hearer=null;this.ui.numbers([])}
+leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.app.hearer=null;this.ui.numbers([]);this.ui.labels([])}
 later(t,fn){this.queue.push({t,fn})}
 say(text,tone,time){this.said=text;this.ui.say(text,tone,time)}
 update(dt){
@@ -2264,6 +2270,7 @@ const e=this.edge();if(e){p.nudge(e*dt*.8)}
 edge(){const h=this.app.hands.p;if(this.camera!=='cue'||!this.mine||this.locked||this.play.phase!=='aim'||!h.inside||h.touch||h.down||this.still)return 0;return h.x<14?-1:h.x>innerWidth-15?1:0}
 hold(){const h=this.app.hands.p;this.still=[h.x,h.y];this.rested=this.play.angle}
 spotAt(p){return this.app.view.onPlane(p.x,p.y,R)}
+ballUnder(p,more=1.3){const [o,d]=this.app.view.ray(p.x,p.y),s=this.play.sim;let best=-1,near=1e9;for(let i=0;i<16;i++)if(s.on(i)){const a=s.x[i]-o[0],b=s.r[i]-o[1],c=s.z[i]-o[2],t=a*d[0]+b*d[1]+c*d[2],q=Math.hypot(a-d[0]*t,b-d[1]*t,c-d[2]*t);if(t>0&&t<near&&q<s.r[i]*more){near=t;best=i}}return best}
 onTable(q,more=0){return !!q&&Math.abs(q[0])<HX+more&&Math.abs(q[1])<HZ+more}
 hover(p){
 const y=this.play;if(this.reel){this.reel.hover&&this.reel.hover(p);return}if(this.paused||!this.mine)return;if(this.over&&this.over(p))return;
@@ -2338,8 +2345,8 @@ hud(){
 const y=this.play,f=[...(this.foot?this.foot():[])];if(this.mine&&y.phase==='place')f.unshift(['Place the cue ball here',()=>this.act('confirm'),'main','check']);else if(this.mine&&y.phase==='aim'&&y.hand&&!this.noMove)f.push(['Move the cue ball',()=>{this.set1=false;y.pick()},'','hand']);
 return {...this.cards(),view:this.camera,power:y.power,live:y.phase==='pull'||y.phase==='show'?y.pulled:undefined,pulling:y.phase==='pull',side:y.side,up:y.up,pin:y.pin,shoot:this.mine&&y.phase==='aim',replay:y.films.length>0&&(y.phase==='aim'||y.phase==='place'||y.phase==='off'),foot:f};
 }
-openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=true;this.ui.say('');this.app.layout()}
-closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.app.layout()}
+openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=this.ui.foot.hidden=true;this.ui.say('');this.app.layout()}
+closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.ui.foot.hidden=false;this.app.layout()}
 }
 return {EX,EZ,Session,deg}});
 def('normal.js',()=>{
@@ -2421,8 +2428,169 @@ build(m){m.use('#5a3b26',{t:'planks',r:.45});m.quad([-5,-.79,4],[5,-.79,4],[5,-.
 sky:'vec3 sky(vec3 d){return mix(vec3(.004,.007,.012),vec3(.02,.03,.05),d.y*.5+.5);}'};
 const light=null;
 return {light,room}});
+def('minis.js',()=>{
+const PAINT=['#12784a','#1766bf','#8a1a2f','#0c6a70','#3d434c','#5a34a3'];
+const roller=()=>`<svg viewBox="0 0 128 58" class="rollo" role="img" aria-label="A tired little paint roller waves a white towel"><ellipse cx="52" cy="54" rx="36" ry="3" fill="#000" opacity=".3"/><g class="ro-body"><path d="M52 40V31H20V18" fill="none" stroke="#9aa4b5" stroke-width="3" stroke-linejoin="round"/><rect x="47.5" y="38" width="9" height="16" rx="3" fill="#d3a653"/><rect x="24" y="7" width="54" height="21" rx="8" fill="#e9edf5"/>${PAINT.map((c,i)=>`<path d="M${28+i*8} 7.500h8v20h-8z" fill="${c}"${i===0?' clip-path="inset(0 0 0 0 round 7px 0 0 7px)"':''}/>`).join('')}<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M40 15q3 3 6 0M56 15q3 3 6 0"/></g><ellipse class="ro-mouth" cx="51" cy="22" rx="3.4" ry="2.4" fill="#2a0f12"/></g><g class="ro-arm"><path d="M77 20Q88 24 93 14" fill="none" stroke="#9aa4b5" stroke-width="3" stroke-linecap="round"/><path class="ro-towel" d="M92 13q6-9 14-7t15-3q-2 9 0 16-8 0-14 3t-13-1Z" fill="#fff" stroke="#c7cfdd"/></g><g class="ro-sweat" fill="#7fd6ff"><path d="M31 3q3 4 0 5t0-5M72 2q3 4 0 5t0-5"/></g></svg>`;
+return {roller}});
+def('visit.js',()=>{
+const {clamp,deg,wrap}=$('math.js');
+const {h,icon}=$('dom.js');
+const {item}=$('save.js');
+const place=(s,state)=>typeof s.at==='function'?s.at(state):s.at;
+function spotUnder(view,room,x,y){
+let best=null,bd=1;for(const s of room.spots||[]){const p=place(s,room.s);if(!p)continue;const q=view.spot(...p);if(q[2]<.05)continue;const r=Math.max(20,s.r/(q[2]*Math.tan(view.cam.fov/2))*view.h/2),d=Math.hypot(q[0]-x,q[1]-y)/r;if(d<bd){bd=d;best=s}}return best;
+}
+class Visit{
+constructor(app,shop){this.app=app;this.shop=shop;this.yaw=.3;this.pitch=.13;this.dist=2.5;this.t=[0,.22,0];this.held=null;this.over=null;this.idle=0;this.fast=0}
+leave(){this.app.canvas.style.cursor='';this.app.ui.labels([])}
+open(){
+const a=this.app,r=a.room,name=item('rooms',r.id).name;a.ui.show('shop visit',[a.ui.head(name,()=>this.back(),h('span',{})),
+h('aside',{class:'shelf looks'},h('h3',{},'Things to look at'),h('div',{class:'goods scroll'},(r.spots||[]).map(s=>h('button',{type:'button',class:'look',data:{k:s.id},onclick:()=>this.go(s),onpointerenter:()=>{this.over=s},onpointerleave:()=>{this.over=null},onfocus:()=>{this.over=s},onblur:()=>{this.over=null}},s.name)),(r.spots||[]).length?null:h('p',{class:'small'},'Nothing to touch here yet.')),
+h('div',{class:'row'},[['minus','Further away',1.2],['plus','Closer',1/1.2]].map(([ic,t,k])=>h('button',{type:'button',class:'round small','aria-label':t,title:t,onclick:()=>{this.near(k)}},icon(ic))),h('button',{type:'button',class:'btn',onclick:()=>{this.whole();a.sound.play('move')}},'Whole room'))),
+h('div',{class:'under'},h('p',{class:'mixing'},'Drag to look around. Click things.'))],{back:()=>this.back(),cls:'visit'});
+}
+back(){this.shop.again()}
+whole(){this.t=[0,.22,0];this.dist=2.5;this.pitch=.13}
+near(k){this.dist=clamp(this.dist*k,.5,3.6);this.idle=0}
+go(s){
+const a=this.app,p=place(s,a.room.s);if(p){const q=a.view.spot(...p),[l,t,r,b]=this.area(),seen=q[2]>.1&&q[0]>l+20&&q[0]<innerWidth-r-20&&q[1]>t+20&&q[1]<innerHeight-b-20;if(!seen||s.cam)this.face(p,s)}
+this.idle=0;s.poke(a.room.s,a);
+}
+face(p,s){this.fast=1.2;if(s.cam){Object.assign(this,{yaw:s.cam.yaw,pitch:s.cam.pitch,dist:s.cam.dist,t:[...s.cam.t]});return}this.t=[p[0]*.3,clamp(p[1]*.5,.1,1),p[2]*.3];this.yaw=Math.atan2(-p[0],-p[2]);this.pitch=clamp(.14-(p[1]-.5)*.12,-.05,.5);this.dist=2.3}
+area(){return this.shop.area.call({app:this.app,tab:'rooms'})}
+update(dt){
+this.idle+=dt;this.fast=Math.max(0,this.fast-dt);const k=this.app.hands.held,n=(k.has('d')||k.has('e')?1:0)-(k.has('a')||k.has('q')?1:0),m=(k.has('w')?1:0)-(k.has('s')?1:0);if(n||m){this.yaw=wrap(this.yaw+n*dt*1.3);this.pitch=clamp(this.pitch+m*dt*.8,-.2,1.2);this.idle=0}
+if(this.idle>6&&!this.held&&this.app.cam.motion)this.yaw=wrap(this.yaw+dt*.04);this.app.play.tick.sync();
+}
+goal(){return {t:this.t,yaw:this.yaw,pitch:this.pitch,dist:this.dist,fov:deg(52)}}
+speed(){return this.held?16:this.fast>0?4.5:5}
+scene(){return {...this.shop.scene(),noLamp:false}}
+labels(){const a=this.app,s=this.over,p=s&&place(s,a.room.s);if(!p){a.ui.labels([]);return}const q=a.view.spot(p[0],p[1],p[2]);a.ui.labels(q[2]>.05?[{text:s.name,x:clamp(q[0],60,innerWidth-60),y:clamp(q[1]-26,70,innerHeight-20)}]:[])}
+hover(p){this.over=spotUnder(this.app.view,this.app.room,p.x,p.y);this.app.canvas.style.cursor=this.over?'pointer':'grab'}
+down(p){this.idle=0;this.held={yaw:this.yaw,pitch:this.pitch,x:p.x,y:p.y,far:0}}
+drag(p){const a=this.held;if(!a)return;a.far=Math.max(a.far,Math.hypot(p.x-a.x,p.y-a.y));if(a.far<6)return;this.app.canvas.style.cursor='grabbing';this.yaw=wrap(a.yaw-(p.x-a.x)*.0052);this.pitch=clamp(a.pitch+(p.y-a.y)*.0036,-.2,1.2);this.idle=0}
+up(p){const a=this.held;this.held=null;if(!a||a.far>=6)return;const s=spotUnder(this.app.view,this.app.room,p.x,p.y);if(s)s.poke(this.app.room.s,this.app);else this.app.sound.play('none')}
+drop(){this.held=null}
+wheel(dy){this.near(Math.exp(dy*.001))}
+}
+return {Visit,place,spotUnder}});
 def('shop.js',()=>{
-class Shop{}
+const {ITEMS}=$('data.js');
+const {Q,clamp,mix,deg,wrap}=$('math.js');
+const {R}=$('table.js');
+const {h,icon}=$('dom.js');
+const {coins,button,fmt}=$('ui.js');
+const {item}=$('save.js');
+const {MINT}=$('play.js');
+const {roller}=$('minis.js');
+const {Visit}=$('visit.js');
+const TABS=[['balls','Balls','balls'],['cues','Cues','cue'],['cloth','Cloth','cloth'],['rooms','Rooms','room']],SPOT={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'},PAPER=[.075,.115,.215];
+const SHOW=[[1,-.17,.13],[2,-.085,.145],[3,0,.15],[4,.085,.145],[5,.17,.13],[6,-.215,.045],[7,-.13,.055],[8,-.044,.062],[0,.044,.062],[9,.13,.055],[10,.215,.045],[11,-.17,-.035],[12,-.085,-.024],[13,0,-.02],[14,.085,-.024],[15,.17,-.035]],
+GAME=[[0,-.62,.12],[1,.3,.02],[9,.42,-.2],[2,.62,.3],[10,.75,-.05],[3,-.2,-.35],[8,.55,.05],[11,-.05,.28],[4,.95,.22],[12,1.02,-.32],[5,.12,-.42],[13,-.95,-.3],[6,-1.02,.35],[14,-.38,.42],[7,.32,.45],[15,-.42,-.12]],
+CLOSE={all:null,tip:[.035,.17],inlay:[.91,.42],wrap:[1.12,.42]};
+class Shop{
+constructor(app,where){
+this.app=app;this.where=where;this.tab='balls';this.try={...app.gear};this.t=0;this.yaw=0;this.pitch=0;this.zoom=1;this.close='all';this.tilt=0;this.turn=0;this.held=null;this.seen=new Set();this.pics=new Map();this.jobs=[];this.level=null;this.straight=0;
+const p=app.play;p.films=[];p.after=null;p.sim.fx=null;p.lay(SHOW.map(([id,x,z])=>({id,x,z})),5,{face:true});p.phase='off';p.alpha=0;this.base=Array.from({length:16},(_,i)=>[...p.sim.q.subarray(i*4,i*4+4)]);this.pose={m:[0,.012,-.27],q:[0,0,0,1]};
+}
+get mine(){return this.where==='locker'}
+get kind(){return this.tab}
+leave(){this.app.canvas.style.cursor=''}
+open(){this.draw(true)}
+goods(k=this.tab){const s=this.app.save;return ITEMS[k].filter(i=>!this.mine||s.owns(k,i.id))}
+draw(fresh=false){
+const a=this.app,s=a.save,d=s.data,ui=a.ui,was=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null,old=ui.screen.querySelector('.goods'),top=old&&!fresh?old.scrollTop:0,tab=(id,text)=>h('button',{type:'button',role:'tab',data:{k:'t-'+id},'aria-selected':String(this.tab===id),class:this.tab===id?'on':'',onclick:()=>this.shelf(id)},text);
+const go=where=>()=>{if(this.where===where)return;this.where=where;a.sound.play('click');if(where==='shop'&&this.tab==='sets')this.tab='balls';if(where==='locker'){for(const [k,,g] of TABS)if(!s.owns(k,this.try[g]))this.try[g]=a.gear[g];this.show(true)}else this.draw(true)};
+ui.show('shop',[ui.head('',()=>a.leaveTo('home'),h('div',{class:'right'},coins(d.coins))),
+h('aside',{class:'shelf'},h('div',{class:'tabs',role:'tablist','aria-label':'Shelves'},TABS.map(([id,t])=>tab(id,t)),this.mine?tab('sets','Sets'):null),this.tab==='sets'?this.sets():[h('div',{class:'goods scroll '+this.tab,role:'tabpanel'},this.goods().map(i=>this.tile(i)),this.tab==='cloth'?h('div',{class:'tray'+(this.rolled?' open':'')},h('div',{html:this.rolled?roller():''}),h('span',{},this.rolled?'Six coats. No break.':'')):null),this.about()]),
+h('div',{class:'under'},this.tools(),this.mix())],{back:()=>a.leaveTo('home'),focus:false});
+const title=ui.screen.querySelector('header h2');title.replaceChildren(h('div',{class:'seg'},[['shop','Shop'],['locker','Locker']].map(([w,t])=>h('button',{type:'button',data:{k:'w-'+w},class:this.where===w?'on':'','aria-pressed':String(this.where===w),onclick:go(w)},t))));
+const box=ui.screen.querySelector('.goods');if(box)box.scrollTop=top;const f=was&&ui.screen.querySelector(`[data-k="${was}"]`)||(ui.byKeys?ui.screen.querySelector('[data-k^="i-"].at,[data-k^="t-"].on'):null);if(f)f.focus({preventScroll:!fresh});a.layout();
+}
+shelf(id){if(this.tab===id)return;this.tab=id;this.close='all';this.tilt=this.turn=this.yaw=this.pitch=0;this.zoom=1;this.level=null;this.app.sound.play('move');this.draw(true)}
+state(k,i){const s=this.app.save;return s.data.gear[SPOT[k]]===i.id?'on':s.owns(k,i.id)?'own':i.price===undefined?'earn':'sale'}
+tile(i){
+const k=this.tab,at=this.try[SPOT[k]]===i.id,st=this.state(k,i),d=this.app.save.data,pin=d.pin===k+':'+i.id;
+return h('button',{type:'button',class:'good'+(at?' at':''),data:{k:'i-'+i.id},'aria-pressed':String(at),onclick:()=>this.pick(i)},this.picture(k,i),h('b',{},i.name),h('span',{class:'st '+st},st==='on'?[icon('check'),'In use']:st==='own'?'Yours':st==='earn'?[icon('lock'),'Earned']:coins(i.price),pin?icon('pin'):null));
+}
+picture(k,i){
+if(k==='cloth')return h('div',{class:'pic felt',css:'background-color:'+i.color});if(k==='rooms')return h('div',{class:'pic',css:`background-image:url(parts/${i.id}.jpg)`});
+const key=k+i.id,c=this.pics.get(key),box=h('div',{class:'pic'});if(c)box.append(c);else if(!this.jobs.some(j=>j.key===key))this.jobs.push({key,k,id:i.id});box.dataset.pic=key;return box;
+}
+shoot(job){
+const v=this.app.view,p=this.app.play,w=264,hh=job.k==='cues'?96:132;let c;
+if(job.k==='balls'){const s=this.mini||(this.mini={state:new Uint8Array(16),r:p.sim.r,q:new Float32Array(64)}),l=[[1,-.062,.02],[8,0,-.02],[9,.062,.02],[0,.004,.052]];s.state.fill(0);for(const [id] of l){s.state[id]=1;s.q.set(Q.euler(-.32,id===9?-.3:id===1?.3:0,id===9?.25:0),id*4)}v.setBalls(job.id);c=v.photo(w,hh,{eye:[0,.17,.42],at:[0,.024,.012],up:[0,1,0],fov:.235},{sim:s,at:(i,o)=>{const q=l.find(b=>b[0]===i);o[0]=q[1];o[1]=R;o[2]=q[2]},paper:PAPER});v.setBalls(this.try.balls)}
+else c=v.photo(w,hh,{eye:[0,.3,.5],at:[0,.2,0],up:[0,1,0],fov:.225},{cues:[{id:job.id,x:-1.0,y:.13,z:0,q:Q.mul(Q.axis(0,0,1,.07),Q.axis(1,0,0,1.2)),alpha:1,lit:.6}],paper:PAPER});
+this.pics.set(job.key,c);const e=this.app.ui.screen.querySelector(`[data-pic="${job.key}"]`);if(e&&!e.childElementCount)e.append(c);
+}
+about(){
+const a=this.app,s=a.save,d=s.data,k=this.tab,i=item(k,this.try[SPOT[k]]),st=this.state(k,i),short=i.price-d.coins,pin=d.pin===k+':'+i.id,B=(text,act,o={})=>button(text,act,{data:{k:'b-'+text.split(' ')[0]},...o});
+return h('div',{class:'about'},h('h3',{},i.name),h('p',{},i.line),h('p',{class:'small'},st==='on'?'You are using it.':st==='own'?'Yours.':st==='earn'?`Not for sale. ${i.earned}.`:short>0?`${fmt(i.price)} coins. You need ${fmt(short)} more.`:`${fmt(i.price)} coins.`),
+h('div',{class:'row'},k==='rooms'?B('Look around',()=>this.visit(),{icon:'eye'}):null,
+st==='on'?h('button',{type:'button',class:'btn',disabled:true},icon('check'),h('span',{},'Equipped')):st==='own'?B('Equip',()=>this.equip(),{class:'main'}):st==='sale'?[short>0?null:B(`Buy for ${fmt(i.price)}`,()=>this.buy(),{class:'main',icon:'shop'}),B(pin?'Unpin':'Pin',()=>{d.pin=pin?null:k+':'+i.id;s.write();a.sound.play('tap');a.say(pin?'Not pinned any more.':`Pinned. ${short>0?fmt(short)+' coins to go.':'You can buy it now.'}`);this.draw()},{icon:'pin','aria-pressed':String(pin)})]:null));
+}
+tools(){
+if(this.tab!=='cues')return null;const c=[['all','Whole cue'],['tip','Tip'],['inlay','Inlay'],['wrap','Wrap']],r=(ic,text,n)=>h('button',{type:'button',class:'round small','aria-label':text,title:text,data:{k:'r'+n},onclick:()=>{this.close='all';this.tilt=wrap(this.tilt+n*deg(15));this.app.sound.play('move');this.draw()}},icon(ic));
+return h('div',{class:'row'},h('div',{class:'seg',role:'group','aria-label':'Look at'},c.map(([id,t])=>h('button',{type:'button',data:{k:'c-'+id},class:this.close===id?'on':'','aria-pressed':String(this.close===id),onclick:()=>{this.close=id;this.tilt=this.turn=0;this.app.sound.play('move');this.draw()}},t))),r('undo','Tilt to the left',1),r('redo','Tilt to the right',-1));
+}
+mix(){
+const a=this.app,g=a.gear,t=this.try,diff=TABS.filter(([k,,s])=>g[s]!==t[s]);if(!diff.length)return h('p',{class:'mixing'},'Try things in any mix. Nothing is bought until you say so.');const all=diff.every(([k,,s])=>a.save.owns(k,t[s]));
+return h('div',{class:'mixing'},h('span',{},'Trying: '+diff.map(([k,,s])=>item(k,t[s]).name).join(', ')),h('button',{type:'button',class:'btn',data:{k:'mine'},onclick:()=>{this.try={...a.gear};a.sound.play('back');this.show()}},'Back to mine'),all&&diff.length>1?h('button',{type:'button',class:'btn main',data:{k:'all'},onclick:()=>{for(const [k,,s] of diff)a.save.equip(k,t[s]);a.sound.play('good');a.say('Equipped.','good',2);this.draw()}},'Equip all'):null);
+}
+async show(fresh=false){this.draw(fresh);const a=this.app,want={...this.try};const ok=await a.dress(want,{thin:true});if(!ok&&a.stage===this&&this.try.room===want.room){this.try.room=a.worn.room;this.draw()}}
+pick(i){
+const k=this.tab;this.app.sound.play('click');this.try[SPOT[k]]=i.id;if(k==='cloth'){this.seen.add(i.id);if(this.seen.size===6&&!this.rolled){this.rolled=true;this.app.sound.play('creak');this.app.found(5,{from:this.app.ui.screen.querySelector('.tray')})}}this.show();
+}
+equip(){const a=this.app,k=this.tab;if(a.save.equip(k,this.try[SPOT[k]])){a.sound.play('good');a.say(`${item(k,this.try[SPOT[k]]).name}: equipped.`,'good',2);this.draw()}}
+async buy(){
+const a=this.app,s=a.save,k=this.tab,i=item(k,this.try[SPOT[k]]);if(this.busy)return;this.busy=true;
+const ok=await a.ui.ask({title:`Buy ${i.name}?`,text:`${fmt(i.price)} coins. You have ${fmt(s.data.coins)}, so ${fmt(s.data.coins-i.price)} are left.`,buttons:[['Buy',true,'main'],['Not now',false]]});this.busy=false;if(!ok)return;const r=s.buy(k,i.id);
+if(r==='ok'){a.sound.play('cash');a.say(`${i.name} is yours.`,'good')}else{a.sound.play('no');a.say(r==='owned'?'You already have it.':r==='poor'?'Not enough coins.':'That is not for sale.','foul')}this.draw();const e=a.ui.screen.querySelector('[data-k="b-Equip"]');if(e&&a.ui.byKeys)e.focus();
+}
+visit(){const a=this.app;a.sound.play('click');a.enter(new Visit(a,this));a.stage.open()}
+again(){const a=this.app;a.enter(this);this.draw()}
+sets(){
+const a=this.app,s=a.save;return h('div',{class:'goods scroll sets',role:'tabpanel'},h('p',{class:'small'},'Keep three complete sets: balls, cue, cloth and room.'),s.data.sets.map((l,n)=>h('div',{class:'set'},h('input',{type:'text',maxlength:18,value:l.name,data:{k:'n'+n},'aria-label':'Name of set '+(n+1),onchange:e=>{l.name=e.target.value.trim().slice(0,18)||'Loadout '+(n+1);e.target.value=l.name;s.write()}}),
+h('p',{class:'small'},l.gear?TABS.map(([k,,g])=>item(k,l.gear[g]).name).join(' · '):'Empty'),h('div',{class:'row'},button(l.gear?'Replace':'Keep what I use',()=>{s.storeSet(n);a.sound.play('tap');a.say(`${l.name}: saved.`,'good',2);this.draw()},{data:{k:'s'+n}}),l.gear?button('Use this set',()=>{if(s.wearSet(n)){this.try={...a.gear};a.sound.play('good');this.show()}},{class:'main',data:{k:'g'+n}}):null))));
+}
+area(){const s=this.app.ui.screen,e=s.querySelector('.shelf'),b=s.querySelector('.under'),r=e&&e.getBoundingClientRect(),u=b&&b.getBoundingClientRect();if(!r||!r.width)return [0,0,0,0];const low=r.top>innerHeight*.3;return low?[0,54,0,innerHeight-r.top]:[0,54,innerWidth-r.left,u&&this.tab!=='rooms'?innerHeight-u.top:0]}
+update(dt){
+this.t+=dt;if(this.jobs.length)this.shoot(this.jobs.shift());const s=this.app.play.sim,list=this.tab==='balls'?SHOW:GAME,k=1-Math.exp(-4.5*dt);
+for(const [i,x,z] of list){const dx=(x-s.x[i])*k,dz=(z-s.z[i])*k,l=Math.hypot(dx,dz);if(l>1e-5){s.x[i]+=dx;s.z[i]+=dz;const q=Q.mul(Q.axis(dz,0,-dx,l/R),[...s.q.subarray(i*4,i*4+4)]);s.q.set(q,i*4);this.away=1}else if(this.tab==='balls'){const w=Q.mul(Q.axis(0,1,0,this.t*.5+i*1.1),this.base[i]);s.q.set(Q.blend([...s.q.subarray(i*4,i*4+4)],w,Math.min(1,k*1.4)),i*4)}}
+this.app.play.tick.sync();this.poseCue(dt);if(!this.held&&this.app.cam.motion)this.yaw+=dt*(this.tab==='rooms'?.07:0);
+const straight=this.tab==='cues'&&this.mine&&Math.abs(Q.spin(this.pose.q,[1,0,0])[1])>Math.cos(deg(5));this.straight=straight?this.straight+dt:0;if(this.straight>2&&!this.level){this.level={t:0};this.app.sound.play('bubbles')}if(this.level){this.level.t+=dt;if(this.level.t>1.5&&!this.level.done){this.level.done=true;this.app.sound.play('ding');this.app.found(4)}if(!straight&&this.level.t>2.5)this.level=null}
+}
+poseCue(dt){
+const p=this.pose,on=this.tab==='cues',a=Math.abs(Math.sin(this.tilt)),k=1-Math.exp(-6*dt);this.roll=(this.roll||0)+(on&&this.close!=='tip'&&this.app.cam.motion?dt*.55:0);const near=this.close!=='all',m=on?[0,mix(.34,.2,a),mix(.5,1.02,a)]:this.tab==='balls'?[.06,.0112,-.3]:[-.25,.0112,-.5];
+const q=on?Q.mul(Q.mul(Q.axis(0,1,0,this.turn+(near?0:Math.sin(this.t*.35)*.12)),Q.axis(0,0,1,this.tilt)),Q.axis(1,0,0,this.roll)):Q.mul(Q.axis(0,1,0,this.tab==='balls'?.04:.06),Q.axis(0,0,1,.0057));for(let i=0;i<3;i++)p.m[i]=mix(p.m[i],m[i],k);p.q=Q.blend(p.q,q,this.held?1-Math.exp(-20*dt):k);
+}
+along(x){const d=Q.spin(this.pose.q,[1,0,0]),p=this.pose.m;return [p[0]+d[0]*(x-.735),p[1]+d[1]*(x-.735),p[2]+d[2]*(x-.735)]}
+goal(){
+const c=this.app.cam,y=this.yaw,sway=c.motion&&!this.held?Math.sin(this.t*.21)*.1:0,z=this.zoom,P=this.pitch;
+if(this.tab==='cues'){if(this.level)return {t:this.along(0),yaw:.25,pitch:.18,dist:.42,fov:deg(30)};const q=CLOSE[this.close];if(q)return {t:this.along(q[0]),yaw:.12,pitch:.22,dist:q[1]*1.5/z,fov:deg(34)};const e=[this.along(-.06),this.along(1.53)],g=c.fit(0,.12,deg(36),[...e,...e.map(p=>[p[0],p[1]+.12,p[2]])]);g.dist=Math.max(1.1,g.dist)/z;return g}
+if(this.tab==='balls'){const g=c.fit(y+sway,clamp(.5+P,.1,1.45),deg(32),SHOW.map(b=>[b[1],R,b[2]]).flatMap(b=>[[b[0]-.03,b[1]-.02,b[2]+.02],[b[0]+.03,b[1]+.04,b[2]-.02]]),[0,0,0],1.1);g.dist/=z;return g}
+if(this.tab==='rooms')return {t:[0,.22,0],yaw:y+.3,pitch:clamp(.13+P,-.1,1.1),dist:2.5/z,fov:deg(50)};
+const g=c.fit(.3+y+sway,clamp(.52+P,.12,1.45),deg(34));g.dist/=z;return g;
+}
+speed(){return this.held?14:3.2}
+scene(){
+const p=this.app.play,v=this.app.view,d=Q.spin(this.pose.q,[1,0,0]),t=this.along(0);if(this.tab==='cloth'){const f=v.flats,g=v.guide,w=Math.max(.0022,(v.thin||0)*1.8),a=[-.62,.12],b=[.3,.02],u=[(b[0]-a[0]),(b[1]-a[1])],l=Math.hypot(...u),e=[u[0]/l,u[1]/l],c=[b[0]-e[0]*2*R,b[1]-e[1]*2*R];f.line(a[0]+e[0]*R*1.2,a[1]+e[1]*R*1.2,c[0]-e[0]*R,c[1]-e[1]*R,w,g,.85);f.ring(c[0],c[1],R,w,g,.95);f.disc(c[0],c[1],.0042,MINT,.95);f.line(b[0]+e[0]*R*1.2,b[1]+e[1]*R*1.2,b[0]+e[0]*.24,b[1]+e[1]*.24,w,g,.85)}
+return {sim:p.sim,at:(i,o)=>p.tick.at(i,o),noLamp:this.tab==='cues',cues:[{id:this.try.cue,x:t[0],y:t[1],z:t[2],q:this.pose.q,dx:-d[0],dy:-d[1],dz:-d[2],alpha:1,lit:this.tab==='cues'?.5:0}],solid:q=>this.solid(q)};
+}
+solid(v){
+const l=this.level;if(!l)return;const t=this.along(0),a=clamp(l.t*3,0,1),off=.017*Math.exp(-l.t*2.2)*Math.cos(l.t*9),q=[0,0,0,1],k=a*(2-a),b=o=>[t[0]+o[0]*k,t[1]+.0085+o[1]*k,t[2]+o[2]*k];
+v.thing('level',()=>v.build(m=>{m.use('#f0b429',{r:.35});m.box(0,-.0075,0,.075,.015,.013,{bevel:.0015});m.use('#20242b',{r:.5});for(const s of [-1,1])m.box(s*.036,-.0079,0,.005,.0158,.0138,{bevel:.001})}),...b([0,0,0]),q,k);
+v.thing('tube',()=>v.build(m=>{m.use('#b8ff7a',{r:.1,g:.8});m.in(()=>m.rod([-.02,0,0],[.02,0,0],.0044,.0044,{sides:14}),0,.0052,.0035);m.use('#16311a',{r:.6});for(const x of [-.0065,.0065])m.in(()=>m.ring(0,0,0,.0046,.0004,{sides:16,tube:5,rz:Math.PI/2}),x,.0052,.0035)}),...b([0,0,0]),q,k);
+v.thing('bubble',()=>v.build(m=>{m.use('#fdfff2',{r:.05,g:1.2});m.ball(0,0,0,.0054,.0026,.0026,{sides:12})}),...b([off,.0074,.0058]),q,k);
+}
+down(p){this.held={x:p.x,y:p.y,yaw:this.yaw,pitch:this.pitch,tilt:this.tilt,turn:this.turn};this.app.canvas.style.cursor='grabbing'}
+drag(p){const a=this.held;if(!a)return;const x=p.x-a.x,y=p.y-a.y;if(this.tab==='cues'){if(Math.hypot(x,y)<5)return;if(this.close!=='all'){this.close='all';this.draw()}if(!a.way)a.way=Math.abs(y)>Math.abs(x)*.8?'tilt':'turn';if(a.way==='tilt')this.tilt=wrap(a.tilt-y*.0085*(a.x<this.middle()?-1:1));else this.turn=clamp(a.turn+x*.008,-1.2,1.2)}else{this.yaw=a.yaw-x*.006;this.pitch=clamp(a.pitch+y*.004,-.5,.95)}}
+middle(){const a=this.area();return a[0]+(innerWidth-a[0]-a[2])/2}
+up(){this.held=null;this.app.canvas.style.cursor=''}
+drop(){this.up()}
+hover(){this.app.canvas.style.cursor='grab'}
+wheel(dy){this.zoom=clamp(this.zoom*Math.exp(-dy*.0012),.7,2.6)}
+}
 return {Shop}});
 def('book.js',()=>{
 class Book{}
@@ -2675,11 +2843,332 @@ restart(){this.app.start('crazy',{force:true})}
 leave(){clearTwist(this.play.sim);super.leave()}
 }
 return {Crazy,TWISTS,wrap}});
+def('coach.js',()=>{
+const {R,HX,HZ,HEAD,POCKETS,RAILS,rack,free}=$('table.js');
+const {Sim,cueSpeed}=$('physics.js');
+const {facts}=$('rules.js');
+const {shots}=$('ai.js');
+const {PHYSICS:P}=$('data.js');
+const {wrap,deg}=$('math.js');
+const turned=(u,a)=>[u[0]*Math.cos(a)-u[1]*Math.sin(a),u[0]*Math.sin(a)+u[1]*Math.cos(a)],unit=(x,z)=>{const l=Math.hypot(x,z)||1;return [x/l,z/l]};
+function shotLine(x,z,k,far,cut=0){const p=POCKETS[k],u=unit(p.mx-x,p.mz-z),g=[x-u[0]*2*R,z-u[1]*2*R],d=turned(u,deg(cut));return {u,ghost:g,cue:[g[0]-d[0]*far,g[1]-d[1]*far],angle:Math.atan2(d[1],d[0])}}
+const ball=(id,x,z)=>({id,x,z});
+const before=(k,far,off=0)=>{const p=POCKETS[k],u=turned([p.ax,p.az],deg(off));return [p.mx-u[0]*far,p.mz-u[1]*far]};
+const straight=(id,x,z,k,far)=>[ball(0,...shotLine(x,z,k,far).cue),ball(id,x,z)];
+const PRESETS=[
+{id:'rack',name:'Full rack',note:'Everything on the table.',balls:s=>[ball(0,HEAD,0),...rack(s)],power:.6},
+{id:'empty',name:'Empty cloth',note:'Only the cue ball. Add what you like.',balls:()=>[ball(0,HEAD,0)],power:.4},
+{id:'straight',name:'Straight shot',note:'Cue ball, ball and pocket on one line.',balls:()=>straight(1,.42,-.06,2,.7),power:.4},
+{id:'cut',name:'Cut shot',note:'Hit the ball on its side to send it away at an angle.',balls:()=>{const l=shotLine(.62,-.16,2,.78,34);return [ball(0,...l.cue),ball(3,.62,-.16)]},power:.4},
+{id:'bank',name:'Bank shot',note:'The ball goes to a cushion first, then into the pocket.',balls:()=>[ball(0,.6,.42),ball(5,.42,-.2)],power:.45},
+{id:'kick',name:'Kick shot',note:'The way is blocked: go over a cushion with the cue ball.',balls:()=>[ball(0,-.45,.05),ball(11,.35,.3),ball(4,1.14,.53)],power:.45},
+{id:'stop',name:'Stop shot',note:'A little below the middle: the cue ball stays where it hits.',balls:()=>straight(2,.4,-.08,2,.6),power:.55,up:-.17},
+{id:'draw',name:'Draw',note:'Low on the cue ball: it comes back.',balls:()=>straight(6,.35,-.1,2,.45),power:.6,up:-.42},
+{id:'follow',name:'Follow',note:'High on the cue ball: it runs after the ball.',balls:()=>straight(7,.1,.05,2,.45),power:.4,up:.4},
+{id:'break',name:'Break',note:'Full power at the front ball.',balls:s=>[ball(0,HEAD-.12,.16),...rack(s)],power:1,up:.06}
+];
+function study(film){
+const f=facts(film.log),s=new Sim().copy(film.start),c=film.cmd;s.strike(c.angle,cueSpeed(c.power),c.side,c.up);const o={facts:f,spin:null,from:[film.start.x[0],film.start.z[0]],rails:[f.cueRails,f.first?film.log.filter(e=>e.type==='rail'&&e.a===f.first).length:0]};
+if(f.first){while(s.time+P.step<f.firstT)s.step();const v=Math.hypot(s.vx[0],s.vz[0])||1e-6,dx=s.vx[0]/v,dz=s.vz[0]/v,r=s.r[0];o.speed=v;o.dir=[dx,dz];o.spin={roll:(s.wx[0]*dz-s.wz[0]*dx)*r/v,side:s.wy[0]*r/v};o.touch=[f.spot[0],f.spot[1]];const b=f.first;o.object=[film.start.x[b],film.start.z[b]];o.push=unit(o.object[0]-o.touch[0],o.object[1]-o.touch[1])}
+return o;
+}
+function spinText(s){
+if(!s)return '–';const r=s.roll,side=Math.abs(s.side)>.12?`, ${s.side>0?'right':'left'} side`:'';return (r>1.12?`Topspin ${Math.round((r-1)*100)}%`:r>.82?'Rolling':r>.12?'Half rolling':r>-.12?'Sliding':`Backspin ${Math.round(-r*100)}%`)+side;
+}
+function tidy(l,off=.0012){
+if(l.length<3)return l.slice();const o=[l[0]];let a=0;
+for(let i=2;i<l.length;i++){const [x,z]=l[a],dx=l[i][0]-x,dz=l[i][1]-z,d=Math.hypot(dx,dz)||1e-9;for(let k=a+1;k<i;k++)if(Math.abs((l[k][0]-x)*dz-(l[k][1]-z)*dx)/d>off){a=i-1;o.push(l[a]);break}}
+o.push(l[l.length-1]);return o;
+}
+function challenge(rnd){
+const s=new Sim();
+for(let n=0;n<600;n++){
+const k=rnd.int(6),side=POCKETS[k].side,id=1+rnd.int(15),[x,z]=before(k,rnd.range(.2,.75),rnd.range(-1,1)*(side?24:20)),cut=rnd.range(6,36)*(rnd()<.5?-1:1),l=shotLine(x,z,k,rnd.range(.3,.7),cut);if(id===8)continue;
+for(let i=0;i<16;i++)s.take(i);if(!free(s,x,z)||Math.abs(x)>HX-.1||Math.abs(z)>HZ-.1)continue;s.put(id,x,z);if(!free(s,...l.cue)||Math.abs(l.cue[0])>HX-.09||Math.abs(l.cue[1])>HZ-.09)continue;s.put(0,...l.cue);
+const shot={angle:l.angle,power:rnd.range(.28,.5),side:0,up:rnd.pick([0,0,.3,-.35])};s.strike(shot.angle,cueSpeed(shot.power),0,shot.up);s.run(16);
+if(!s.on(0)||s.on(id)||!s.log.some(e=>e.type==='pot'&&e.a===id&&e.b===k)||Math.abs(s.x[0])>HX-.16||Math.abs(s.z[0])>HZ-.14||Math.hypot(s.x[0]-l.cue[0],s.z[0]-l.cue[1])<.32)continue;
+return {balls:[ball(0,...l.cue),ball(id,x,z)],target:{x:s.x[0],z:s.z[0],r:.13},ball:id,pocket:k,shot};
+}
+return null;
+}
+function rebound(film,id,rail){
+const l=film.log.filter(e=>(e.a===id||e.type==='hit'&&e.b===id)&&['hit','rail','jaw','pot'].includes(e.type)),i=l.findIndex(e=>e.type==='rail'&&e.a===id&&e.b===rail);if(i<0)return null;const n=RAILS[rail],at=l[i],a=i?l[i-1]:{x:film.start.x[id],z:film.start.z[id]},b=l[i+1]||film.rest&&film.rest[id];if(!b)return null;const one=p=>{const dx=p.x-at.x,dz=p.z-at.z;return Math.atan2(Math.abs(dx*n.tx+dz*n.tz),Math.abs(dx*n.nx+dz*n.nz))*180/Math.PI};return {x:at.x,z:at.z,a,b,in:one(a),out:one(b)};
+}
+const diamonds=(x,z)=>`${((x+HX)/(2*HX)*8).toFixed(1)} · ${((z+HZ)/(2*HZ)*4).toFixed(1)}`;
+function thickness(o,u){const d=o.dir,ang=n=>wrap(Math.atan2(n[1],n[0])-Math.atan2(d[1],d[0])),need=ang(u),got=ang(o.push)*Math.sign(need||1),off=got-Math.abs(need);return {off,side:Math.abs(off)<deg(.35)?'right':off<0?'thick':'thin'}}
+const L1=before(2,.4,-10),L2=before(2,.22),L3=before(2,.4),L4=before(2,.8,-15),L6=before(3,.45,-6);
+const A1=shotLine(...L1,2,.4),A2=shotLine(...L2,2,.35,28),A3=shotLine(...L3,2,.4,32),A4=shotLine(...L4,2,.35),A6=shotLine(...L6,3,.45,10);
+const potted=(o,id)=>o.facts.pots.find(p=>p.ball===id),miss=o=>!o.facts.first?'You missed the ball completely. Try again.':o.facts.scratch?'The cue ball went in as well. Try a little softer.':'Not in yet. Try again.';
+const B5={cue:[.519,-.019],ball:[.4,-.44],angle:-1.8376,power:.5,mark:.353};
+const LESSONS=[
+{name:'Line it up',steps:[
+{text:'Aim until the see-through ball sits on the ring.',near:[.62,-.12],aimOnly:true,balls:[ball(0,...A1.cue),ball(1,...L1)],turn:.13,power:.3,ghost:A1.ghost,pocket:2,demo:{angle:A1.angle,power:.3,side:0,up:0}},
+{text:'Now press, pull back and let go to sink the ball.',near:[.62,-.12],balls:[ball(0,...A1.cue),ball(1,...L1)],keep:true,power:.3,ghost:A1.ghost,pocket:2,demo:{angle:A1.angle,power:.3,side:0,up:0},judge:o=>potted(o,1)?{ok:true,say:o.facts.scratch?'Straight in. A little softer, and the cue ball stays out.':'Straight in.'}:{ok:false,say:o.facts.first?'Close. Put the see-through ball exactly on the ring first.':miss(o)}}]},
+{name:'Find the speed',steps:[
+{text:'Sink the ball so gently that the cue ball stops inside the circle.',near:[.68,-.1],balls:[ball(0,...A2.cue),ball(2,...L2)],aim:A2.angle+.004,power:.75,zone:{x:1,z:-.21,r:.2},pocket:2,demo:{angle:A2.angle,power:.32,side:0,up:0},judge:(o,s,q)=>{const pot=potted(o,2),z=q.zone,d=s.on(0)?Math.hypot(s.x[0]-z.x,s.z[0]-z.z):9;if(pot&&d<z.r)return {ok:true,say:'That is the right speed.'};
+if(o.facts.scratch)return {ok:false,say:'The cue ball fell in. Pull back less.'};if(!pot)return {ok:false,say:miss(o)};const went=Math.hypot(s.x[0]-o.touch[0],s.z[0]-o.touch[1]);return {ok:false,say:went>.45?'In, but too fast: the cue ball ran out of the circle.':'In, but the cue ball did not reach the circle. A bit more power.'}}}]},
+{name:'Cut the angle',steps:[
+{text:'Hit the ball on its side so that it leaves towards the lit pocket.',near:[.68,-.1],balls:[ball(0,...A3.cue),ball(3,...L3)],aim:Math.atan2(L3[1]-A3.cue[1],L3[0]-A3.cue[0]),power:.36,pocket:2,cut:A3.u,demo:{angle:A3.angle,power:.36,side:0,up:0},judge:(o,s,q)=>{if(potted(o,3))return o.facts.scratch?{ok:false,say:'In, but the cue ball too. Try a little softer.'}:{ok:true,say:'Clean cut.'};if(!o.facts.first)return {ok:false,say:miss(o)};const t=thickness(o,q.cut);
+return {ok:false,mark:t.side,say:t.side==='thick'?'Too thick: you hit too much of the ball. Aim further to the marked side.':t.side==='thin'?'Too thin: you hit too little of the ball. Aim a bit fuller.':'The line was good. Try another speed.'}}}]},
+{name:'Own the spin',steps:[
+{text:'Move the blue dot up, sink the ball, and let the cue ball run past the line.',near:[.6,.04],balls:[ball(0,...A4.cue),ball(4,...L4)],aim:A4.angle,power:.4,spinHint:.4,pocket:2,past:1,line:A4,demo:{angle:A4.angle,power:.36,side:0,up:.38},judge:spinJudge(1)},
+{text:'Now move the dot down, sink it again, and bring the cue ball back behind the line.',near:[.6,.04],balls:[ball(0,...A4.cue),ball(4,...L4)],aim:A4.angle,power:.5,spinHint:-.4,pocket:2,past:-1,line:A4,demo:{angle:A4.angle,power:.58,side:0,up:-.42},judge:spinJudge(-1)}]},
+{name:'Use the rail',steps:[
+{view:'top',text:'Send the ball into the mark on the cushion so that it comes back into the lit pocket.',balls:[ball(0,...B5.cue),ball(5,...B5.ball)],aim:B5.angle+.09,power:.5,long:2.6,pocket:4,rail:1,mark:[B5.mark,-HZ],demo:{angle:B5.angle,power:B5.power,side:0,up:0},judge:o=>{const p=potted(o,5);if(p&&p.pocket===4&&p.rails.includes(1))return o.facts.scratch?{ok:false,say:'In, but the cue ball fell in too.'}:{ok:true,say:'Off the cushion and in.'};return {ok:false,say:!o.facts.first?miss(o):p?'It has to touch the marked cushion first, then the lit pocket.':'Look where it hit the cushion, then aim a little to the other side.'}}}]},
+{name:'Finish a rack',steps:[
+{text:'Watch: Regular sinks the cue ball, and that foul gives you ball in hand.',watch:true,legal:[10],balls:[ball(0,-.5,-.1),ball(10,...L6),ball(8,.3,-.36)],foul:{angle:Math.atan2(HZ-.0+.1,.5),power:.42,side:0,up:0}},
+{text:'You have the stripes: put the cue ball down where the 10 is easy, then sink it.',hand:true,balls:[ball(10,...L6),ball(8,.3,-.36)],power:.35,legal:[10],demo:{place:A6.cue,angle:A6.angle,power:.36,side:0,up:0},judge:(o,s)=>{const f=o.facts;if(f.pots.some(p=>p.ball===8))return {ok:false,say:'The 8 went in too early. In a match that loses the rack.'};if(potted(o,10)&&f.first===10)return f.scratch?{ok:false,say:'The 10 is in, but so is the cue ball. That is a foul.'}:{ok:true,say:'Your group is clear.'};return {ok:false,say:f.first===8?'The 8 may not be hit first while you still have a stripe.':miss(o)}}},
+{text:'Only the 8 is left: click the pocket you want, then sink the 8 in it.',eight:true,balls:[ball(0,.62,.12),ball(8,.3,-.36)],stay:true,power:.35,legal:[8],demo:null,judge:(o,s,q,called)=>{const p=potted(o,8);if(!p)return {ok:false,say:o.facts.scratch?'The cue ball went in. In a match your rival would now have ball in hand.':miss(o)};if(o.facts.scratch)return {ok:false,say:'The 8 is in, but so is the cue ball. That loses a rack.'};return p.pocket===called?{ok:true,say:'That is how you win a rack.'}:{ok:false,say:'The 8 went into another pocket than the one you called. That loses a rack.'}}}]}
+];
+function spinJudge(way){return (o,s,q)=>{if(!potted(o,4))return {ok:false,say:miss(o)};if(o.facts.scratch)return {ok:false,say:way>0?'The cue ball ran into the pocket. Softer.':'The cue ball fell in. Try again.'};const l=q.line,d=(s.x[0]-l.ghost[0])*l.u[0]+(s.z[0]-l.ghost[1])*l.u[1];if(d*way>.06)return {ok:true,say:way>0?'That is follow.':'That is draw.'};return {ok:false,say:way>0?'In, but the cue ball stayed. Set the dot higher.':'In, but the cue ball did not come back. Lower, and with more speed.'}}}
+function findShot(sim,id){
+const t=new Sim();for(const s of shots(sim,[id]).slice(0,4))for(const power of [.32,.42,.55,.25])for(const off of [0,.004,-.004,.009,-.009]){t.copy(sim);t.strike(s.angle+off,cueSpeed(power),0,0);t.run(14);if(t.on(0)&&t.log.some(e=>e.type==='pot'&&e.a===id&&e.b===s.pocket))return {angle:s.angle+off,power,side:0,up:0,pocket:s.pocket}}
+return null;
+}
+return {LESSONS,PRESETS,before,challenge,diamonds,findShot,rebound,shotLine,spinText,study,thickness,tidy}});
 def('practice.js',()=>{
-class Practice{}
+const {R,HX,HZ,POCKETS,nearestFree}=$('table.js');
+const {clamp,newSeed,random,Q}=$('math.js');
+const {RAIL_TOP}=$('model.js');
+const {MINT,GOLD}=$('play.js');
+const {viewGoal}=$('cameras.js');
+const {Session}=$('session.js');
+const {PRESETS,study,spinText,diamonds,tidy,challenge}=$('coach.js');
+const {h,icon}=$('dom.js');
+const {chip}=$('ui.js');
+const SIZES=[['S',.08],['M',.12],['L',.18]],plural=(n,t)=>`${n} ${t}${n===1?'':'s'}`;
+class Practice extends Session{
+constructor(app){
+super(app,'practice');app.save.data.last={mode:'practice'};app.save.write();const y=this.play;y.wantPaths=true;this.noMove=true;
+this.hist=[];this.at=-1;this.edit=false;this.sel=-1;this.target=null;this.task=null;this.hits=0;this.size=1;this.last=null;this.shown=null;this.whole=true;this.marks=false;this.preset='rack';this.rest=0;this.cost=0;this.plan=null;this.power=.4;
+this.setUp('rack',true);this.say('This table is yours. R puts everything back to before your last shot.','',6);
+}
+ready(){this.turn()}
+leave(){this.app.view.dots=0;this.app.canvas.style.cursor='';super.leave()}
+snap(){return {balls:this.play.balls(),tray:this.play.rolled.map(b=>b.id),target:this.target&&{...this.target},task:this.task}}
+push(what=''){
+const same=what&&this.what===what&&this.at===this.hist.length-1;this.what=what;if(same)this.hist.pop();else this.hist.length=this.at+1;this.hist.push(this.snap());if(this.hist.length>80)this.hist.shift();this.at=this.hist.length-1;
+}
+put(s){const y=this.play;y.lay(s.balls);y.fillTray(s.tray.filter(i=>!y.sim.on(i)));this.target=s.target&&{...s.target};this.task=s.task;this.plan=null;this.sel=-1}
+undo(d=-1){
+const k=this.at+d;if(k<0||k>=this.hist.length||this.busy){this.app.sound.play('no');return}this.at=k;this.what='';this.put(this.hist[k]);this.app.sound.play('move');this.turn(true);
+}
+get busy(){return ['roll','stroke','show'].includes(this.play.phase)}
+reset(){
+const y=this.play,f=y.phase==='roll'?y.film:this.shown;if(!f||y.phase==='stroke'){this.app.sound.play('no');if(!f)this.say('Shoot first. Then R brings everything back.','',3);return}
+const s=f.start,balls=[];for(let i=0;i<16;i++)if(s.on(i))balls.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)]});const c=f.cmd;this.edit=false;this.put({balls,tray:f.rolled.map(b=>b.id),target:f.target||this.target,task:f.task||null});this.push();
+this.turn(true);y.angle=c.angle;y.power=c.power;y.spin(c.side,c.up);this.hold();this.app.sound.play('tap');
+}
+setUp(id,quiet){
+const p=PRESETS.find(q=>q.id===id),seed=newSeed(),y=this.play;this.preset=id;y.lay(p.balls(seed),seed,{face:!['rack','break'].includes(id)});y.power=p.power;y.side=0;y.up=p.up||0;this.target=null;this.task=null;this.shown=null;this.last=null;this.plan=null;this.sel=-1;this.edit=false;this.push();if(!quiet){this.app.sound.play('tap');this.turn();y.up=p.up||0;this.say(p.note)}
+}
+turn(keep=false){
+const y=this.play,s=y.sim;this.locked=false;this.rested=null;this.still=null;this.set1=false;this.plan=null;this.app.canvas.style.cursor='';
+if(this.edit){this.mine=false;y.phase='off';y.ghost=null;return}this.mine=true;const up=y.up,side=y.side;if(s.on(0))y.turn({hand:false,cue:this.gear.cue,keep});else y.turn({hand:'any',cue:this.gear.cue});if(keep){y.up=up;y.side=side;this.hold()}
+}
+mode(edit){if(this.busy||edit===this.edit)return;if(edit&&this.play.phase==='place')this.act('confirm');this.edit=edit;this.sel=-1;this.app.sound.play('click');this.turn(true);this.say(edit?'Drag the balls. Off the table is away.':'')}
+toggle(id){
+if(this.busy)return;const y=this.play,s=y.sim;if(s.on(id)){this.remove(id);return}const [x,z]=nearestFree(s,.32+((id*37)%9-4)*.05,((id*53)%7-3)*.07,{ball:id});y.put(id,x,z);y.tumble(id,random(newSeed()),true);this.sel=id;this.push();this.app.sound.play('tap');this.preset='';this.plan=null;
+}
+remove(id){if(id<1)return;this.play.sim.take(id);this.play.key='';this.play.rolled=this.play.rolled.filter(b=>b.id!==id);if(this.sel===id)this.sel=-1;this.push();this.app.sound.play('back');this.preset='';this.plan=null}
+carry(i,x,z){const s=this.play.sim,dx=x-s.x[i],dz=z-s.z[i],d=Math.hypot(dx,dz);if(d<1e-5)return;const q=Q.mul(Q.axis(dz,0,-dx,d/s.r[i]),[...s.q.subarray(i*4,i*4+4)]);this.play.put(i,x,z);s.q.set(q,i*4);this.play.tick.sync()}
+grab(p,q){
+if(!this.edit||!q)return false;const s=this.play.sim,b=this.ballUnder(p),t=this.target;
+if(b>=0){this.sel=b;this.drags={id:b,dx:s.x[b]-q[0],dz:s.z[b]-q[1],moved:false};this.app.canvas.style.cursor='grabbing';return true}
+if(t&&Math.hypot(q[0]-t.x,q[1]-t.z)<t.r){this.drags={target:true,dx:t.x-q[0],dz:t.z-q[1]};return true}this.sel=-1;return false;
+}
+dragOwn(p,q){
+const m=this.drags,s=this.play.sim;if(!m||!q)return;const x=q[0]+m.dx,z=q[1]+m.dz;m.moved=true;
+if(m.target){this.target.x=clamp(x,-HX+.08,HX-.08);this.target.z=clamp(z,-HZ+.08,HZ-.08);return}
+m.off=m.id>0&&!this.onTable([x,z],.075);if(m.off){m.ghost=[x,z];if(s.on(m.id))s.take(m.id);return}
+const r=s.r[m.id],[a,b]=nearestFree(s,clamp(x,-HX+r+.0005,HX-r-.0005),clamp(z,-HZ+r+.0005,HZ-r-.0005),{ball:m.id,r});if(!s.on(m.id))this.play.put(m.id,a,b);else this.carry(m.id,a,b);
+}
+dropOwn(){const m=this.drags;this.drags=null;this.app.canvas.style.cursor='';if(!m||!m.moved)return;this.preset='';if(m.off){this.play.rolled=this.play.rolled.filter(b=>b.id!==m.id);this.sel=-1;this.app.sound.play('back')}else this.app.sound.play('tap');this.push()}
+drop(){if(this.drags)this.dropOwn();super.drop()}
+over(p){if(!this.edit)return false;return true}
+hover(p){if(this.edit&&!this.reel){const b=this.ballUnder(p);this.hot=b;this.app.canvas.style.cursor=b>=0?'grab':'';return}super.hover(p)}
+circle(on=!this.target){
+if(this.busy)return;if(!on){this.target=null;this.task=null}else{const rnd=random(newSeed()),s=this.play.sim;let x=0,z=0;for(let i=0;i<60;i++){x=rnd.range(-1,1)*(HX-.2);z=rnd.range(-1,1)*(HZ-.18);if(!s.on(0)||Math.hypot(x-s.x[0],z-s.z[0])>.45)break}this.target={x,z,r:SIZES[this.size][1]};this.task=null;this.hits=0;this.say('Hit a ball first, then stop the cue ball in the circle.','',5)}this.push();this.app.sound.play('move');
+}
+resizeCircle(k){this.size=k;if(this.target){this.target.r=SIZES[k][1];this.push('size')}this.app.sound.play('move')}
+dare(){
+if(this.busy)return;const c=challenge(random(newSeed()));if(!c)return;const y=this.play;this.edit=false;y.lay(c.balls,newSeed(),{face:true});y.power=.4;y.side=y.up=0;this.target={...c.target,r:SIZES[this.size][1]};this.task={ball:c.ball,pocket:c.pocket};this.shown=null;this.last=null;this.preset='';this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Sink the ${c.ball} in the lit pocket and stop in the circle. It can be done.`,'',7);
+}
+settled(log,shot,film){
+const y=this.play,s=y.sim,o=study(film),f=o.facts,app=this.app,p=y.paths||{cue:[],ball:[]};this.mine=false;
+Object.assign(film,{paths:{cue:tidy(p.cue),ball:tidy(p.ball)},end:s.on(0)?[s.x[0],s.z[0]]:null,touch:o.touch,target:this.target&&{...this.target},task:this.task});this.shown=film;this.last={first:f.first,rails:o.rails,spin:spinText(o.spin),end:film.end?diamonds(...film.end):'in a pocket'};
+app.shotDone&&app.shotDone({log,shot,facts:f,mode:'practice',film,sim:s,down:[]});
+const t=this.target;if(t){
+const inside=film.end&&Math.hypot(film.end[0]-t.x,film.end[1]-t.z)<t.r,fair=f.first&&Math.hypot(film.start.x[0]-t.x,film.start.z[0]-t.z)>=t.r,sunk=this.task&&f.pots.some(q=>q.ball===this.task.ball&&q.pocket===this.task.pocket);
+if(inside&&fair){this.hits++;const at=app.view.spot(t.x,.03,t.z);this.ui.pop(sunk?'Both!':'In the circle',at[0],at[1],sunk?'big':'');app.sound.play('good');app.track('target',1);app.bits.ring(t.x,.01,t.z,t.r,[.5,.9,.78,.9],.6);this.say(this.task?sunk?'Ball in the pocket, cue ball in the circle.':`In the circle. Now sink the ${this.task.ball} as well.`:`${plural(this.hits,'time')} in the circle.`,'good',5)}
+else if(inside)this.say('That only counts if the cue ball comes from outside and hits a ball first.','',5);else if(sunk)this.say('The ball is in. Now with a little more or less power.','',5);
+}
+if(f.scratch)this.say('The cue ball fell in. Put it wherever you like.','',4);this.push();this.turn();
+}
+tick(dt){
+this.app.view.dots=this.marks?1:0;const y=this.play;
+if(!this.whole||!y.aiming){this.rest=0;if(!y.aiming)this.plan=null;return}
+const pow=y.phase==='pull'?Math.max(.03,y.pulled):y.power,key=[y.angle.toFixed(5),pow.toFixed(3),y.side.toFixed(2),y.up.toFixed(2)].join();if(key!==this.key0){this.key0=key;this.rest=0;if(this.cost>4)this.plan=null}else this.rest+=dt;
+if(this.cost<=4||this.rest>.13){if(this.plan&&this.planKey===key)return;const a=performance.now(),q=y.forecast(pow);this.planKey=key;this.plan={cue:tidy(q.cue,.0016),ball:tidy(q.ball,.0016),end:q.end};this.cost=this.cost*.6+(performance.now()-a)*.4}
+}
+ownKey(e,k){
+if(k==='r'&&!e.repeat){this.reset();return true}if(k==='b'&&!e.repeat){this.mode(!this.edit);return true}if(k==='t'&&!e.repeat){this.circle();return true}if(!this.edit)return false;
+const d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k],i=this.sel,s=this.play.sim;
+if(d){if(i>=0&&s.on(i)){const a=this.app.cam.now.yaw,m=e.shiftKey?.001:.01,x=(d[0]*Math.cos(a)-d[1]*Math.sin(a))*m,z=(-d[0]*Math.sin(a)-d[1]*Math.cos(a))*m,[u,w]=nearestFree(s,clamp(s.x[i]+x,-HX+R,HX-R),clamp(s.z[i]+z,-HZ+R,HZ-R),{ball:i});this.carry(i,u,w);this.push('k'+i);this.preset=''}return true}
+if((k==='Delete'||k==='Backspace')&&i>0){this.remove(i);return true}if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
+}
+act(name,v){if(name==='confirm'){super.act(name,v);if(this.play.phase==='aim')this.push();return}super.act(name,v)}
+placed(){this.say('')}
+store(i){
+const d=this.app.save.data,go=()=>{d.layouts[i]={balls:this.play.balls().map(b=>({id:b.id,x:+b.x.toFixed(5),z:+b.z.toFixed(5)})),target:this.target&&{...this.target}};this.app.save.write();this.app.sound.play('good');this.say(`Layout ${i+1} saved.`,'good',2.5)};
+if(this.play.phase==='place')this.act('confirm');if(d.layouts[i])this.ui.ask({title:`Replace layout ${i+1}?`,text:'The layout that is stored there now will be gone.',buttons:[['Replace',true,'main'],['Cancel',false]]}).then(ok=>ok&&go());else go();
+}
+load(i){
+const l=this.app.save.data.layouts[i];if(!l||this.busy)return;const seen=new Set(),balls=(Array.isArray(l.balls)?l.balls:[]).filter(b=>b&&Number.isInteger(b.id)&&b.id>=0&&b.id<16&&!seen.has(b.id)&&seen.add(b.id)&&Math.abs(b.x)<=HX&&Math.abs(b.z)<=HZ);
+this.play.lay(balls,i+5,{face:true});const t=l.target;this.target=t&&Number.isFinite(t.x+t.z+t.r)?{x:clamp(t.x,-HX,HX),z:clamp(t.z,-HZ,HZ),r:clamp(t.r,.05,.3)}:null;this.task=null;this.shown=null;this.last=null;this.preset='';this.edit=false;this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Layout ${i+1}.`,'',2);
+}
+tools(){
+const s=this.play.sim,d=this.app.save.data,on=[...Array(15).keys()].map(i=>s.on(i+1)||!!(this.drags&&this.drags.id===i+1&&!this.drags.off)),t=!!this.target,key=[this.edit,on,this.preset,this.at>0,this.at<this.hist.length-1,t,this.size,this.whole,this.marks,this.sel,d.layouts.map(l=>l?l.balls.length:-1)];
+this.ui.set('tools',key,()=>{
+const S=this.app.sound,was=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null,b=(k,text,act,o={})=>h('button',{type:'button',...o,data:{k},class:'btn '+(o.class||''),onclick:e=>{act();if(!this.ui.byKeys)e.currentTarget.blur()}},o.icon?icon(o.icon):null,text?h('span',{},text):null),
+seg=(name,list,now,act)=>h('div',{class:'seg',role:'group','aria-label':name},list.map(([v,x])=>h('button',{type:'button',data:{k:name+v},class:v===now?'on':'','aria-pressed':String(v===now),onclick:e=>{act(v);if(!this.ui.byKeys)e.currentTarget.blur()}},x))),
+flip=(k,text,val,act)=>h('label',{class:'flipper'},h('input',{type:'checkbox',role:'switch',data:{k},checked:val,onchange:e=>{act(e.target.checked);S.play('click');if(!this.ui.byKeys)e.target.blur()}}),h('span',{},text));
+const box=h('div',{class:'tools scroll'},seg('What the pointer does',[[false,'Shoot'],[true,'Move balls']],this.edit,v=>this.mode(v)),
+h('select',{'aria-label':'Set up a shot',data:{k:'preset'},onchange:e=>{const v=e.target.value;e.target.blur();if(v&&!this.busy)this.setUp(v)}},h('option',{value:'',selected:!this.preset,disabled:!!this.preset},'Your own table'),PRESETS.map(p=>h('option',{value:p.id,selected:p.id===this.preset},p.name))),
+h('div',{class:'grid',role:'group','aria-label':'Balls on the table'},on.map((v,i)=>h('button',{type:'button',data:{k:'b'+(i+1)},class:'pip'+(this.sel===i+1?' at':''),'aria-pressed':String(v),'aria-label':`Ball ${i+1}, ${v?'on the table. Take away':'not on the table. Add'}`,title:v?'Take away':'Add',onclick:e=>{this.toggle(i+1);if(!this.ui.byKeys)e.currentTarget.blur()},onfocus:()=>{if(this.edit&&s.on(i+1))this.sel=i+1}},chip(i+1,{off:!v})))),
+h('div',{class:'two'},b('undo','Undo',()=>this.undo(-1),{icon:'undo',disabled:this.at<=0,title:'Ctrl + Z'}),b('redo','Redo',()=>this.undo(1),{icon:'redo',disabled:this.at>=this.hist.length-1,title:'Ctrl + Y'})),
+h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
+h('h3',{},'Your layouts'),d.layouts.map((l,i)=>h('div',{class:'slot'},b('l'+i,l?`${i+1}: ${plural(l.balls.filter(q=>q.id).length,'ball')}`:`${i+1}: empty`,()=>this.load(i),{disabled:!l}),b('s'+i,'Save',()=>this.store(i),{'aria-label':`Save the table as layout ${i+1}`}))),
+flip('whole','Show the whole path',this.whole,v=>{this.whole=v;this.plan=null}),flip('marks','Dots on the cue ball',this.marks,v=>{this.marks=v}));
+const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.ui.sideBox.replaceChildren(box);box.scrollTop=y;if(was){const e=box.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}if(!this.fitted){this.fitted=true;this.app.layout()}
+});
+}
+hud(){this.tools();const o=super.hud();if(this.edit)o.hide=['spin','power'];return o}
+cards(){
+const p=PRESETS.find(q=>q.id===this.preset),l=this.last;return {left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
+}
+foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push(['Again (R)',()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}
+goal(){if(this.edit&&this.camera==='cue')return viewGoal(this.app.cam,'wide',{x:0,z:0,angle:0,zoom:this.zoom,yaw:this.yaw,pitch:this.pitch});return super.goal()}
+decorate(v,s,dt,film){
+const f=v.flats,g=v.guide,t=v.time,y=this.play,thin=v.thin||0,w=Math.max(.0022,thin*1.9),T=film?film.target:this.target,K=film?film.task:this.task;
+if(T){const at=s.on(0)&&Math.hypot(s.x[0]-T.x,s.z[0]-T.z)<T.r;f.disc(T.x,T.z,T.r,MINT,at?.3:.15);f.ring(T.x,T.z,T.r,Math.max(.004,thin*2),MINT,.9);f.ring(T.x,T.z,T.r*.62,Math.max(.0018,thin),MINT,.5,{dashes:16,turn:t*.25});f.disc(T.x,T.z,.006,MINT,.9)}
+if(K){const p=POCKETS[K.pocket],o={y:RAIL_TOP+.0036};f.ring(p.x,p.z,.071,.006,MINT,.95,o);f.glow(p.x,p.z,.18,MINT,.45+.12*Math.sin(t*4),o)}
+const l=film?film.paths:y.phase==='roll'&&y.paths?{cue:tidy(y.paths.cue),ball:tidy(y.paths.ball)}:this.shown&&!this.edit?this.shown.paths:null,q=film||this.shown;
+if(l){f.path(l.cue,w*1.05,GOLD,.95);f.path(l.ball,w*.8,GOLD,.6);if(q&&(film||y.phase!=='roll')&&q.end){f.ring(q.end[0],q.end[1],R,w,GOLD,.95);f.cross(q.end[0],q.end[1],R*.5,GOLD,.9,{w})}if(q&&q.touch&&(film||y.phase!=='roll'))f.ring(q.touch[0],q.touch[1],R,w*.7,GOLD,.7,{dashes:12})}
+const p=!film&&y.aiming&&this.whole?this.plan:null;if(p){f.path(p.cue,w,g,.95,.026);f.path(p.ball,w*.85,g,.75,.02);if(p.end)f.ring(p.end[0],p.end[1],R,w*.9,g,.95,{dashes:10})}
+if(this.edit&&!film){for(let i=0;i<16;i++)if(s.on(i)&&(i===this.sel||i===this.hot))f.ring(s.x[i],s.z[i],R+.011,i===this.sel?.004:.0025,MINT,i===this.sel?1:.7)}
+}
+dressScene(o,sim,film){const m=this.drags;if(!film&&m&&m.off&&m.ghost){const s=this.play.sim;o.ghost={x:m.ghost[0],z:m.ghost[1],y:.07,r:R,id:m.id,q:[...s.q.subarray(m.id*4,m.id*4+4)],a:.55,color:[1,.75,.65]}}return o}
+pauseInfo(){return {text:'Nothing is counted here. Save a layout if you want to keep this table.'}}
+}
 return {Practice}});
 def('lessons.js',()=>{
-class Lessons{}
+const {R,POCKETS,RAILS}=$('table.js');
+const {clamp,wrap}=$('math.js');
+const {PAY}=$('data.js');
+const {Sim,cueSpeed}=$('physics.js');
+const {RAIL_TOP}=$('model.js');
+const {MINT,HOT,GOLD,cuePose,strokeGap,steepness}=$('play.js');
+const {Film,Projector}=$('replay.js');
+const {Session}=$('session.js');
+const {LESSONS,study,tidy,rebound,findShot}=$('coach.js');
+const {viewGoal}=$('cameras.js');
+const {h,put,icon}=$('dom.js');
+class Lessons extends Session{
+constructor(app,{lesson=null}={}){
+super(app,'tutorial');const d=app.save.data;d.last={mode:'tutorial'};app.save.write();this.play.wantPaths=true;this.n=lesson??Math.max(0,d.lessons.findIndex(v=>!v));this.k=0;this.tries=0;this.ghosts=null;this.past=null;this.over=false;this.view=null;
+this.ui.hud.append(this.bar=h('div',{class:'lesson'}));
+}
+ready(){this.open(this.n)}
+leave(){this.bar.remove();super.leave()}
+get q(){return LESSONS[this.n].steps[this.k]}
+get camera(){return this.view||this.set.camera}
+area(){const a=this.ui.area(),r=this.bar.getBoundingClientRect();if(r.height)a[1]=Math.max(a[1],r.bottom+6);return a}
+open(n,k=0,again=false){
+const y=this.play,q=LESSONS[n].steps[k],was={angle:y.angle,power:y.power,side:y.side,up:y.up},stay=!again&&(q.keep||q.stay)&&this.n===n&&this.k===k-1;
+this.n=n;this.k=k;this.queue.length=0;this.ghosts=null;this.over=false;this.calm=0;this.locked=false;this.still=null;this.set1=false;if(!again){this.tries=0;this.past=null;this.view=q.view||null;this.from=null}
+if(!stay)y.lay(again&&this.from?this.from:q.balls,11+n*7+k,{face:true});if(!q.hand)this.from=y.balls();
+if(q.watch){this.mine=false;y.turn({hand:false,legal:q.legal,cue:'rosewood',keep:true});y.angle=q.foul.angle-.3;y.phase='off';this.later(1.6,()=>y.auto({...q.foul,pocket:-1}));this.say('');return}
+this.mine=true;y.turn({hand:q.hand?'any':false,legal:q.legal||null,eight:!!q.eight,cue:this.gear.cue,keep:true});
+if(again&&!q.hand){y.angle=was.angle;y.power=was.power;y.spin(was.side,was.up)}else if(!stay||q.stay){if(q.demo&&!q.hand)y.angle=q.aim??q.demo.angle+(q.turn||0);y.power=q.power||.4;if(q.stay)y.faceNearest()}this.hold();
+if(q.eight&&this.tries>=2){y.hand='any';this.say('Not an easy one. You may move the cue ball now.','',6)}else if(!again)this.say('');
+}
+mayShoot(){if(!this.q.aimOnly)return true;this.say('Not yet. First put the see-through ball on the ring.','',3);return false}
+settled(log,shot,film){
+const y=this.play,s=y.sim,q=this.q,o=study(film),p=y.paths||{cue:[],ball:[]},rest={};this.mine=false;for(let i=0;i<16;i++)if(s.on(i))rest[i]={x:s.x[i],z:s.z[i]};Object.assign(film,{rest,paths:{cue:tidy(p.cue),ball:tidy(p.ball)}});
+if(q.watch){this.app.sound.play('foul');this.say(o.facts.scratch?'Foul. You may put the cue ball anywhere.':'Your turn.','foul',4);this.later(1.5,()=>this.next());return}
+const r=q.judge(o,s,q,shot.pocket);this.tries++;this.past={film,touch:o.touch,object:o.object,mark:r.mark||null,ok:r.ok,bounce:q.rail!==undefined?rebound(film,5,q.rail):null};
+if(r.ok){this.app.sound.play('good');this.say(r.say,'good',4);this.later(1.3,()=>this.next())}else{this.app.sound.play('move');this.say(r.say,'',7);this.later(1.7,()=>this.open(this.n,this.k,true))}
+}
+next(){if(this.k+1<LESSONS[this.n].steps.length){this.open(this.n,this.k+1);this.app.sound.play('tap')}else this.finish()}
+finish(){
+const s=this.app.save,d=s.data;d.lessons[this.n]=Math.min(9,(d.lessons[this.n]||0)+1);s.write();this.over=true;this.mine=false;this.play.phase='off';this.app.sound.play('win');
+if(d.lessons.every(Boolean)&&!d.lessonsPaid){this.later(1,()=>this.reward());return}const left=this.later1();this.say(left<0?`Lesson ${this.n+1} is done.`:`Lesson ${this.n+1} is done. Next: ${LESSONS[left].name}.`,'good',9);
+}
+later1(){const d=this.app.save.data.lessons;for(let i=1;i<=6;i++){const k=(this.n+i)%6;if(!d[k])return k}return -1}
+go(){const k=this.later1();if(k>=0)this.open(k);else this.match()}
+match(){this.app.start('normal',{rival:'rookie',best:1})}
+reward(){
+const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;app.sound.play('coin');
+let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
+app.ui.results({over:'All six lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
+}
+showMe(){
+const y=this.play,q=this.q;if(this.ghosts||this.over||!this.mine||!['aim','place'].includes(y.phase))return;const s=new Sim().copy(y.sim);if(q.demo&&q.demo.place)s.put(0,...q.demo.place);else if(!s.on(0))s.put(0,...y.spot);
+const c=q.demo||findShot(s,8);if(!c){y.hand='any';this.say('There is no easy way from here. Move the cue ball first.','',5);return}
+const f=new Film(s,c,{cue:this.gear.cue,rolled:[],steep:steepness(s,s.x[0],s.z[0],c.angle,c.up)}),t=new Sim().copy(s),way={cue:[[s.x[0],s.z[0]]],ball:[]};let id=0,n=0;t.strike(c.angle,cueSpeed(c.power),c.side,c.up);
+while(t.busy&&t.time<16){t.step();f.step(t);if(++n%4===0){if(t.on(0))way.cue.push([t.x[0],t.z[0]]);if(!id){const e=t.log.find(e=>e.type==='hit'&&e.a===0);if(e)id=e.b}if(id&&t.on(id))way.ball.push([t.x[id],t.z[id]])}}f.end(t.log);
+this.ghosts={p:new Projector(f),cmd:c,way:{cue:tidy(way.cue,.002),ball:tidy(way.ball,.002)},phase:y.phase,wait:.5};this.mine=false;y.phase='off';this.app.sound.play('click');this.say(q.eight?`Like this, into the ${POCKETS[c.pocket].name} pocket.`:'Like this.','',4);
+}
+endShow(){const g=this.ghosts;if(!g)return;this.ghosts=null;this.mine=true;this.play.phase=g.phase;this.hold();this.say('Now you.','',2.5)}
+tick(dt){
+const g=this.ghosts,y=this.play,q=this.q;if(g){for(const e of g.p.run(dt))this.app.sound.hear({...e,v:(e.v||0)*.45});if(!g.p.playing&&(g.wait-=dt)<0)this.endShow();return}
+if(q.aimOnly&&this.mine&&y.phase==='aim'){const off=Math.abs(wrap(y.angle-q.demo.angle)),moved=Math.abs(wrap(y.angle-(this.was??0)));this.was=y.angle;this.near=clamp(1-off/.09,0,1);if(off<.012&&moved<.004){this.calm+=dt;if(this.calm>.4){this.calm=0;this.app.sound.play('good');this.next()}}else this.calm=0}
+}
+down(p){if(this.ghosts){this.endShow();return}super.down(p)}
+act(name,v){if(name==='view'&&!this.reel)this.view=null;if(this.ghosts&&name!=='pause'&&name!=='view'&&name!=='zoom')return;super.act(name,v)}
+ownKey(e,k){if(this.over&&k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){this.go();return true}if(k==='h'&&!e.repeat){this.showMe();return true}return false}
+restart(){this.open(this.n)}
+pauseInfo(){return {text:`Lesson ${this.n+1} of 6. Finished lessons stay finished.`,restart:'Start this lesson again'}}
+hud(){
+const d=this.app.save.data.lessons,q=this.q,L=LESSONS[this.n],can=!this.over&&!q.watch;
+this.ui.set('lesson',[this.n,this.k,this.over,d,can,!!this.ghosts],()=>{
+const was=document.activeElement&&this.bar.contains(document.activeElement)?document.activeElement.dataset.k:null,b=e=>{if(!this.ui.byKeys)e.currentTarget.blur()};
+this.bar.replaceChildren();put(this.bar,[h('div',{class:'steps',role:'group','aria-label':'Lessons'},LESSONS.map((l,i)=>h('button',{type:'button',data:{k:i},class:(i===this.n?'on ':'')+(d[i]?'ok1':''),title:l.name,'aria-label':`Lesson ${i+1}: ${l.name}${d[i]?', done':''}`,'aria-current':i===this.n?'step':null,onclick:e=>{b(e);this.app.sound.play('click');this.open(i)}},d[i]&&i!==this.n?icon('check'):i+1))),
+h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
+if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}const t=this.bar.offsetHeight;if(t!==this.tall){this.tall=t;this.app.layout()}
+});
+const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;
+}
+cards(){return {left:null,mid:null,right:null}}
+foot(){if(!this.over||this.done)return [];const k=this.later1();return [k>=0?['Next lesson',()=>this.go(),'main','next']:['Play a match',()=>this.match(),'main','play'],['Once more',()=>this.open(this.n),'','replay']]}
+goal(){const q=this.q;if(!q.near||this.camera!=='wide'||this.play.phase==='place')return super.goal();const g=viewGoal(this.app.cam,'wide',{x:0,z:0,angle:0,zoom:1,yaw:this.yaw,pitch:this.pitch}),z=1.62*this.zoom;g.dist/=z;g.t=[q.near[0],0,q.near[1]];return g}
+decorate(v,s,dt,film){
+const q=this.q,f=v.flats,t=v.time,thin=v.thin||0,w=Math.max(.0024,thin*1.9),beat=.5+.5*Math.sin(t*4),g=this.ghosts,P=this.past;if(this.done)return;
+if(q.pocket!==undefined&&!q.eight){const p=POCKETS[q.pocket],o={y:RAIL_TOP+.0036};f.ring(p.x,p.z,.071,.006,MINT,.95,o);f.glow(p.x,p.z,.19,MINT,.42+.2*beat,o)}
+if(q.ghost){const n=this.near||0;f.ring(q.ghost[0],q.ghost[1],R,w*1.5,MINT,1,{dashes:n>.85?0:12,turn:t*.5});f.glow(q.ghost[0],q.ghost[1],.08,MINT,.2+.5*n)}
+if(q.zone){const z=q.zone,on=s.on(0)&&Math.hypot(s.x[0]-z.x,s.z[0]-z.z)<z.r;f.disc(z.x,z.z,z.r,MINT,on?.32:.17);f.ring(z.x,z.z,z.r,Math.max(.004,thin*2.2),MINT,.95)}
+if(q.line){const l=q.line,u=l.u,a=l.ghost,n=[-u[1],u[0]],m=q.past,d=.11;f.line(a[0]-n[0]*.24,a[1]-n[1]*.24,a[0]+n[0]*.24,a[1]+n[1]*.24,w*1.5,MINT,1,{dash:.03});for(const k of [-.16,0,.16]){const x=a[0]+n[0]*k+u[0]*m*.045,z=a[1]+n[1]*k+u[1]*m*.045;f.arrows(x,z,x+u[0]*m*d,z+u[1]*m*d,.05,MINT,.8,{size:.055,speed:1.4,list:'mix'})}}
+if(q.rail!==undefined){const r=RAILS[q.rail],i=.012;f.line(r.px+r.nx*i,r.pz+r.nz*i,r.qx+r.nx*i,r.qz+r.nz*i,.007,MINT,.55);const [x,z]=q.mark;f.tri(x+r.nx*.045,z+r.nz*.045,.03+.004*beat,Math.atan2(-r.nz,-r.nx)-Math.PI/2,MINT,1);f.glow(x+r.nx*.02,z+r.nz*.02,.1,MINT,.4+.3*beat)}
+const l=film?film.paths:P&&!this.over&&(this.mine||g||s===this.play.sim&&this.play.phase==='off')?P.film.paths:null;if(l&&!g){f.path(l.cue,w*.8,GOLD,film?.9:.5);f.path(l.ball,w,GOLD,film?.9:.8)}
+if(!film&&P&&q.cut&&P.mark&&P.touch&&!g){                          // where the ball was hit, and where it should be hit
+const [x,z]=P.object,h1=[P.touch[0],P.touch[1]],h2=[x-q.cut[0]*2*R,z-q.cut[1]*2*R];f.ring(h1[0],h1[1],R,w,HOT,.95,{dashes:12});f.ring(h2[0],h2[1],R,w*1.4,MINT,1);f.disc((x+h1[0])/2,(z+h1[1])/2,.0065,HOT,1,{y:R,list:'top'});f.disc((x+h2[0])/2,(z+h2[1])/2,.0065,MINT,1,{y:R,list:'top'})}
+if(!film&&P&&P.bounce&&!g){const b=P.bounce;f.line(b.a.x,b.a.z,b.x,b.z,w,GOLD,.9);const d=Math.hypot(b.b.x-b.x,b.b.z-b.z)||1,k=Math.min(1,.6/d);f.line(b.x,b.z,b.x+(b.b.x-b.x)*k,b.z+(b.b.z-b.z)*k,w,GOLD,.9);const r=RAILS[q.rail];f.line(b.x,b.z,b.x+r.nx*.2,b.z+r.nz*.2,w*.7,[255,255,255],.6,{dash:.02})}
+if(g){f.path(g.way.cue,w,MINT,.9,.026);f.path(g.way.ball,w,MINT,.9,.026)}
+}
+dressScene(o,sim,film){
+const g=this.ghosts;if(film||!g)return o;const p=g.p,s=p.sim,a=[0,0,0],real=this.play.sim,l=[],c=g.cmd,b=p.film.start;
+for(let i=0;i<16;i++)if(s.on(i)||s.state[i]===3){p.at(i,a);if(real.on(i)&&Math.hypot(a[0]-real.x[i],a[2]-real.z[i])<.0015)continue;l.push({id:i,x:a[0],y:a[1],z:a[2],r:s.r[i],q:[...s.q.subarray(i*4,i*4+4)],a:.55,color:[.8,1,.93]})}
+if(p.t<.25)o.cues=[cuePose(this.gear.cue,b.x[0],b.r[0],b.z[0],c.angle,c.side,c.up,p.film.steep,p.t<0?strokeGap(p.t,c.power):-Math.min(.05,p.t*.6),{r:b.r[0],alpha:.62*clamp(1-p.t*5,0,1)})];o.ghost=l;return o;
+}
+labels(sim,at){
+super.labels(sim,at);const P=this.past,q=this.q,v=this.app.view,l=[],put=(text,x,z,cls,dy=0,dx=0)=>{const s=v.spot(x,R,z);if(s[2]>0)l.push({text,x:s[0]+dx,y:s[1]+dy,cls})};
+if(!this.over&&!this.ghosts&&P&&!P.ok){
+if(q.cut&&P.mark&&P.mark!=='right'&&P.touch)put(P.mark==='thick'?'Too thick here':'Too thin here',P.touch[0],P.touch[1],'bad',34);
+if(P.bounce){const b=P.bounce,m=(a,k)=>[b.x+(a.x-b.x)*k,b.z+(a.z-b.z)*k],d1=Math.hypot(b.a.x-b.x,b.a.z-b.z)||1,d2=Math.hypot(b.b.x-b.x,b.b.z-b.z)||1;const way=Math.sign(b.a.x-b.b.x)||1;put(`in ${Math.round(b.in)}°`,...m(b.a,Math.min(1,.12/d1)),'gold',0,42*way);put(`out ${Math.round(b.out)}°`,...m(b.b,Math.min(1,.24/d2)),'gold',0,-42*way)}
+}this.ui.labels(l);
+}
+}
 return {Lessons}});
 def('app.js',()=>{
 const {GAME,ITEMS,QUALITY,PAY,MODES,RIVALS}=$('data.js');
@@ -2723,7 +3212,7 @@ const raw=now-this.last;this.last=now;if(document.hidden||this.asleep)return;con
 this.advance(dt);
 }
 advance(dt){
-const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);for(const w of this.watchers)w(dt)}
+const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);if(this.room&&this.room.live)this.room.live(dt,this.room.s,this);for(const w of this.watchers)w(dt)}
 const g=(s.reel&&s.reel.goal?s.reel:s).goal();if(g)c.go(g,(s.reel&&s.reel.speed?s.reel:s).speed());if(!this.paused||!c.now)c.step(dt);
 v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
 const scene=s.scene(dt);if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene);if(s.after)s.after(v,scene);
@@ -2746,15 +3235,15 @@ settings(){const s=this.data.settings,c=document.documentElement.classList;this.
 changed(k){if(k==='all'){this.settings();this.pickQuality();this.dress(this.gear);this.home();return}if(k==='quality'){this.pickQuality();this.layout()}this.settings()}
 hidden(on){this.sound.sleep(on);this.last=performance.now();this.slow.length=0;if(on&&this.stage&&this.stage.hud&&!this.ui.open&&this.stage.pauseInfo)this.pause()}
 fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>this.ui.say('This browser does not allow full screen here.'))}
-async dress(gear,{quiet=false}={}){
+async dress(gear,{quiet=false,thin=false}={}){
 const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
-if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet);if(!m||this.wanted!==want)return false;this.room=m.room;const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
+if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
 else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
 }
-async fetchRoom(id,quiet){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet)}
-async fetchPart(name,text,quiet=false){
+async fetchRoom(id,quiet,thin){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
+async fetchPart(name,text,quiet=false,thin=false){
 let k=.12,t;for(let turn=0;;turn++){
-if(!quiet){this.ui.loading(text,k);t=setInterval(()=>{k+=(.92-k)*.12;this.ui.loading(text,k)},90)}
+if(!quiet){this.ui.loading(text,k,thin);t=setInterval(()=>{k+=(.92-k)*.12;this.ui.loading(text,k,thin)},90)}
 try{const m=await part(name,turn);clearInterval(t);if(!quiet)this.ui.loaded();return m}catch(e){clearInterval(t);this.ui.loaded();if(!await this.ui.ask({title:'That did not load',text:'Something is missing: the connection may be gone. Your save is safe.',buttons:[['Try again',true,'main'],['Go back',false]]}))return null}
 }
 }
@@ -2791,6 +3280,7 @@ say(text,tone,t){this.ui.say(text,tone,t)}
 found(id,o={}){this.secrets&&this.secrets.found(id,o)}
 typed(k){return !!(this.stage&&this.stage.typed&&this.stage.typed(k))}
 needPocket(){this.stage.needPocket&&this.stage.needPocket()}
+mayShoot(){const s=this.stage;return !(s&&s.mayShoot&&s.mayShoot()===false)}
 struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.play.sim;this.bits.chalk(s.x[0]-Math.cos(c.angle)*.03,.03,s.z[0]-Math.sin(c.angle)*.03,Math.round(3+c.power*7),.3+c.power*.6)}
 heard(e,s){this.sound.hear(e);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
 track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}

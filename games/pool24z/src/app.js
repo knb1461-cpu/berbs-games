@@ -46,7 +46,7 @@ export class App{
   }
   // One picture. Tests call this directly with their own time.
   advance(dt){
-    const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);for(const w of this.watchers)w(dt)}
+    const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);if(this.room&&this.room.live)this.room.live(dt,this.room.s,this);for(const w of this.watchers)w(dt)}
     const g=(s.reel&&s.reel.goal?s.reel:s).goal();if(g)c.go(g,(s.reel&&s.reel.speed?s.reel:s).speed());if(!this.paused||!c.now)c.step(dt);
     v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
     const scene=s.scene(dt);if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene);if(s.after)s.after(v,scene);
@@ -73,16 +73,16 @@ export class App{
 
   // ── room, balls, cloth ──
   // gear: {balls, cue, cloth, room}. Rooms that are not here yet are loaded, with a way out if that fails.
-  async dress(gear,{quiet=false}={}){
+  async dress(gear,{quiet=false,thin=false}={}){
     const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
-    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet);if(!m||this.wanted!==want)return false;this.room=m.room;const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
+    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
     else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
   }
-  async fetchRoom(id,quiet){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet)}
+  async fetchRoom(id,quiet,thin){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
   // Loads a part of the game. Asks what to do if it fails, instead of hanging.
-  async fetchPart(name,text,quiet=false){
+  async fetchPart(name,text,quiet=false,thin=false){
     let k=.12,t;for(let turn=0;;turn++){
-      if(!quiet){this.ui.loading(text,k);t=setInterval(()=>{k+=(.92-k)*.12;this.ui.loading(text,k)},90)}
+      if(!quiet){this.ui.loading(text,k,thin);t=setInterval(()=>{k+=(.92-k)*.12;this.ui.loading(text,k,thin)},90)}
       try{const m=await part(name,turn);clearInterval(t);if(!quiet)this.ui.loaded();return m}catch(e){clearInterval(t);this.ui.loaded();if(!await this.ui.ask({title:'That did not load',text:'Something is missing: the connection may be gone. Your save is safe.',buttons:[['Try again',true,'main'],['Go back',false]]}))return null}
     }
   }
