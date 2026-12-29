@@ -6,7 +6,7 @@
 // LIMIT=1200 gives each suite twenty minutes instead of ten, CHROME and GIT point at those programs.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {serve}=require('../tools/serve.cjs'),{build}=require('../tools/build.cjs');
-const ORIGINAL='db57d19',LIMIT=(Number(process.env.LIMIT)||600)*1e3; // the last version before the new launcher; the most time one suite may take
+const ORIGINAL='eb63279',LIMIT=(Number(process.env.LIMIT)||600)*1e3; // the last version before the new launcher; the most time one suite may take
 // Somebody may be using this computer. Everything the tests start steps aside for other programs (a lower priority is
 // handed on to the browsers), and 2 GB of memory stay free.
 const SPARE=2e9;try{os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL)}catch{}
