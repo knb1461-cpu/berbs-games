@@ -1,0 +1,189 @@
+// Draws one picture: the room, the table, the balls, the cue and everything on the cloth. It only looks at positions.
+import {GPU,Program,Shape,Texture,Target} from './gl.js';
+import {Mesh,hex} from './mesh.js';
+import {M4,Q,clamp,mix} from './math.js';
+import {R,HX,HZ} from './table.js';
+import {QUALITY} from './data.js';
+import {FALLING,POTTED,OFF} from './physics.js';
+import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,trayPlace} from './model.js';
+import {layer,LAYER_NAMES,LAYER_SIZE,felt,noise3,numbers,cueSheets,CUE_SIZE,canvas} from './paint.js';
+import * as S from './shaders.js';
+
+const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
+export const linear=c=>hex(c).map(lin);
+// Solid colors of the balls for each set. 0 is the cue ball.
+const base=['#f3ead2','#f3b50b','#1b45b0','#d0201d','#5a2f97','#ee6a14','#0c7a43','#8a1d24','#0b0b0c'];
+const sets={seaglass:['#f3f3ee','#e9c04a','#4a86c9','#d8625c','#8b6cbe','#ee955a','#4aa57c','#a34f59','#101a1a'],candy:['#f3ead2','#ffb700','#0f49e0','#ea0f1c','#7a21c9','#ff5a00','#00994a','#a10a2a','#101012'],
+  porcelain:['#f3f3f3','#d99a00','#143c9c','#bb2020','#59329a','#dc6312','#10764a','#7c1d2c','#0b0d18'],neon:['#f3f3f3','#ffc400','#1767ff','#ff2234','#a13cff','#ff7a1a','#12d67a','#d1224f','#c9d4e2'],space:['#f3f3f3','#ffb52a','#2a62ff','#ff3a3a','#9a4dff','#ff7d2a','#1fc487','#d93a68','#1a1c28']};
+export const SETS=['classic','seaglass','candy','marble','porcelain','neon','solar','space'];
+export const palette=id=>{const c=sets[id]||base;return Array.from({length:16},(_,i)=>c[i>8?i-8:i])};
+
+// Everything flat on the cloth, collected for one picture and drawn at once.
+const QUADS=700;
+class Flats{
+  constructor(gpu){
+    const idx=new Uint16Array(QUADS*6);for(let i=0;i<QUADS;i++)idx.set([0,1,2,0,2,3].map(k=>k+i*4),i*6);
+    const layout=[[0,3,'float'],[1,2,'float'],[2,4,'float'],[3,4,'ubyte',true]];this.buf=new ArrayBuffer(QUADS*160);this.f=new Float32Array(this.buf);this.u=new Uint8Array(this.buf);
+    this.shape=new Shape(gpu,{layout,index:idx,room:QUADS*160,moving:true});this.lists={dark:[],mix:[],add:[],top:[]};this.n=0;
+  }
+  clear(){this.n=0;for(const k in this.lists)this.lists[k].length=0}
+  // four corners x, z around a middle, turned; s: the kind of shape and its three numbers
+  put(list,x,y,z,hx,hz,turn,s0,s1,s2,s3,color,alpha,ux=hx,uz=hz,u0=0){
+    if(this.n>=QUADS)return;const n=this.n++,c=Math.cos(turn),s=Math.sin(turn),f=this.f,u=this.u;this.lists[list].push(n);
+    for(let k=0;k<4;k++){const a=k===0||k===3?-1:1,b=k<2?1:-1,i=n*40+k*10,px=a*hx,pz=b*hz;f[i]=x+px*c-pz*s;f[i+1]=y;f[i+2]=z+px*s+pz*c;f[i+3]=a*ux+u0;f[i+4]=b*uz;f[i+5]=s0;f[i+6]=s1;f[i+7]=s2;f[i+8]=s3;const j=i*4+36;u[j]=color[0];u[j+1]=color[1];u[j+2]=color[2];u[j+3]=clamp(alpha,0,1)*255}
+  }
+  line(x1,z1,x2,z2,w,color,alpha=1,{dash=0,shift=0,y=.0012,list='mix'}={}){const l=Math.hypot(x2-x1,z2-z1);if(l<1e-5)return;this.put(list,(x1+x2)/2,y,(z1+z2)/2,l/2,w/2+.002,Math.atan2(z2-z1,x2-x1),0,w/2,dash,shift,color,alpha,l/2,w/2+.002,l/2)}
+  ring(x,z,r,w,color,alpha=1,{dashes=0,y=.0012,list='mix',turn=0}={}){const s=r+w+.003;this.put(list,x,y,z,s,s,turn,1,r,w/2,dashes,color,alpha)}
+  disc(x,z,r,color,alpha=1,{soft=.002,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,0,2,r,soft,0,color,alpha)}
+  shadow(x,z,r,k,high,y=.0006){this.put('dark',x,y,z,r*4,r*4,0,3,r,k,high,[0,0,0],1)}
+  box(x,z,hx,hz,color,alpha=1,{w=0,turn=0,y=.0012,list='mix'}={}){this.put(list,x,y,z,hx+w+.002,hz+w+.002,turn,4,hx,hz,w,color,alpha)}
+  ice(x,z,hx,hz,color,alpha){this.put('mix',x,.0009,z,hx,hz,0,5,hx,hz,0,color,alpha)}
+  arrows(x1,z1,x2,z2,w,color,alpha,{size=.06,speed=3,y=.0012,list='add'}={}){const l=Math.hypot(x2-x1,z2-z1);this.put(list,(x1+x2)/2,y,(z1+z2)/2,l/2,w/2,Math.atan2(z2-z1,x2-x1),6,size,1/w*.6,speed,color,alpha,l/2,w/2,l/2)}
+  glow(x,z,r,color,alpha=1,{y=.0014,list='add'}={}){this.put(list,x,y,z,r,r,0,7,r,0,0,color,alpha)}
+  tri(x,z,r,turn,color,alpha=1,{w=0,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,turn,8,r*.9,w,0,color,alpha)}
+  cross(x,z,r,color,alpha=1,{w=.0025,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,0,9,w,r*.8,0,color,alpha)}
+  draw(list){const l=this.lists[list];for(let i=0;i<l.length;){let j=i+1;while(j<l.length&&l[j]===l[j-1]+1)j++;this.shape.draw((j-i)*6,l[i]*6);i=j}}
+}
+// Dust, sparks, glow. A fixed number of places that are used again and again.
+class Sprites{
+  constructor(gpu,max){this.max=max;this.data=new Float32Array(max*12);this.n=0;this.shape=new Shape(gpu,{layout:[[0,2,'float']],data:new Float32Array([-1,-1,1,-1,-1,1,1,1]),mode:'strip',each:{layout:[[1,4,'float'],[2,4,'float'],[3,4,'float']],room:max*48}})}
+  add(x,y,z,size,r,g,b,a,kind=0,turn=0,flip=0,wide=1){if(this.n>=this.max)return;const i=this.n++*12,d=this.data;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=size;d[i+4]=r;d[i+5]=g;d[i+6]=b;d[i+7]=a;d[i+8]=kind;d[i+9]=turn;d[i+10]=flip;d[i+11]=wide}
+}
+
+export class View{
+  constructor(el){
+    const gpu=this.gpu=new GPU(el),gl=gpu.gl;this.el=el;this.time=0;this.frame=new Float32Array(68);this.vp=new Float32Array(16);this.back=new Float32Array(16);this.v=new Float32Array(16);this.p=new Float32Array(16);
+    this.eye=[0,1,2];this.shift=[0,0];this.level='mid';this.wave=[0,0,0,0];this.glow=new Float32Array(16).fill(1);this.tint=[1,1,1,1];this.one=M4.one();this.lampSwing=[0,0];this.lampOn=1;this.flash=0;this.w=this.h=1;this.cloth=[.02,.2,.08];
+    this.ubo={gpu,make:()=>{this.ub=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferData(gl.UNIFORM_BUFFER,272,gl.DYNAMIC_DRAW)},free(){}};gpu.keep(this.ubo);
+    this.programs={};this.flats=new Flats(gpu);this.sprites=new Sprites(gpu,QUALITY.high.particles+260);
+    this.felt=new Texture(gpu,{w:256,h:256,repeat:true,source:felt()});this.noise=new Texture(gpu,{kind:'3d',w:32,h:32,d:32,repeat:true,source:noise3()});this.nums=new Texture(gpu,{w:1024,h:1024,source:numbers()});
+    this.layers=new Texture(gpu,{kind:'array',w:LAYER_SIZE,h:LAYER_SIZE,d:LAYER_NAMES.length,repeat:true,source:LAYER_NAMES.map(layer)});
+    this.noEnv=new Texture(gpu,{kind:'cube',w:1,h:1,mips:false});this.noEnv.make=function(){Texture.prototype.make.call(this);const g=this.gpu.gl;for(let i=0;i<6;i++)g.texSubImage2D(g.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([40,40,46,255]))};this.noEnv.make();
+    this.env=new Texture(gpu,{kind:'cube',w:128,h:128});this.envTarget=new Target(gpu,{color:this.env,w:128,h:128});this.white=new Texture(gpu,{w:2,h:2,source:new Uint8Array(16).fill(255)});
+    this.quad=new Shape(gpu,{layout:[[0,2,'float']],data:new Float32Array([-1,-1,3,-1,-1,3])});
+    this.clothShape=new Shape(gpu,clothMesh().pack());this.cues={};this.meshes=new Map();this.balls={};for(const k in QUALITY)this.ballsFor(k);
+    this.ballData=new Float32Array(40*12);this.ballPos=new Float32Array(64);this.setBalls('classic');this.quality('mid');this.resize(el.clientWidth||1280,el.clientHeight||720,1);
+    gpu.onback=()=>{this.capture()};
+  }
+  ballsFor(k){const [a,b]=QUALITY[k].balls;return this.balls[k]=new Shape(this.gpu,{...ballShape(a,b),each:{layout:[[1,4,'float'],[2,4,'float'],[3,4,'float']],room:40*48}})}
+  program(name,vs,fs){return this.programs[name]||(this.programs[name]=new Program(this.gpu,name,vs,fs))}
+  quality(level){this.level=level;this.detail=QUALITY[level].detail;return this}
+  resize(w,h,dpr){                                                       // the picture may be smaller than the window, never the buttons
+    const q=QUALITY[this.level],want=Math.min(dpr,q.scale||1)*(this.soften||1),k=Math.min(want,Math.sqrt(q.pixels*(this.soften||1)**2/(w*h)));this.w=w;this.h=h;const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
+    if(this.el.width!==W||this.el.height!==H){this.el.width=W;this.el.height=H}
+  }
+  setBalls(id){this.set=Math.max(0,SETS.indexOf(id));this.pal=new Float32Array(palette(id).flatMap(linear))}
+  setCloth(color){this.cloth=linear(color);const l=this.cloth[0]*.3+this.cloth[1]*.59+this.cloth[2]*.11;this.guide=l>.16?[20,22,30]:[255,252,240]}
+  cue(id){return this.cues[id]||(this.cues[id]=cueSheets(id).map(c=>new Texture(this.gpu,{w:CUE_SIZE[0],h:CUE_SIZE[1],source:c})))}
+  mesh(key,build){let s=this.meshes.get(key);if(!s){const m=build();s=new Shape(this.gpu,m.pack?m.pack():m);this.meshes.set(key,s)}return s}
+
+  // ── the room ──
+  setRoom(room,light={}){
+    const old=this.room;if(old)for(const s of old.shapes)this.gpu.drop(s);if(old&&old.sign)this.gpu.drop(old.sign);if(old)for(const p of old.own)this.gpu.drop(p);
+    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},make=(fn,l)=>{const m=new Mesh();fn(m);return keep(new Shape(g,m.pack(l)))};
+    const o=this.room={def:room,shapes,own,baked:!!light.room,tableBaked:!!light.table};
+    o.main=make(m=>room.build(m),light.room);o.top=room.top?make(m=>room.top(m),light.top):null;
+    const t=tableMesh(room.style);o.table=keep(new Shape(g,t.pack(light.table)));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
+    o.props={};for(const k in room.props||{})o.props[k]=make(room.props[k]);
+    if(room.signs){const c=canvas(room.signSize||1024);room.signs(c.getContext('2d'),c.width,c);o.sign=new Texture(g,{w:c.width,h:c.height,source:c});o.signCanvas=c}
+    o.sky=new Program(g,'sky '+room.id,S.skyVS,S.skyFS(room.sky||'vec3 sky(vec3 d){return vec3(.01);}'));own.push(o.sky);
+    o.panes=(room.panes||[]).map(p=>{const pr=new Program(g,'pane '+room.id,S.kitVS(),S.paneFS(p.glsl));own.push(pr);return {...p,program:pr,shape:make(p.build)}});
+    this.params=new Float32Array(16);this.glow.fill(1);this.capture();return o;
+  }
+  // Lets a room or a show repaint a part of its signs
+  repaint(){if(this.room?.sign)this.room.sign.put(this.room.signCanvas)}
+  look(){return this.room?.def.look||{}}
+  fill(vp,eye,photo=false){
+    const f=this.frame,L=this.look(),l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
+    const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],kl=Math.hypot(...key.d)||1;
+    set(16,...eye,this.time);set(20,this.lampSwing[0],LAMP.y,this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62);set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
+    set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
+    const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
+  }
+  // Photographs the room once, all around. The balls, the cue and the floors mirror that photograph.
+  capture(){
+    if(!this.room)return;const gl=this.gpu.gl,eye=[0,.42,0],view=new Float32Array(16),lens=M4.lens(new Float32Array(16),Math.PI/2,1,.05,400),vp=new Float32Array(16),keep=this.env;this.env=this.noEnv;const w=this.wave;this.wave=[0,0,0,0];
+    const dirs=[[[1,0,0],[0,-1,0]],[[-1,0,0],[0,-1,0]],[[0,1,0],[0,0,1]],[[0,-1,0],[0,0,-1]],[[0,0,1],[0,-1,0]],[[0,0,-1],[0,-1,0]]];
+    dirs.forEach(([d,up],i)=>{this.envTarget.begin(i);M4.view(view,eye,[d[0],eye[1]+d[1],d[2]],up);M4.mul(lens,view,vp);this.fill(vp,eye,true);this.gpu.blend('off');gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.drawRoom(eye,vp,true)});
+    this.envTarget.end();keep.mip();this.env=keep;this.wave=w;
+  }
+  kit(variant=''){
+    const p=this.program('kit'+variant,S.kitVS(variant),S.kitFS(variant));return p.use({uEnv:this.env,uTex:this.layers,uSign:this.room?.sign||this.white,uGlow:this.glow,uModel:this.one,uOwn:0,uTint:this.tint,uBright:1,uWaved:0,...(this.shadow&&variant.includes('SHADOW')?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});
+  }
+  drawRoom(eye,vp,photo){
+    const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});o.main.draw();if(o.top&&(photo||eye[1]<1.75))o.top.draw();
+    if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo)}
+    if(photo){k.use().with({uModel:this.one,uOwn:1,uTint:this.tint});if(!this.noLamp)o.lamp.draw()}
+    o.sky.use({uEnv:this.env,uBack:M4.flip(vp,this.back),uFelt:this.felt,uP:this.params});this.quad.draw();
+    if(photo&&o.panes.length)this.drawPanes(eye);
+  }
+  // A movable thing of the room: name, place, turn, size
+  prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1})}
+  drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
+
+  // ── one picture ──
+  camera(cam,w=this.w,h=this.h){
+    M4.view(this.v,cam.eye,cam.at,cam.up);M4.lens(this.p,cam.fov,w/h,cam.near||.03,cam.far||900,cam.shift?cam.shift[0]:0,cam.shift?cam.shift[1]:0);M4.mul(this.p,this.v,this.vp);M4.flip(this.vp,this.back);this.eye=cam.eye;this.cam=cam;
+  }
+  // From a place in the world to a place in the window, and back
+  spot(x,y,z){const p=M4.point(this.vp,[x,y,z]);return [(p[0]*.5+.5)*this.w,(.5-p[1]*.5)*this.h,p[3]]}
+  ray(px,py){const x=px/this.w*2-1,y=1-py/this.h*2,a=M4.point(this.back,[x,y,-1]),b=M4.point(this.back,[x,y,.9]),d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d);return [[a[0],a[1],a[2]],[d[0]/l,d[1]/l,d[2]/l]]}
+  onPlane(px,py,y=R){const [o,d]=this.ray(px,py);if(Math.abs(d[1])<1e-4)return null;const t=(y-o[1])/d[1];return t>0?[o[0]+d[0]*t,o[2]+d[2]*t]:null}
+
+  // scene: {sim, at(i), cue, ghost, hide…}. See game.js.
+  draw(scene,area=null){
+    const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
+    const W=this.el.width,H=this.el.height;if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
+    this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    this.collect(scene);
+    if(!scene.bare)this.drawTable(scene,o);
+    this.drawBalls(scene);this.drawCues(scene);
+    const lampSeen=!scene.noLamp&&this.eye[1]<LAMP.y+.12;
+    if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y,this.lampSwing[1],Q.euler(this.lampSwing[1]*.7,0,-this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
+    if(scene.solid)scene.solid(this);
+    this.drawRoom(this.eye,this.vp,false);
+    g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
+    if(o.panes.length)this.drawPanes(this.eye);
+    if(scene.ghost)this.drawGhost(scene.ghost);
+    if(scene.glass)scene.glass(this);
+    this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
+    g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
+  }
+  drawTable(scene,o){
+    const g=this.gpu,sh=this.shadow&&this.shadow.on?'#define SHADOW\n':'',k=this.kit(sh);k.with({uOwn:o.tableBaked&&!sh?0:1,uWaved:.8});if(!scene.noBody)o.table.draw();
+    if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
+    g.blend('darken');this.drawFlats('dark');g.blend('off');
+  }
+  drawFlats(list){
+    const f=this.flats,l=f.lists[list];if(!l.length)return;if(this.flatsAt!==f.stamp){f.shape.fill(f.f,f.n*40);this.flatsAt=f.stamp}
+    const gl=this.gpu.gl;this.program('flat',S.flatVS,S.flatFS).use({uFelt:this.felt,uDark:list==='dark'?1:0});gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);f.draw(list);gl.disable(gl.POLYGON_OFFSET_FILL);gl.enable(gl.CULL_FACE);
+  }
+  // Gathers the balls and their shadows
+  collect(scene){
+    const s=scene.sim,d=this.ballData,bp=this.ballPos,f=this.flats;let n=0;bp.fill(0);const at=this.tmp||(this.tmp=[0,0,0]);
+    if(s)for(let i=0;i<16;i++){
+      const st=s.state[i];if(st===OFF)continue;let x,y,z,tray=0;const r=s.r[i];
+      if(st===POTTED){const k=scene.tray?scene.tray(i):null;if(!k)continue;[x,y,z]=k;tray=1}else{scene.at(i,at);[x,y,z]=at}
+      const o=n++*12,q=i*4;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=r;d[o+4]=s.q[q];d[o+5]=s.q[q+1];d[o+6]=s.q[q+2];d[o+7]=s.q[q+3];d[o+8]=i;d[o+9]=1;d[o+10]=tray;d[o+11]=0;
+      if(!tray){bp[q]=x;bp[q+1]=y;bp[q+2]=z;bp[q+3]=st===FALLING?0:r;if(st!==FALLING&&y<.6&&!scene.bare){const h=clamp((y-r)/.25,0,1);f.shadow(x,z,r,.86*(1-h),h);const dx=(x-clamp(x,-.5,.5))*.07,dz=z*.09;f.shadow(x+dx*(1+h*4),z+dz*(1+h*4),r*(1.15+h*2),.42*(1-h*.6),h)}}
+    }
+    if(scene.more)n=scene.more(d,n);                                     // balls that are not part of the game: title, shop, shows
+    this.ballCount=n;f.stamp=(f.stamp||0)+1;
+  }
+  drawBalls(){
+    if(!this.ballCount)return;const lv=this.level,sh=this.balls[lv],mirror=this.detail>0?'#define MIRROR\n':'';sh.fillEach(this.ballData,this.ballCount*12);
+    this.program('ball'+mirror,S.ballVS,S.ballFS(mirror)).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:this.set,uPal:this.pal,uBall:this.ballPos,uDots:this.dots||0,uBare:[1,1,1]});sh.draw(sh.count,0,this.ballCount);
+  }
+  // See-through cue ball: where the cue ball will touch, or where it is going to be put
+  drawGhost(gh){
+    const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,0,0,0,1,0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
+    this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:new Float32Array(64),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
+  }
+  // cue: {id, x, y, z (the tip), dx, dy, dz (where it points), alpha, lit}
+  drawCues(scene){
+    if(!scene.cues||!scene.cues.length)return;const shape=this.cueMesh||(this.cueMesh=new Shape(this.gpu,cueShape(24))),p=this.program('cue',S.cueVS,S.cueFS),m=this.cm||(this.cm=new Float32Array(16));
+    for(const c of scene.cues){const [a,b]=this.cue(c.id),q=Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
+    this.gpu.blend('off');
+  }
+  drawSprites(){const s=this.sprites;if(!s.n)return;const v=this.v;s.shape.fillEach(s.data,s.n*12);this.gpu.blend('glass');this.program('sprite',S.spriteVS,S.spriteFS).use({uRight:[v[0],v[4],v[8]],uTop:[v[1],v[5],v[9]]});this.gpu.gl.disable(this.gpu.gl.CULL_FACE);s.shape.draw(4,0,s.n);this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}
+}
