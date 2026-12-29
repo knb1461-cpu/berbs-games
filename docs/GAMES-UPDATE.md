@@ -20,7 +20,7 @@ The launcher has 44 achievements now, medals on the mini game cards, and a new m
 
 ## What was tested
 
-- **509 tests in 41 groups**, 22 minutes long, also with accounts and on two computers at once. In the last complete run one of them failed: it still expected the old label of a mini game that is a beta now. That test is fixed, and its group passed when it ran again.
+- **509 tests in 42 groups**, 22 minutes long, also with accounts and on two computers at once. In the last complete run one of them failed: it still expected the old label of a mini game that is a beta now. That test is fixed, and its group passed when it ran again.
 - **By numbers.** Test drivers race every rival in Drift RNG! and slide through every event with the real physics. Bots play table tennis matches and a few minutes of every mini game. Chess counts its moves against known numbers. 400,000 names are rolled. This finds rivals that can't be beaten, odds that are not true and rounds that never end.
 - **Like a player.** An invisible Chrome presses the keys, clicks, holds fingers on the screen and uses a pretend gamepad, for one player and for two.
 - **Every place can be reached.** A search over the whole map shows that a car gets to every place, cat, delivery and race in Drift RNG!. The arrow keys reach every button in its menus.
