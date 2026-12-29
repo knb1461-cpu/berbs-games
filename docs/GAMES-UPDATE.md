@@ -27,6 +27,7 @@ The launcher has 44 achievements now, medals on the mini game cards, and a new m
 - **A monkey** pressed 10,000 random buttons in Drift RNG!. Nothing broke, and the save stayed valid.
 - **Old saves.** Saves made on the original page open in the new one with everything in them. A new Drift RNG! save also works in the old version and comes back complete.
 - **Sizes.** Phones upright and sideways, tablets, small Chromebook windows and big screens.
+- **On the live website**, right after the upload: 92 of these tests played the games there. Players who come back from either of the two older versions keep everything, also a name they rolled.
 
 ## Not tested
 

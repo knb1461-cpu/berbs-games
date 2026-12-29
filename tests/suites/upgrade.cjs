@@ -6,7 +6,7 @@ const W=require('../wheelie.cjs');
   if(!OLD){console.log('== Upgrading from the original site\nSKIPPED: git could not find the original page\n0 passed, 0 failed');return}
   const b=await launch(),t=suite('Upgrading from the original site');
   const all=p=>p.eval("Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))");
-  let before,after;
+  let before,after,name;
   try{
     const p=await b.open(OLD,[1366,768]);
     await t('make real saves on the original page',async()=>{
@@ -23,9 +23,13 @@ const W=require('../wheelie.cjs');
         await p.game(code);
         await p.eval("document.querySelector('#goHome').click();1");await sleep(400);
       }
-      // records and names, in the exact shape the original writes them
-      await p.eval("for(const [k,v] of Object.entries({'best.snake':140,'best.pig':'23','fewestTurns.memory':11,nameCollection:[{name:'Zorp_99',tier:'Rare'}],equippedName:'Zorp_99'}))localStorage.setItem('berbs.games.'+k,JSON.stringify(v));1");
-      before=await all(p);
+      // a name, really rolled. The game was behind a code back then, and the old page knows it.
+      const code=/field\.value\.trim\(\)!=='([^']+)'/.exec(await (await fetch(OLD)).text())[1];
+      await p.eval("location.hash='#username';1");await p.until("!!document.querySelector('#betaGate')");await p.eval("document.querySelector('#invite').value="+JSON.stringify(code)+";document.querySelector('#betaGate').requestSubmit();1");
+      await p.until("!!document.querySelector('#roll')");await p.click('#roll');await p.until("!document.querySelector('#keep').disabled");await p.click('#keep');await p.eval("document.querySelector('#goHome').click();1");await sleep(400);
+      // records, in the exact shape the original writes them
+      await p.eval("for(const [k,v] of Object.entries({'best.snake':140,'best.pig':'23','fewestTurns.memory':11}))localStorage.setItem('berbs.games.'+k,JSON.stringify(v));1");
+      before=await all(p);name=JSON.parse(before['berbs.games.nameCollection'])[0].name;t.same(JSON.parse(before['berbs.games.equippedName']),name);
       return Object.keys(before).length+' saved keys: '+Object.keys(before).join(', ');
     });
     await t('opening the new site changes none of them',async()=>{
@@ -38,7 +42,7 @@ const W=require('../wheelie.cjs');
       const favs=JSON.parse(before['berbs.games.favorites']);
       t.same(await p.eval("[...document.querySelectorAll('[data-heart][aria-pressed=true]')].map(x=>x.dataset.heart).filter((v,i,a)=>a.indexOf(v)===i).sort()"),[...favs].sort(),'hearts');
       t.same(await p.eval("document.querySelector('#sound').getAttribute('aria-pressed')"),'false','sound');
-      t.same(await p.eval("document.querySelector('#who').textContent"),'@Zorp_99','name');
+      t.same(await p.eval("document.querySelector('#who').textContent"),'@'+name,'name');
       t.ok(await p.eval("document.querySelector('.minis [data-game=snake] .meta').textContent.includes('Best 140')"),'snake best');
       t.ok(await p.eval("document.querySelector('.minis [data-game=memory] .meta').textContent.includes('Best 11 turns')"),'memory best');
     });
@@ -57,6 +61,10 @@ const W=require('../wheelie.cjs');
       await p.eval("location.hash='#drift-rng';1");
       await p.gameUp("typeof data==='object'");
       t.same(await p.game('data.money'),13580);
+    });
+    await t('Roll a Username opens without a code and has the old name',async()=>{
+      await p.eval("document.querySelector('#goHome').click();1");await p.until("!document.querySelector('iframe')");await p.eval("location.hash='#username';1");await p.until("!!document.querySelector('#roll')");
+      t.same(await p.eval("[document.querySelector('#equipped').textContent,[...document.querySelectorAll('[data-equip]')].map(x=>x.dataset.equip)]"),['@'+name,[name]]);return '@'+name;
     });
     await t('going back to the original page still works with everything in place',async()=>{
       await p.go(OLD);await sleep(700);
