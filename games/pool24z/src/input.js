@@ -12,7 +12,9 @@ export class Hands{
     el.addEventListener('pointercancel',()=>this.drop());el.addEventListener('pointerleave',()=>{p.inside=false});el.addEventListener('contextmenu',e=>e.preventDefault());
     el.addEventListener('wheel',e=>{const s=stage();if(s&&s.wheel){s.wheel(e.deltaY);e.preventDefault()}},{passive:false});
     addEventListener('keydown',e=>{
-      if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
+      const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing&&(k==='z'||k==='y')){const s=app.stage;if(s&&s.undo&&!app.ui.open){s.undo(k==='y'||e.shiftKey?1:-1);e.preventDefault()}return}
+      if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();
       if(!typing)this.held.add(k);if(app.key(e,k,typing))e.preventDefault();
     });
     addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);const s=stage();if(s&&s.keyup)s.keyup(e,k)});

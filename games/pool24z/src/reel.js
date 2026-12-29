@@ -16,9 +16,9 @@ export function reelBar(ui,o){
 }
 
 export class Reel{
-  constructor(session,films,{index=films.length-1,cam='wide'}={}){this.s=session;this.app=session.app;this.films=films;this.cam=cam;this.yaw=0;this.pitch=0;this.zoom=1;this.open(index)}
+  constructor(session,films,{index=films.length-1,cam='wide',speed=1}={}){this.s=session;this.app=session.app;this.films=films;this.cam=cam;this.speed0=speed;this.yaw=0;this.pitch=0;this.zoom=1;this.open(index)}
   open(i){
-    this.index=i;const speed=this.p?this.p.speed:1;this.p=new Projector(this.films[i]);this.p.speed=speed;this.bar&&this.bar.close();
+    this.index=i;const speed=this.p?this.p.speed:this.speed0;this.p=new Projector(this.films[i]);this.p.speed=speed;this.bar&&this.bar.close();
     this.bar=reelBar(this.app.ui,{title:'Replay',length:this.p.length,from:-LEAD,at:()=>this.p.t,playing:()=>this.p.playing,toggle:()=>this.toggle(),seek:t=>{this.p.playing=false;this.p.seek(t)},speed:v=>{this.p.speed=v},now:speed,cameras:[['wide','Table'],['cue','Cue'],['ball','Ball'],['top','Above']],cam:this.cam,camera:v=>{this.cam=v;this.yaw=this.pitch=0},
       more:this.films.length>1?h('div',{class:'seg',role:'group','aria-label':'Shot'},this.films.map((_,k)=>h('button',{type:'button',class:k===i?'on':'',onclick:()=>this.open(k)},k===this.films.length-1?'Last shot':'Before'))):null,close:()=>this.s.closeReel()});
   }
@@ -36,7 +36,7 @@ export class Reel{
   speed(){return this.held?14:this.cam==='ball'?6:3.5}
   scene(){
     const p=this.p,f=p.film,c=f.cmd,s=p.sim,b=f.start,out=p.t<.25;const cue=out?cuePose(f.cue,b.x[0],b.r[0],b.z[0],c.angle,c.side,c.up,f.steep,p.t<0?strokeGap(p.t,c.power):-Math.min(.05,p.t*.6),{r:b.r[0],alpha:clamp(1-p.t*5,0,1)}):null;
-    const list=f.rolled.slice();for(const e of f.log)if(e.type==='down'&&e.a>0&&e.t<=p.t)list.push({id:e.a,t:e.t});this.s.decorate(this.app.view,s,0,true);return this.s.dressScene({sim:s,at:(i,o)=>p.at(i,o),cues:cue?[cue]:[],tray:i=>inTray(s,list,i,p.t)},s,true);
+    const list=f.rolled.slice();for(const e of f.log)if(e.type==='down'&&e.a>0&&e.t<=p.t)list.push({id:e.a,t:e.t});this.s.decorate(this.app.view,s,0,f);return this.s.dressScene({sim:s,at:(i,o)=>p.at(i,o),cues:cue?[cue]:[],tray:i=>inTray(s,list,i,p.t)},s,f);
   }
   down(p){this.held=[this.yaw,this.pitch,p.x,p.y]}
   drag(p){const a=this.held;if(!a)return;this.yaw=wrap(a[0]-(p.x-a[2])*.0055);this.pitch=clamp(a[1]+(p.y-a[3])*.0035,-.6,1);if(this.cam==='top'&&Math.hypot(p.x-a[2],p.y-a[3])>5){this.cam='wide';this.bar.cam('wide')}}

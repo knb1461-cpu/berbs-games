@@ -28,7 +28,7 @@ export class Camera{
     const n=this.now,o=this.o,b=back(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012:0;let d=n.dist;
     if(walls&&n.pitch<1.2)for(let i=0;i<3;i++)if(b[i]){const m=((b[i]>0?walls[1][i]:walls[0][i])-n.t[i])/b[i];if(m>.2&&m<d)d=m}
     const j=q?[Math.sin(this.time*71)*q,Math.sin(this.time*93+1)*q,Math.sin(this.time*83+2)*q]:[0,0,0];
-    for(let i=0;i<3;i++){o.at[i]=n.t[i]+j[i];o.eye[i]=n.t[i]+b[i]*d+j[i]}const u=top(n.yaw,n.pitch);o.up[0]=u[0];o.up[1]=u[1];o.up[2]=u[2];o.fov=n.fov;o.shift[0]=this.sx;o.shift[1]=this.sy;return o;
+    for(let i=0;i<3;i++){o.at[i]=n.t[i]+j[i];o.eye[i]=n.t[i]+b[i]*d+j[i]}const u=top(n.yaw,n.pitch);o.up[0]=u[0];o.up[1]=u[1];o.up[2]=u[2];o.fov=d<n.dist?Math.min(1.35,2*Math.atan(Math.tan(n.fov/2)*n.dist/d)):n.fov;o.shift[0]=this.sx;o.shift[1]=this.sy;return o;
   }
   // How far away do these points fit into the free part of the window? Also moves the look-at point to the middle of them.
   fit(yaw,pitch,fov,points=CORNERS,t=[0,0,0],pad=1){

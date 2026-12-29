@@ -7,7 +7,7 @@ import {Sim,Ticker,look,cueSpeed,STILL,MOVING,POTTED} from './physics.js';
 import {RAIL_TOP,trayPlace,TRAY,EX,EZ} from './model.js';
 import {Film,LEAD} from './replay.js';
 
-export const MINT=[127,227,196],HOT=[255,106,43],BRASS=[231,180,90];
+export const MINT=[127,227,196],HOT=[255,106,43],BRASS=[231,180,90],GOLD=[255,196,60];   // gold: what a ball really did
 const GAP=.0085,DRAW=.3,STEEP=deg(42);
 export const rightOf=a=>[-Math.sin(a),Math.cos(a)];
 
@@ -37,11 +37,12 @@ export class Play{
     this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.line=null;this.key='';this.paths=null;
   }
   // ── the balls ──
-  lay(list,seed=1,{keep=false}={}){
-    const s=this.sim,rnd=random(seed^77);for(let i=0;i<16;i++){s.take(i);if(s.r[i]!==R)s.size(i,R)}for(const b of list){s.put(b.id,b.x,b.z);if(b.q)s.q.set(b.q,b.id*4);else this.tumble(b.id,rnd)}
+  // face: the numbers look up and to the front, so everybody can tell the balls apart
+  lay(list,seed=1,{keep=false,face=false}={}){
+    const s=this.sim,rnd=random(seed^77);for(let i=0;i<16;i++){s.take(i);if(s.r[i]!==R)s.size(i,R)}for(const b of list){s.put(b.id,b.x,b.z);if(b.q)s.q.set(b.q,b.id*4);else this.tumble(b.id,rnd,face)}
     if(!keep)this.rolled=[];this.tick.sync();this.phase='off';this.key='';this.paths=null;this.heard=s.log.length;
   }
-  tumble(i,rnd){this.sim.q.set(Q.mul(Q.axis(0,1,0,rnd()*TAU),Q.euler(-.5-rnd()*.75,0,(rnd()-.5)*.9)),i*4)}
+  tumble(i,rnd,face=false){this.sim.q.set(face?Q.mul(Q.axis(0,1,0,.3+(rnd()-.5)*.5),Q.euler(-.85+(rnd()-.5)*.3,0,(rnd()-.5)*.4)):Q.mul(Q.axis(0,1,0,rnd()*TAU),Q.euler(-.5-rnd()*.75,0,(rnd()-.5)*.9)),i*4)}
   // Potted balls that are already in the return, for a stored match
   fillTray(ids){this.rolled=ids.map(id=>({id,t:-99}));for(const id of ids)this.sim.state[id]=POTTED}
   put(i,x,z){this.rolled=this.rolled.filter(b=>b.id!==i);this.sim.put(i,x,z);this.tick.sync();this.key=''}
@@ -128,9 +129,9 @@ export class Play{
     if(!met){h.x=g.x[0];h.z=g.z[0];h.lead[h.lead.length-1].push([h.x,h.z])}h.t=met?9:9;return h;
   }
   // The whole shot with all balls, for Practice
-  forecast(){
-    const key='f'+[this.angle.toFixed(4),this.power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
-    const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(this.power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
+  forecast(power=this.power){
+    const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
+    const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
     for(let n=0;n<1500&&g.busy;n++){g.step();if(n%4===0){if(g.on(0))o.cue.push([g.x[0],g.z[0]]);if(!o.id){const h=g.log.find(e=>e.type==='hit'&&e.a===0);if(h)o.id=h.b}if(o.id&&g.on(o.id))o.ball.push([g.x[o.id],g.z[o.id]])}}
     o.end=g.on(0)?[g.x[0],g.z[0]]:null;return o;
   }

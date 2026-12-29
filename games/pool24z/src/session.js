@@ -20,7 +20,7 @@ export class Session{
   decorate(){}
   dressScene(o){return o}
   cards(){return {}}
-  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.app.hearer=null;this.ui.numbers([])}
+  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.app.hearer=null;this.ui.numbers([]);this.ui.labels([])}
   // Something that happens a moment later. Waits while the game is paused.
   later(t,fn){this.queue.push({t,fn})}
   say(text,tone,time){this.said=text;this.ui.say(text,tone,time)}
@@ -47,6 +47,8 @@ export class Session{
 
   // ── the pointer ──
   spotAt(p){return this.app.view.onPlane(p.x,p.y,R)}
+  // The ball under the pointer, or -1
+  ballUnder(p,more=1.3){const [o,d]=this.app.view.ray(p.x,p.y),s=this.play.sim;let best=-1,near=1e9;for(let i=0;i<16;i++)if(s.on(i)){const a=s.x[i]-o[0],b=s.r[i]-o[1],c=s.z[i]-o[2],t=a*d[0]+b*d[1]+c*d[2],q=Math.hypot(a-d[0]*t,b-d[1]*t,c-d[2]*t);if(t>0&&t<near&&q<s.r[i]*more){near=t;best=i}}return best}
   onTable(q,more=0){return !!q&&Math.abs(q[0])<HX+more&&Math.abs(q[1])<HZ+more}
   hover(p){
     const y=this.play;if(this.reel){this.reel.hover&&this.reel.hover(p);return}if(this.paused||!this.mine)return;if(this.over&&this.over(p))return;

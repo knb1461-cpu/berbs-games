@@ -33,6 +33,8 @@ class Flats{
     for(let k=0;k<4;k++){const a=k===0||k===3?-1:1,b=k<2?1:-1,i=n*40+k*10,px=a*hx,pz=b*hz;f[i]=x+px*c-pz*s;f[i+1]=y;f[i+2]=z+px*s+pz*c;f[i+3]=a*ux+u0;f[i+4]=b*uz;f[i+5]=s0;f[i+6]=s1;f[i+7]=s2;f[i+8]=s3;const j=i*4+36;u[j]=color[0];u[j+1]=color[1];u[j+2]=color[2];u[j+3]=clamp(alpha,0,1)*255}
   }
   line(x1,z1,x2,z2,w,color,alpha=1,{dash=0,shift=0,y=.0012,list='mix'}={}){const l=Math.hypot(x2-x1,z2-z1);if(l<1e-5)return;this.put(list,(x1+x2)/2,y,(z1+z2)/2,l/2,w/2+.002,Math.atan2(z2-z1,x2-x1),0,w/2,dash,shift,color,alpha,l/2,w/2+.002,l/2)}
+  // a line through many points; dash: length of the dots
+  path(list,w,color,alpha=1,dash=0,o={}){let shift=0;for(let i=1;i<list.length;i++){const a=list[i-1],b=list[i];this.line(a[0],a[1],b[0],b[1],w,color,alpha,{dash,shift,...o});shift+=Math.hypot(b[0]-a[0],b[1]-a[1])}}
   ring(x,z,r,w,color,alpha=1,{dashes=0,y=.0012,list='mix',turn=0}={}){const s=r+w+.003;this.put(list,x,y,z,s,s,turn,1,r,w/2,dashes,color,alpha)}
   disc(x,z,r,color,alpha=1,{soft=.002,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,0,2,r,soft,0,color,alpha)}
   shadow(x,z,r,k,high,y=.0006){this.put('dark',x,y,z,r*4,r*4,0,3,r,k,high,[0,0,0],1)}
@@ -147,7 +149,7 @@ export class View{
     this.drawRoom(this.eye,this.vp,false);
     g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
     if(o.panes.length)this.drawPanes(this.eye);
-    if(scene.ghost)this.drawGhost(scene.ghost);
+    if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
     if(scene.glass)scene.glass(this);
     this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
@@ -177,10 +179,10 @@ export class View{
     if(!this.ballCount)return;const lv=this.level,sh=this.balls[lv],mirror=this.detail>0?'#define MIRROR\n':'';sh.fillEach(this.ballData,this.ballCount*12);
     this.program('ball'+mirror,S.ballVS,S.ballFS(mirror)).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:this.set,uPal:this.pal,uBall:this.ballPos,uDots:this.dots||0,uBare:[1,1,1]});sh.draw(sh.count,0,this.ballCount);
   }
-  // See-through cue ball: where the cue ball will touch, or where it is going to be put
+  // See-through ball: where the cue ball will touch, where a ball is going to be put, or a shot somebody shows
   drawGhost(gh){
-    const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,0,0,0,1,0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
-    this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:new Float32Array(64),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
+    const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,...(gh.q||[0,0,0,1]),gh.id||0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
+    this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:this.noBalls||(this.noBalls=new Float32Array(64)),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
   }
   // cue: {id, x, y, z (the tip), dx, dy, dz (where it points), alpha, lit}
   drawCues(scene){

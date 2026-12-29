@@ -127,6 +127,7 @@ export class App{
   found(id,o={}){this.secrets&&this.secrets.found(id,o)}
   typed(k){return !!(this.stage&&this.stage.typed&&this.stage.typed(k))}
   needPocket(){this.stage.needPocket&&this.stage.needPocket()}
+  mayShoot(){const s=this.stage;return !(s&&s.mayShoot&&s.mayShoot()===false)}
   struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.play.sim;this.bits.chalk(s.x[0]-Math.cos(c.angle)*.03,.03,s.z[0]-Math.sin(c.angle)*.03,Math.round(3+c.power*7),.3+c.power*.6)}
   heard(e,s){this.sound.hear(e);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
   track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
