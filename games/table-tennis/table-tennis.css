@@ -118,9 +118,17 @@
  .tt-rival small{font-size:.8rem}
  .tt-paddles{grid-template-columns:repeat(4,minmax(0,1fr))}
  .tt-paddle small{font-size:.78rem}
+ .tt .choose[aria-label=table]{display:grid;grid-template-columns:1fr 1fr}
  .tt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tt-row{gap:9px;margin-top:13px}
  .tt-tip{font-size:.88rem;padding:5px 11px;bottom:8px}
+}
+@media(max-width:350px){
+ .tt-veil{padding:12px}
+ .tt-menu,.tt-result{padding:14px 11px}
+ .tt .choose button{padding:6px 9px}
+ .tt-pair{gap:6px}
+ .tt-pick{padding:11px 6px}
 }
 @media(orientation:landscape) and (max-height:500px){
  /* the rival plays at the top in the middle, so the score moves to the corner */
@@ -130,6 +138,12 @@
  #arcade .tt-menu h3,#arcade .tt-result h3{font-size:1.05rem;margin-bottom:7px}
  .tt-pic,.tt-rival .tt-pic{height:46px}
  .tt-pic>*,.tt-rival .tt-pic>*{height:44px;width:44px}
+ .tt-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .tt-mode{display:flex;text-align:center;gap:4px;padding:7px 8px}
+ .tt-mode b{align-self:auto}
+ .tt-mode .tt-pic{height:46px}
+ .tt-mode .tt-pic>*{height:44px;width:44px}
+ .tt-paddles{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
  .tt-rivals{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
  .tt-rival small{display:none}
  .tt-row{margin-top:9px}

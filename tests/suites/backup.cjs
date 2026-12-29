@@ -29,7 +29,7 @@ const {launch,sleep,tidy,suite,BASE}=require('../driver.cjs'),fs=require('node:f
   await t('a browser that blocks saving can still use the site and play',async()=>{
     const q=await b.open('about:blank',[1366,768]);await q.send('Page.addScriptToEvaluateOnNewDocument',{source:"for(const k of ['localStorage','sessionStorage'])Object.defineProperty(window,k,{get(){throw new DOMException('blocked','SecurityError')}})"});
     await q.go(BASE+'#/home');await q.until("!document.querySelector('#boot')");for(const h of ['games','mini','recent','favorites','whats-new','profile','settings','about']){await q.eval("location.hash='#/"+h+"';1");await sleep(70);t.ok(await q.eval("document.querySelector('#view').childElementCount>0"),h)}
-    await q.eval("location.hash='#/home';1");await sleep(80);await q.click('.shelf.main [data-heart=drift]');t.ok(/until you close/.test(await q.eval("document.querySelector('#notice').textContent")));
+    await q.eval("location.hash='#/home';1");await sleep(80);await q.click('.shelf.main [data-heart=drift]');await q.until("/until you close/.test(document.querySelector('#notice').textContent)",8000);
     await q.go(BASE+'?x#snake');await q.until("document.body.classList.contains('gaming')");await q.go(BASE+'?y#drift-rng');await q.gameUp("typeof data==='object'");t.same(q.problems.filter(x=>!/SecurityError|blocked/.test(x)),[]);await q.close();
   });
   await t('no errors',async()=>t.same(p.problems,[]));

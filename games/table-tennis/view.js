@@ -16,9 +16,10 @@ const TennisView=(()=>{
     shush:{label:'Quiet gold',rubber:'#ffc930',shade:'#a86c00',grip:'#fff3c4',mark:'shine'}
   };
   const TABLES={
-    blue:{label:'Tournament blue',a:'#2f74f5',b:'#1a3fb4',floor:'#4a1a72'},
+    blue:{label:'Tournament',a:'#2f74f5',b:'#1a3fb4',floor:'#4a1a72'},
     green:{label:'School gym',a:'#25946a',b:'#0f5a48',floor:'#7d4a22'},
-    grape:{label:'Grape',a:'#8a3df0',b:'#4b1ba0',floor:'#173a4a'}
+    grape:{label:'Grape',a:'#8a3df0',b:'#4b1ba0',floor:'#173a4a'},
+    night:{label:'Midnight',a:'#343b57',b:'#151927',floor:'#8a1f55'}
   };
 
   // ---- small drawings

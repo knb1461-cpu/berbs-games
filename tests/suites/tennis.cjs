@@ -71,5 +71,14 @@ const M="document.querySelector('#tt').match()",book="JSON.parse(localStorage.ge
     await touch('touchStart',[spot(0,0)]);await touch('touchStart',[spot(0,0),spot(1,0)]);await touch('touchMove',[spot(0,.3),spot(1,.3)]);await until(p,'m.players[0].u>.1&&m.players[1].u>.1');await touch('touchMove',[spot(0,.3),spot(1,-.3)]);await until(p,'m.players[0].u>.1&&m.players[1].u<-.1');await touch('touchEnd',[]);
     t.same(p.problems,[]);await p.close();
   });
+  await t('every menu fits on small screens, upright and sideways, with four tables to choose from',async()=>{
+    for(const [w,h] of [[320,568],[360,640],[390,760],[568,320],[844,390]]){
+      const p=await b.open(BASE+'?small'+w+'#table-tennis',[w,h]);await p.size(w,h,true);await p.eval('location.reload();1');await sleep(300);await p.until("document.readyState==='complete'&&!!document.querySelector('.tt-mode')");
+      const fit=async name=>t.same(await p.eval("(()=>{const v=document.querySelector('#ttVeil');return [v.scrollWidth<=v.clientWidth,document.documentElement.scrollWidth<=innerWidth,[...v.querySelectorAll('button')].filter(x=>x.offsetParent).filter(x=>{const r=x.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||x.scrollWidth>x.clientWidth+1}).map(x=>x.textContent.trim())]})()"),[true,true,[]],name+' on '+w+'x'+h);
+      await fit('the start');
+      for(const name of ['one','two','locker','how']){await go(p,'[data-go='+name+']');await fit(name);if(name==='locker')t.same(await p.eval("document.querySelectorAll('.tt [data-go=table]').length"),4);await p.shot('tennis-'+w+'-'+name);await go(p,'[data-go=back]');await p.until("!!document.querySelector('.tt-mode')")}
+      t.same(p.problems,[]);await p.close();
+    }
+  });
   await t('no errors on the launcher page',async()=>t.same(home.problems,[]));
 }finally{const bad=t.done();await b.close();process.exitCode=bad?1:0}})();
