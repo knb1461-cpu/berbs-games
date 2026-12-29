@@ -2,7 +2,9 @@
 // What the owner does in the dashboard, and what players see of it on the website a moment later.
 const {launch,suite}=require('../driver.cjs'),{office,owner,page,wrong,title,send,openDesk,tab,row}=require('../admin.cjs');
 const {visit,again,fill,text,note,goTo,yes,askOpen,soon,real,js}=require('../cloud.cjs'),fs=require('node:fs'),path=require('node:path');
-const own=JSON.parse(fs.readFileSync(path.join(__dirname,'../../content/announcements.json'),'utf8')).announcements;
+const file=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'../..',f),'utf8')),own=file('content/announcements.json').announcements;
+// What a card says when the dashboard changes nothing about the game.
+const usual=id=>({playable:'Playable',beta:'Beta',break:'Development break'})[file('src/data/games.json').games.find(g=>g.id===id).status];
 
 (async()=>{
   const o=await office(),{s,base}=o,[b,two]=await Promise.all([launch(),launch()]),t=suite('What the dashboard does');
@@ -52,7 +54,7 @@ const own=JSON.parse(fs.readFileSync(path.join(__dirname,'../../content/announce
       await choose(f+' [name=status]','maintenance');await fill(p,f,{note:'The pigs need a <u>rest</u>'});await send(p,f);await said('Pig Panic is updated');t.same([await text(p,f+' .status'),await p.eval("document.querySelector('"+other+" [name=note]').value")],['Maintenance','Half a note']);
       await fresh('#/mini');const card=id=>site.eval("(()=>{const c=document.querySelector('#view .card[data-game="+id+"]');return [c.querySelector('.status').textContent,(c.querySelector('.aside')||{textContent:''}).textContent,/Play/.test(c.querySelector('.btn').textContent)]})()");t.same(await card('pig'),['Maintenance','The pigs need a <u>rest</u>',false]);
       await choose(f+' [name=status]','beta');await choose(f+' [name=access]','accounts');await fill(p,f,{note:''});await send(p,f);await p.until("/Accounts only/.test(document.querySelector('"+f+"').textContent)");await p.shot('admin-games');await choose(f+' [name=status]','');await choose(f+' [name=access]','everyone');await send(p,f);await p.until("!/Accounts only/.test(document.querySelector('"+f+"').textContent)");
-      t.same(s.count('game_settings'),0);await fresh('#/mini');t.same(await card('pig'),['Playable','',true]);
+      t.same(s.count('game_settings'),0);await fresh('#/mini');t.same(await card('pig'),[usual('pig'),'',true]);
     });
     await t('changelog: a new entry, a changed built-in one, and the original back again',async()=>{
       await tab(p,'changelog');await send(p,'#entry');t.same(await wrong(p),'Give it a title.');await choose('#entry [name=game]','drift');await fill(p,'#entry',{title:'Drift <b>1.1</b>',version:'1.1 beta',build:'2099.1.5.1'});await choose('#entry [name=date]','2099-01-05');await send(p,'#entry');t.ok(/at least one line/.test(await wrong(p)));

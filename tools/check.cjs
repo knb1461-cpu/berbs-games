@@ -207,5 +207,12 @@ check('no passwords, private keys or access tokens in any file',()=>{
 const own=spawnSync(process.execPath,[path.join(root,'sf-wheelie','check.cjs')],{encoding:'utf8'});
 check('SF Wheelie Life passes its own '+(own.stdout.match(/^PASS/gm)||[]).length+' checks',()=>assert.equal(own.status,0,own.stdout+own.stderr));
 
+// docs/PUBLISHING.md: GitHub takes 100 files at once in the browser, so the guide has three rounds.
+check('every round of the upload guide has less than 100 files',()=>{
+  const count=f=>{const p=path.join(root,f);return fs.statSync(p).isDirectory()?fs.readdirSync(p).reduce((n,x)=>n+count(path.join(f,x)),0):1};
+  const rounds=[['src'],['games','backend','docs']],rest=fs.readdirSync(root).filter(f=>f!=='.git'&&!rounds.flat().includes(f));
+  for(const r of [...rounds,rest]){const n=r.reduce((n,f)=>n+count(f),0);assert.ok(n<=100,r.join(', ')+': '+n+' files. Change the rounds here and in docs/PUBLISHING.md')}
+});
+
 console.log(bad?'\n'+bad+' check'+(bad>1?'s':'')+' failed. Do not upload this.':'\nAll checks passed.');
 process.exitCode=bad?1:0;

@@ -1,6 +1,6 @@
 # Berb's Games
 
-SF Wheelie Life, Drift RNG!, Roll a Username and ten mini games, in one launcher with a duck in charge.
+SF Wheelie Life, Drift RNG!, Table Tennis, Roll a Username and ten mini games, in one launcher with a duck in charge.
 
 The website is one file: `index.html`. Everybody can play without an account, and progress is saved in the player's own browser. With an account it also goes to the cloud and follows the player to every computer.
 
@@ -46,7 +46,7 @@ The commands need [Node.js](https://nodejs.org) 22 or newer and nothing else. Pl
 - **Addresses.** `#/games`, `#/settings` and so on are pages of the launcher. `#drift-rng`, `#snake` and so on start a game, so every old link still works.
 - **Play opens a new tab.** That tab is this same page, showing only the game. Pressing Play again brings the open tab back instead of starting a second copy.
 - **One tab per game.** Both big games keep the save in memory and write all of it when they close, so two copies would overwrite each other. A second tab asks before it takes over, and the first one saves before it lets go.
-- **The two big games are packed, never changed.** The build puts their files into the page byte for byte, and `tools/check.cjs` compares their fingerprints.
+- **The two big games are packed exactly as they are.** The build puts their files into the page byte for byte, and `tools/check.cjs` compares their fingerprints.
 - **The games don't know about accounts.** They always read and write the same keys. When somebody signs in, the guest's saves are put aside and the account's come in. Signing out swaps them back.
 - **Cloud saves never overwrite anything by surprise.** When two computers played, small things such as records are put together. For a big game the player picks a save, and the other one stays as an older version.
 - **Statuses are honest.** A game gets a Play button only when it has something to start and its status is Playable, Beta or Development break. Coming soon and Maintenance never have one.
@@ -66,5 +66,6 @@ The commands need [Node.js](https://nodejs.org) 22 or newer and nothing else. Pl
 | --- | --- | --- |
 | 1 | Launcher: menu, game cards, clock, announcements, themes, save guard, backups | Beta. [Report](docs/PHASE-1.md) |
 | 2 | Accounts, cloud saves, achievements, feedback box, admin dashboard | Beta. Built, but off until a server is connected. [Report](docs/PHASE-2.md) |
+| Games update | Table Tennis, Roll a Username for everybody, ten better mini games, Drift RNG! 2.0 | Beta. [Report](docs/GAMES-UPDATE.md) |
 | 3 to 8 | Skate Life, Airport Tycoon, 3D Chess, Restaurant Job Simulator, Arena Shooter, Berb OS | Not started. Shown as Coming soon |
 | 9 | More multiplayer, speed, polish | Not started |

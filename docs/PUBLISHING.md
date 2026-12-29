@@ -11,11 +11,12 @@ Before every upload, run `node tools/check.cjs`. If it says a check failed, don'
 **In the browser:**
 
 1. On github.com, open the repository, choose **Add file**, then **Upload files**.
-2. Open the `berbs-games` folder on your computer. Drag the folders `src` and `games` onto the page and press **Commit changes**.
-3. Do it again with everything else in the folder. If you see a folder called `.git`, leave that one out.
-4. Wait a minute or two and reload the site with Ctrl+F5.
+2. Open the `berbs-games` folder on your computer. Drag the folder `src` onto the page and press **Commit changes**.
+3. Do it again with the folders `games`, `backend` and `docs`.
+4. Do it once more with everything else in the folder. If you see a folder called `.git`, leave that one out.
+5. Wait a minute or two and reload the site with Ctrl+F5.
 
-It takes two rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are more.
+It takes three rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are almost 200.
 
 In a hurry? `index.html` and `admin.html` are the complete site. Upload the rest soon after, because the next update is built from it.
 
