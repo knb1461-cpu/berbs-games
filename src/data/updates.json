@@ -32,6 +32,7 @@
         "Three new achievements"
       ],
       "changed": [
+        "Your garage, money and builds from the first version are all still there",
         "New players learn their first slide step by step",
         "The third view sits on the hood",
         "A slow computer gets a softer picture instead of a slow game"
@@ -41,7 +42,6 @@
         "A car that is stuck gets a button that brings it back to the road, also on a phone"
       ],
       "known": [
-        "Your garage, money and builds from the first version are all still there",
         "You race against the computer. There is no online play"
       ]
     },
@@ -54,7 +54,8 @@
         "Every 10th roll is a Lucky roll, every 100th a Super roll. A Legendary comes within 90 rolls, a Mythic within 600",
         "Auto roll, fast roll, and names can be kept by themselves",
         "A new duel for 2 players on one keyboard, WASD against the arrow keys, with re-rolls",
-        "The real odds, right in the game"
+        "The real odds, right in the game",
+        "Three new achievements"
       ],
       "changed": [
         "Your collection has room for 200 names instead of 60, and can be sorted",
@@ -79,12 +80,11 @@
       ],
       "changed": [
         "The picture is sharp on every screen, and the games run at the same speed on every computer",
-        "The games pause by themselves when you switch to another tab"
+        "The games pause by themselves when you switch to another tab",
+        "Your old best scores still count. Some games give points a little differently now, so they may be easier or harder to beat"
       ],
       "fixed": [],
-      "known": [
-        "Your old best scores still count. Some games give points a little differently now, so they may be easier or harder to beat"
-      ]
+      "known": []
     },
     {
       "id": "launcher-2.2-beta", "game": "launcher", "title": "Launcher 2.2: room for the new games", "version": "2.2 beta", "build": "2026.12.28.1", "date": "2026-12-28",
