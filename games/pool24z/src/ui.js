@@ -1,0 +1,167 @@
+// Everything on top of the picture: menus, the edge of the screen while playing, questions, messages, captions.
+// It shows what the game tells it and passes on what people press. It decides nothing itself.
+import {h,put,icon,logo,wordmark,preview} from './dom.js';
+import {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES} from './data.js';
+import {palette} from './view.js';
+import {clamp} from './math.js';
+
+const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
+export const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},fmt(n)));
+export const button=(text,act,o={})=>h('button',{type:'button',...o,class:'btn '+(o.class||''),onclick:act},o.icon?icon(o.icon):null,h('span',{},text));
+export const chip=(id,o={})=>h('i',{class:'chip'+(id>8?' stripe':'')+(o.off?' off':'')+(o.on?' on':''),css:`--c:${palette('classic')[id]}`},id?h('b',{},id):null);
+
+export class UI{
+  constructor(app,root){
+    this.app=app;this.root=root;this.hudKey={};this.back=null;this.onkey=null;
+    root.append(this.hud=h('div',{id:'hud',hidden:true}),this.screen=h('div',{id:'screen',hidden:true}),this.modal=h('div',{id:'modal',hidden:true}),this.film=h('div',{id:'film',hidden:true}),this.extra=h('div',{id:'extra'}),
+      h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}));
+    this.buildHud();addEventListener('pointerdown',()=>{this.byKeys=false;root.classList.remove('keys')},true);addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')){this.byKeys=true;root.classList.add('keys')}},true);
+  }
+  get sound(){return this.app.sound}
+  get open(){return !this.modal.hidden||!this.screen.hidden}
+  hold(on){this.hud.inert=this.foot.inert=on}
+
+  // ── screens ──
+  // back: what Escape and the back button do. cls: look of the screen
+  show(name,kids,{back=null,cls='',focus=true,key=null}={}){
+    this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.back=back;this.onkey=key;this.hold(true);
+    if(focus){const f=this.screen.querySelector('[autofocus]')||this.screen.querySelector('button:not([disabled]),[tabindex="0"]');if(f)f.focus({preventScroll:true})}this.app.layout&&this.app.layout();
+  }
+  close(){this.screen.hidden=true;this.screen.replaceChildren();this.name='';this.back=null;this.onkey=null;this.hold(false);this.app.layout&&this.app.layout()}
+  // A small window over everything. buttons: [[text, value, look], …]. Gives back a promise with the value.
+  ask({title,text='',body=null,buttons=[['OK',true,'main']],cls='',escape}){
+    return new Promise(done=>{
+      const before=document.activeElement,end=v=>{if(this.modal.hidden)return;this.modal.hidden=true;this.modal.replaceChildren();this.screen.inert=this.film.inert=false;this.hold(!this.screen.hidden);this.modalEnd=null;this.sound.play(v?'click':'back');if(before&&before.isConnected)before.focus({preventScroll:true});done(v)};
+      this.modalEnd=()=>end(escape===undefined?buttons[buttons.length-1][1]:escape);
+      this.modal.replaceChildren(h('div',{class:'box '+cls,role:'dialog','aria-modal':'true','aria-label':title},h('h2',{},title),text?h('p',{},text):null,body,h('div',{class:'row end'},buttons.map(([t,v,c],i)=>button(t,()=>end(v),{class:c||'',autofocus:i===0})))));
+      this.modal.hidden=false;this.hold(true);this.screen.inert=this.film.inert=true;const f=this.modal.querySelector('[autofocus]');f&&f.focus({preventScroll:true});this.modalClose=end;
+    });
+  }
+  // Keys that belong to menus. true: used up
+  key(e){
+    if(!this.modal.hidden){if(e.key==='Escape'){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
+    if(this.screen.hidden)return false;if(this.onkey&&this.onkey(e))return true;
+    if(e.key==='Escape'&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
+  }
+  // Arrow keys move between buttons, to the closest one in that direction
+  walk(e,box){
+    const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key],a=document.activeElement;if(!d||(a&&(a.matches('input:not([type=checkbox]),select,textarea,[role=slider]'))))return false;
+    const all=[...box.querySelectorAll('button:not([disabled]),input,select,a[href],[tabindex="0"]')].filter(b=>b.offsetParent&&!b.closest('[inert]'));if(!all.length)return false;if(!all.includes(a)){all[0].focus();return true}
+    const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;let best=null,bd=1e9;for(const b of all)if(b!==a){const q=b.getBoundingClientRect(),dx=q.left+q.width/2-x,dy=q.top+q.height/2-y,along=dx*d[0]+dy*d[1],side=Math.abs(dx*d[1])+Math.abs(dy*d[0]);if(along<4)continue;const w=along+side*2.2;if(w<bd){bd=w;best=b}}
+    if(best){best.focus();this.sound.play('move')}return true;
+  }
+
+  // ── home ──
+  home(o){
+    const s=this.app.save.data,item=(id,text,ic,act,note)=>h('button',{type:'button',class:'item',data:{id},onclick:()=>{this.sound.play('click');act()},onpointerenter:()=>this.app.point&&this.app.point(id),onfocus:()=>this.app.point&&this.app.point(id)},icon(ic),h('span',{},text),note?h('em',{},note):null);
+    const waiting=s.daily.list.filter(c=>!c.got&&c.have>=CHALLENGES.find(q=>q.id===c.id).goal).length;
+    this.show('home',[
+      h('div',{class:'left'},h('h1',{class:'title'},h('button',{type:'button',class:'logo',tabindex:'-1','aria-hidden':'true',html:logo(92),onclick:e=>o.logo(e)}),h('span',{html:wordmark(GAME.title)})),h('p',{class:'tag'},'Eight-ball after midnight.'),
+        h('nav',{'aria-label':'Main menu'},
+          h('button',{type:'button',class:'item big',data:{id:'play'},autofocus:true,onclick:()=>{this.sound.play('click');o.play()},onpointerenter:()=>this.app.point&&this.app.point('play'),onfocus:()=>this.app.point&&this.app.point('play')},icon('play'),h('span',{},'Play')),
+          o.again?item('again',o.again.text,'replay',o.again.act,o.again.note):null,item('locker','Locker','locker',o.locker),item('shop','Shop','shop',o.shop),item('challenges','Challenges','star',o.challenges,waiting?waiting+' ready':null),item('secrets','Secrets','book',o.secrets,this.app.save.found+'/30'),item('settings','Settings','gear',o.settings))),
+      h('div',{class:'corner'},coins(s.coins),s.stats&&this.app.save.found>=10?h('span',{class:'badge',title:'10 secrets found'},icon('star')):null),o.lobby||null,
+      h('footer',{},h('b',{class:'beta'},'Beta'),h('button',{type:'button',class:'plain',onclick:()=>this.news()},`${GAME.version} · Build ${GAME.build}`),this.app.save.works?null:h('span',{class:'warn'},this.app.save.newer?'This browser holds a save from a newer version. Nothing will be changed in it.':'This browser does not let games save. Your progress lasts until you close the page.'))
+    ],{cls:o.cls||'',focus:this.byKeys});
+  }
+  news(){this.ask({title:'What is new',cls:'wide',body:h('div',{class:'news'},CHANGES.map(c=>[h('h3',{},`${c.version} · ${c.date}`),h('ul',{},c.list.map(t=>h('li',{},t)))]))})}
+  welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in six short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},'The tutorial pays 200 coins and a cue. You can start it any time.')),{back:o.play})}
+  // ── the modes ──
+  modes(o){
+    const s=this.app.save.data;this.show('modes',[this.head('Choose your table',o.back),h('div',{class:'tiles'},MODES.map(m=>{
+      const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of 6`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
+      if(m.locked)return h('div',{class:'tile locked',role:'group','aria-label':`${m.name}, coming soon`},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},`${m.name} — ${m.line}`),h('p',{},'Not in this version.')),h('button',{type:'button',class:'padlock','aria-label':'Look at the padlock',onclick:e=>o.lock(e)},icon('lock')));
+      return h('button',{type:'button',class:'tile',data:{id:m.id},onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
+  }
+  setup(o){                                                              // who, and one rack or best of three
+    let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`Win bonus ${o.bonus[r.id]}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
+      h('p',{class:'small'},'House rules: ball in hand after a foul. Call only the pocket for the 8.'),h('div',{class:'row end'},button('Rack them up',()=>o.start(rival,best),{class:'main',icon:'play'})))],{back:o.back,focus:false});const m=this.screen.querySelector('.main');if(this.byKeys&&!this.screen.contains(document.activeElement))m.focus()};draw();
+  }
+  head(title,back,extra=null){return h('header',{},back?h('button',{type:'button',class:'round','aria-label':'Back',onclick:()=>{this.sound.play('back');back()}},icon('back')):null,h('h2',{},title),h('div',{class:'gap'}),extra||coins(this.app.save.data.coins))}
+
+  // ── challenges ──
+  challenges(o){
+    const s=this.app.save,p=s.data.pin,[k,id]=p?p.split(':'):[],pin=p?ITEMS[k].find(i=>i.id===id):null;
+    this.show('challenges',[this.head('Challenges',o.back),h('div',{class:'panel'},h('p',{class:'small'},'Three new ones every day. No streaks, nothing to lose.'),h('div',{class:'list'},s.today().map(c=>{const q=CHALLENGES.find(x=>x.id===c.id),done=c.have>=q.goal;return h('div',{class:'job'+(done?' done':'')},h('div',{},h('b',{},q.text),h('div',{class:'bar',role:'img','aria-label':`${c.have} of ${q.goal}`},h('i',{css:`width:${clamp(c.have/q.goal,0,1)*100}%`})),h('span',{},`${fmt(c.have)} of ${fmt(q.goal)}`)),c.got?h('span',{class:'ok'},icon('check'),'Collected'):done?button('Collect '+q.coins,()=>{const n=s.collect(c.id);if(n){this.sound.play('coin');this.challenges(o)}},{class:'main'}):coins(q.coins))})),
+      pin?h('div',{class:'pinned'},icon('pin'),h('div',{},h('b',{},pin.name),h('div',{class:'bar'},h('i',{css:`width:${clamp(s.data.coins/pin.price,0,1)*100}%`})),h('span',{},s.data.coins>=pin.price?'You can buy it now.':`${fmt(pin.price-s.data.coins)} coins to go`)),button('Shop',o.shop)):h('p',{class:'small'},'Pin something in the Shop to see here how much you still need.'))],{back:o.back});
+  }
+
+  // ── settings ──
+  settings(o){
+    const s=this.app.save,d=s.data.settings,set=(k,v)=>{s.set(k,v);this.app.changed(k,v)};
+    const slider=(k,text)=>{const b=h('b',{},Math.round(d[k]*100)+'%');return h('label',{class:'opt'},h('span',{},text),h('input',{type:'range',min:0,max:100,step:5,value:Math.round(d[k]*100),oninput:e=>{set(k,+e.target.value/100);b.textContent=e.target.value+'%'},onchange:()=>this.sound.play('click')}),b)};
+    const flip=(k,text,note)=>h('label',{class:'opt flip'},h('span',{},text,note?h('small',{},note):null),h('input',{type:'checkbox',role:'switch',checked:d[k],onchange:e=>{set(k,e.target.checked);this.sound.play('click')}}));
+    const choice=(k,text,list,note)=>h('div',{class:'opt',role:'group','aria-label':text},h('span',{},text,note?h('small',{},note):null),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button',class:d[k]===v?'on':'','aria-pressed':String(d[k]===v),onclick:e=>{set(k,v);this.sound.play('move');for(const b of e.currentTarget.parentNode.children){const on=b===e.currentTarget;b.className=on?'on':'';b.setAttribute('aria-pressed',String(on))}}},t))));
+    this.show('settings',[this.head('Settings',o.back,h('span',{})),h('div',{class:'cols'},
+      h('section',{class:'panel'},h('h3',{},'Playing'),choice('guide','Aiming line',[['full','Full'],['short','Short'],['off','Off']]),choice('aim','Aiming',[['drag','Drag back'],['click','Click to aim']],'Click to aim: one click holds the line. Then hold Space, or use the bar and Shoot.'),flip('fast','Computer plays faster'),flip('numbers','Always show ball numbers'),button('Controls',()=>this.controls(),{icon:'info'})),
+      h('section',{class:'panel'},h('h3',{},'Sound'),slider('music','Music'),slider('effects','Effects'),slider('ambience','Room sounds'),flip('muted','Mute everything'),flip('captions','Captions for sounds')),
+      h('section',{class:'panel'},h('h3',{},'Picture'),choice('quality','Quality',[['auto','Auto'],...Object.entries(QUALITY).map(([k,q])=>[k,q.name])],d.quality==='auto'?`Right now: ${QUALITY[this.app.view.level].name}`:'All settings have the same balls, rules and secrets.'),flip('motion','Moving cameras','Off: reduced motion everywhere.'),flip('shake','Camera shake'),flip('flashes','Flashes'),document.fullscreenEnabled?button('Full screen',()=>this.app.fullscreen(),{icon:'full'}):null),
+      h('section',{class:'panel'},h('h3',{},'Your save'),h('p',{class:'small'},s.works?'Your coins and things are stored in this browser. Copy the save to move it to another computer.':'This browser does not store anything. Copy your save before you close the page.'),h('div',{class:'row'},button('Copy save',()=>this.copySave()),button('Load a save',()=>this.loadSave())),this.app.save.found>=20?choice('board','Scoreboard',[['classic','Classic'],['midnight','Midnight']]):null))],{back:o.back});
+  }
+  controls(){
+    const rows=[['Move the pointer','Aim'],['Press, pull back, let go','Shoot. A click without pulling does nothing.'],['A / D','Turn the aim a little. With Shift: a tiny bit'],['W / S','Power for the Shoot button'],['Hold Space, let go','Charge and shoot'],['Enter','Shoot with the power on the bar'],['Arrow keys','Move the tip on the cue ball (spin)'],['X','Tip back to the middle'],['P','Keep the spin after the shot'],['C','Next camera'],['Q / E','Turn the camera'],['+ / −','Zoom'],['Tab','Next pocket for the 8'],['R','Practice: back to before the shot'],['Escape','Cancel a drawn shot, or pause'],['F','Full screen'],['M','Sound on or off']];
+    this.ask({title:'Controls',cls:'wide',body:h('table',{class:'keys'},rows.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b))))});
+  }
+  copySave(){const t=this.app.save.export(),area=h('textarea',{readonly:true,rows:5,'aria-label':'Your save'});area.value=t;const p=this.ask({title:'Copy save',text:'This text is your whole save. Keep it somewhere, or paste it on another computer.',body:h('div',{class:'copy'},area,button('Copy',async e=>{const b=e.currentTarget.lastChild;area.select();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent=document.execCommand&&document.execCommand('copy')?'Copied':'Press Ctrl+C'}})),buttons:[['Done',true,'main']]});area.select();return p}
+  async loadSave(){
+    const area=h('textarea',{rows:5,placeholder:'POOL24Z-1-…','aria-label':'Paste a save here'}),note=h('p',{class:'small',role:'status'},'Paste the text of a copied save.');area.addEventListener('input',()=>{const d=this.app.save.inspect(area.value);note.textContent=!area.value.trim()?'Paste the text of a copied save.':d?`Found: ${fmt(d.coins)} coins, ${Object.values(d.owned).reduce((a,l)=>a+l.length,0)} things, ${Object.keys(d.secrets).length} secrets.`:'This is not a complete save.'});
+    const ok=await this.ask({title:'Load a save',text:'The save in this browser will be replaced. Copy it first if you want to keep it.',body:h('div',{class:'copy'},area,note),buttons:[['Replace my save',true,'main'],['Cancel',false]]});if(!ok)return;
+    if(this.app.save.import(area.value)){this.sound.play('coin');this.app.changed('all');this.say('Save loaded.','good')}else{this.sound.play('no');this.ask({title:'That did not work',text:'The text is not a complete save. Nothing was changed.'})}
+  }
+
+  // ── pause and results ──
+  pause(o){this.show('pause',h('div',{class:'box'},h('h2',{},'Paused'),h('p',{},o.text||''),h('div',{class:'stack'},button('Resume',o.resume,{class:'main',icon:'play',autofocus:true}),o.settings?button('Settings',o.settings,{icon:'gear'}):null,button('Controls',()=>this.controls(),{icon:'info'}),o.restart?button(o.restartText||'Restart',o.restart,{icon:'replay'}):null,button('Exit',o.exit,{icon:'back'}))),{back:o.resume,cls:'over'})}
+  // lines: [{text, coins}], total, extra rows, buttons
+  results(o){
+    const rows=o.lines||[];this.show('results',h('div',{class:'box '+(o.tone||'')},o.over?h('p',{class:'over'},o.over):null,h('h2',{},o.title),o.text?h('p',{},o.text):null,o.score?h('div',{class:'score'},o.score):null,
+      rows.length?h('table',{class:'pay'},rows.map(l=>h('tr',{},h('th',{},l.text),h('td',{},l.points!==undefined?fmt(l.points):'+'+fmt(l.coins)))),o.total!==undefined?h('tr',{class:'sum'},h('th',{},o.paid===false?'Already paid':'Coins'),h('td',{},coins(o.total))):null):null,
+      o.balance!==undefined?h('p',{class:'small'},`You have ${fmt(o.balance)} coins.`+(o.pin?' '+o.pin:'')):null,o.extra||null,h('div',{class:'row'},o.buttons.map(([t,act,c,ic],i)=>button(t,()=>{this.sound.play('click');act()},{class:c||'',icon:ic,autofocus:i===0})))),{cls:'over',back:o.back||null});
+  }
+
+  // ── while playing ──
+  buildHud(){
+    const A=this.app,b=(cls,ic,text,act)=>h('button',{type:'button',class:'round '+cls,'aria-label':text,title:text,onclick:e=>{this.sound.play('click');act(e);if(!this.byKeys)e.currentTarget.blur()}},icon(ic));
+    this.cards=[h('div',{class:'card l'}),h('div',{class:'mid'}),h('div',{class:'card r'})];
+    this.views={cue:b('','cue','View down the cue (C)',()=>A.act('view','cue')),wide:b('','wide','Broadcast view (C)',()=>A.act('view','wide')),top:b('','top','Overhead view (C)',()=>A.act('view','top'))};
+    this.replayB=b('replay','replay','Replay the last shot',()=>A.act('replay'));this.pinB=b('pin small','pin','Keep the spin after the shot (P)',()=>A.act('pin'));
+    const ns=(t,o)=>{const e=document.createElementNS(SVG,t);for(const k in o)e.setAttribute(k,o[k]);return e},spin=this.spin=ns('svg',{viewBox:'-50 -50 100 100',class:'spin',role:'slider',tabindex:'0','aria-label':'Where the cue hits the ball. Arrow keys move it, X puts it in the middle.','aria-valuenow':'0'});
+    spin.innerHTML='<defs><radialGradient id="sb" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#e3d9bf"/><stop offset="1" stop-color="#a89b7c"/></radialGradient></defs><circle r="46" fill="url(#sb)"/><circle r="26" fill="none" stroke="#0b1326" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M-9 0H9M0-9V9" stroke="#0b1326" stroke-opacity=".35"/><circle class="dot" r="7.5" fill="#2f7fd6" stroke="#0b1326" stroke-width="2"/>';this.dot=spin.querySelector('.dot');
+    const tipAt=e=>{const r=spin.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100-50,y=(e.clientY-r.top)/r.height*100-50;A.act('spin',[x/52,-y/52])};spin.addEventListener('pointerdown',e=>{spin.setPointerCapture(e.pointerId);this.spinning=true;tipAt(e);e.preventDefault()});spin.addEventListener('pointermove',e=>{if(this.spinning)tipAt(e)});spin.addEventListener('pointerup',()=>{this.spinning=false});spin.addEventListener('pointercancel',()=>{this.spinning=false});spin.addEventListener('dblclick',()=>A.act('spin',[0,0]));
+    const power=this.power=ns('svg',{viewBox:'0 0 74 260',class:'power',role:'slider',tabindex:'0','aria-label':'Power','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'}),arc='M56 250Q6 130 56 10';
+    power.innerHTML=`<path d="${arc}" class="back"/><path d="${arc}" class="fill" pathLength="100"/><g class="ticks">${[.25,.5,.75].map(t=>{const y=250-240*t,x=(1-t)**2*56+2*t*(1-t)*6+t*t*56;return `<path d="M${x-11} ${y}h22"/>`}).join('')}</g><circle class="knob" r="7"/>`;this.fill=power.querySelector('.fill');this.knob=power.querySelector('.knob');
+    const powerAt=e=>{const r=power.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*260;A.act('power',clamp((250-y)/240,.01,1))};power.addEventListener('pointerdown',e=>{power.setPointerCapture(e.pointerId);this.powering=true;powerAt(e);e.preventDefault()});power.addEventListener('pointermove',e=>{if(this.powering)powerAt(e)});power.addEventListener('pointerup',()=>{this.powering=false});power.addEventListener('pointercancel',()=>{this.powering=false});
+    power.addEventListener('keydown',e=>{const d={ArrowUp:.01,ArrowRight:.01,ArrowDown:-.01,ArrowLeft:-.01,PageUp:.1,PageDown:-.1}[e.key];if(d){A.act('power',clamp((this.lastPower||0)+d,.01,1));e.preventDefault();e.stopPropagation()}});
+    this.pct=h('b',{class:'pct'},'0%');this.shootB=h('button',{type:'button',class:'btn main shoot',onclick:e=>{A.act('shoot');if(!this.byKeys)e.currentTarget.blur()}},h('span',{},'Shoot'));this.sideBox=h('div',{class:'sidebox'});
+    put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)',()=>A.act('pause'))),h('div',{class:'lcol'},this.views.cue,this.views.wide,this.views.top,h('hr'),b('small','plus','Zoom in (+)',()=>A.act('zoom',1.18)),b('small','minus','Zoom out (−)',()=>A.act('zoom',1/1.18)),this.replayB),h('div',{class:'spinbox'},spin,this.pinB),h('div',{class:'rcol'},power,this.pct,this.shootB),this.sideBox]);
+  }
+  set(part,key,fn){const k=JSON.stringify(key);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
+  // s: {left, mid, right: nodes as data, view, power, live, side, up, pin, shoot, replay, foot: [[text, act, look]], hide: ['spin','power']}
+  play(s){
+    if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
+    const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.dots?h('div',{class:'dots'},c.dots.map(d=>h('u',{class:d}))):null])});
+    card(0,s.left);card(1,s.mid);card(2,s.right);
+    this.set('view',[s.view,s.replay,s.pin,s.hide],()=>{for(const k in this.views){this.views[k].classList.toggle('on',s.view===k);this.views[k].setAttribute('aria-pressed',String(s.view===k))}this.replayB.hidden=!s.replay;this.pinB.classList.toggle('on',!!s.pin);this.pinB.setAttribute('aria-pressed',String(!!s.pin));const no=s.hide||[];this.hud.querySelector('.spinbox').hidden=no.includes('spin');this.hud.querySelector('.rcol').hidden=no.includes('power');this.hud.querySelector('.lcol').hidden=no.includes('views')});
+    const p=Math.round((s.live??s.power)*100);if(p!==this.shown||this.pulling!==s.pulling){this.shown=p;this.pulling=s.pulling;const t=p/100;this.fill.style.strokeDasharray=`${p} 200`;this.knob.setAttribute('cx',(1-t)**2*56+2*t*(1-t)*6+t*t*56);this.knob.setAttribute('cy',250-240*t);this.pct.textContent=p+'%';this.power.setAttribute('aria-valuenow',p);this.power.classList.toggle('hot',!!s.pulling)}this.lastPower=s.power;
+    this.dot.setAttribute('cx',(s.side*52).toFixed(1));this.dot.setAttribute('cy',(-s.up*52).toFixed(1));this.set('tip',[Math.round(s.side*20),Math.round(s.up*20)],()=>this.spin.setAttribute('aria-valuetext',s.side||s.up?`${s.up>0?'top':'bottom'} ${Math.abs(Math.round(s.up*200))}%, ${s.side>0?'right':'left'} ${Math.abs(Math.round(s.side*200))}%`:'middle'));
+    this.set('shoot',[s.shoot],()=>{this.shootB.disabled=!s.shoot});
+    this.set('foot',[(s.foot||[]).map(f=>[f[0],f[2],f[3]])],()=>{this.foot.replaceChildren();put(this.foot,(s.foot||[]).map(([t,act,c,ic])=>button(t,e=>{this.sound.play('click');act();if(!this.byKeys&&e.currentTarget)e.currentTarget.blur()},{class:c||'',icon:ic})))});
+  }
+  hideHud(){this.hud.hidden=true;this.sideBox.replaceChildren();this.foot.replaceChildren();this.hudKey={};this.say('')}
+  // How much of the window the buttons need: left, top, right, bottom
+  area(){
+    if(this.hud.hidden)return [0,0,0,0];const w=innerWidth,b=s=>{const e=this.hud.querySelector(s);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width?r:null},t=b('.top'),l=b('.lcol'),r=b('.rcol'),sp=b('.spinbox'),side=this.sideBox.childElementCount?this.sideBox.getBoundingClientRect():null;
+    const narrow=w<620;return [Math.max(l?l.right+4:0,!narrow&&sp?sp.right+4:0,side&&side.left<w/2&&!narrow?side.right+8:0),(t?t.bottom:0)+4,r?w-r.left+2:0,this.deckRoom??(narrow?90:62)];
+  }
+
+  // ── messages ──
+  say(text,tone='',seconds=4.5){clearTimeout(this.sayT);this.line.className=tone;this.line.textContent=text;this.line.classList.toggle('on',!!text);if(text&&seconds)this.sayT=setTimeout(()=>this.line.classList.remove('on'),seconds*1000)}
+  // A few words that rise from a place on the table
+  pop(text,x,y,tone=''){const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
+  caption(text){if(!this.app.save.data.settings.captions)return;const e=h('span',{},text);this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
+  // Little numbers beside the balls, if somebody wants to see them all the time
+  numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
+  // Loading, with a way out if something fails
+  loading(text,k=0){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
+  loaded(){if(this.loadBox)this.loadBox.hidden=true}
+}
+export {fmt};

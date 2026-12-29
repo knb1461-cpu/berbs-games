@@ -15,7 +15,7 @@ function serve({port=8080,extra={}}={}){
     if(req.method!=='GET'&&req.method!=='HEAD')return send(405,plain,'Only reading is possible here');
     let name;try{name=decodeURIComponent(req.url.split('?')[0])}catch{return send(400,plain,'Bad address')}
     if(name.endsWith('/'))name+='index.html';
-    if(Object.prototype.hasOwnProperty.call(extra,name))return send(200,TYPES['.html'],extra[name]);
+    if(Object.prototype.hasOwnProperty.call(extra,name))return send(200,TYPES[path.extname(name).toLowerCase()]||TYPES['.html'],extra[name]);
     const file=path.join(root,name),inside=path.relative(root,file);
     // Nothing outside this folder, and no hidden files such as .git or .env.
     if(!inside||path.isAbsolute(inside)||inside.split(/[\\/]/).some(part=>part.startsWith('.')))return send(403,plain,'Not allowed');

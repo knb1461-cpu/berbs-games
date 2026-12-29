@@ -21,18 +21,20 @@ export const PORTAL=.046,POST=.023,ICE_GRIP=.1,TRAIN={half:.034,long:.2,speed:.6
 
 // Everything about the twist on the table right now. The simulation calls these functions.
 export class Fx{
-  constructor(id,data){this.id=id;this.d=data;this.t=0;this.live=false;this.cool=new Float64Array(16);this.trips=new Uint8Array(16);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed=new Uint8Array(16);this.events=[];
+  constructor(id,data){this.id=id;this.d=data;this.t=0;this.live=false;this.cool=new Float64Array(16);this.trips=new Uint8Array(16);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed=new Uint8Array(16);this.events=[];this.used=false;
     this.closed=id==='shuffle'?POCKETS.map((_,i)=>data.closed.includes(i)):null;this.walls=id==='shuffle'?data.closed.map(plug):null}
   copy(){const f=new Fx(this.id,this.d);f.t=this.t;f.live=this.live;f.cool.set(this.cool);f.trips.set(this.trips);f.posts=[...this.posts];f.charges=this.charges;f.train=this.train;f.pushed.set(this.pushed);return f}
-  reset(){this.t=0;this.live=false;this.cool.fill(0);this.trips.fill(0);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed.fill(0);this.events=[]}
-  struck(){this.reset();this.live=true}
-  say(type,t,o){this.events.push({type,t,...o})}
+  reset(){this.t=0;this.live=false;this.cool.fill(0);this.trips.fill(0);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed.fill(0);this.events=[];this.used=false}
+  struck(){this.reset();this.live=true;this.used=this.id==='big'||this.id==='shuffle'}
+  say(type,t,o){this.used=true;this.events.push({type,t,...o})}
+  // May the cue ball be put down here?
+  free(x,z,r){return this.id==='pinball'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>POST+r+.002):this.id==='portal'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>PORTAL+.004):true}
   get trainOn(){return this.id==='train'&&this.live&&this.t>=TRAIN.start&&this.train<TRAIN.end}
   busy(){return this.id==='train'&&this.live&&this.train<TRAIN.end}
-  grip(x,z){if(this.id!=='ice')return 1;const d=this.d;return Math.abs(x-d.x)<d.hx&&Math.abs(z-d.z)<d.hz?ICE_GRIP:1}
+  grip(x,z){if(this.id!=='ice')return 1;const d=this.d;if(Math.abs(x-d.x)>=d.hx||Math.abs(z-d.z)>=d.hz)return 1;this.used=true;return ICE_GRIP}
   before(sim,dt){
     this.t+=dt;if(!this.live)return;
-    if(this.id==='planet'&&this.t<PLANET.time){const p=this.d;for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const dx=p.x-sim.x[i],dz=p.z-sim.z[i],q=Math.hypot(dx,dz);if(q>PLANET.range||q<1e-4)continue;const a=PLANET.pull*(1-q/PLANET.range)*Math.min(1,q/.05)*Math.min(1,(PLANET.time-this.t)*4);sim.vx[i]+=dx/q*a*dt;sim.vz[i]+=dz/q*a*dt}}
+    if(this.id==='planet'&&this.t<PLANET.time){const p=this.d;for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const dx=p.x-sim.x[i],dz=p.z-sim.z[i],q=Math.hypot(dx,dz);if(q>PLANET.range||q<1e-4)continue;this.used=true;const a=PLANET.pull*(1-q/PLANET.range)*Math.min(1,q/.05)*Math.min(1,(PLANET.time-this.t)*4);sim.vx[i]+=dx/q*a*dt;sim.vz[i]+=dz/q*a*dt}}
     if(this.trainOn)for(let i=0;i<16;i++)if(sim.state[i]===STILL&&Math.abs(sim.x[i])<TRAIN.half+sim.r[i]&&sim.z[i]-this.train>0&&sim.z[i]-this.train<TRAIN.long/2+sim.r[i]+TRAIN.speed*dt*2){sim.state[i]=MOVING;sim.calm[i]=0}
     for(let i=0;i<16;i++)if(this.cool[i]>0)this.cool[i]-=dt;
   }
@@ -83,16 +85,20 @@ function spots(sim,rnd,n,{apart=.35,edge=.13,clear=.02}={}){
 }
 // Sets a twist up on this table, with places that come from the seed.
 export function setTwist(sim,id,seed,opt={}){
-  clearTwist(sim);const rnd=random(seed);let d={};
+  clearTwist(sim);const d=twistData(sim,id,seed,opt);sim.fx=new Fx(id,d);
+  if(id==='big'){const big=2*R,ok=free(sim,sim.x[0],sim.z[0],{r:big});if(sim.on(0)){sim.size(0,big);if(!ok){const [x,z]=nearestFree(sim,sim.x[0],sim.z[0],{r:big});sim.put(0,x,z);sim.y[0]=big}}else sim.size(0,big)}
+  return sim.fx;
+}
+// Where its things go
+export function twistData(sim,id,seed,opt={}){
+  const rnd=random(seed);let d={};
   if(id==='portal'){const p=spots(sim,rnd,2,{apart:.7});d={p,turn:(rnd()<.5?-1:1)*rnd.pick([60,90,120])*Math.PI/180}}
   else if(id==='pinball')d={p:spots(sim,rnd,3,{apart:.38,edge:.16,clear:.03})};
   else if(id==='ice')d=rnd()<.5?{x:rnd.range(-.3,.35),z:0,hx:.2,hz:HZ}:{x:0,z:rnd.range(-.2,.2),hx:HX*.86,hz:.15};
   else if(id==='boost')d={rail:rnd.int(6)};
   else if(id==='planet')d=spots(sim,rnd,1,{edge:.3,clear:-.02})[0];
   else if(id==='shuffle')d={closed:closePair(rnd,opt.avoid)};
-  sim.fx=new Fx(id,d);
-  if(id==='big'){const big=2*R,ok=free(sim,sim.x[0],sim.z[0],{r:big});if(sim.on(0)){sim.size(0,big);if(!ok){const [x,z]=nearestFree(sim,sim.x[0],sim.z[0],{r:big});sim.put(0,x,z);sim.y[0]=big}}else sim.size(0,big)}
-  return sim.fx;
+  return d;
 }
 export function closePair(rnd,avoid=[]){const pairs=[[0,3],[2,5],[1,4],[0,1],[2,1],[3,4],[5,4],[0,5],[2,3]].filter(p=>p.join()!==avoid.join());return rnd.pick(pairs)}
 export function clearTwist(sim){sim.fx=null;if(sim.r[0]!==R){sim.size(0,R);if(sim.on(0))sim.y[0]=R}}
@@ -106,7 +112,8 @@ export class CrazyRun{
     return this.bag.pop();
   }
   ask(){const a=this.draw();let b=this.draw();if(b===a)b=this.draw();if(a===this.twist){this.bag.unshift(a);this.offer=[b,this.draw()]}else if(b===this.twist){this.bag.unshift(b);this.offer=[a,this.draw()]}else this.offer=[a,b];if(this.offer[0]===this.offer[1])this.offer[1]=TWISTS.map(t=>t.id).find(t=>!this.offer.includes(t))}
-  choose(id){this.twist=this.last=id;if(!this.seen.includes(id))this.seen.push(id);this.twistSeed=(this.seed*31+this.shot*977+TWISTS.findIndex(t=>t.id===id)*131)>>>0;this.until=this.shot+CRAZY.every;this.offer=null}
+  seedFor(id){return (this.seed*31+this.shot*977+TWISTS.findIndex(t=>t.id===id)*131)>>>0}
+  choose(id){this.twist=this.last=id;if(!this.seen.includes(id))this.seen.push(id);this.twistSeed=this.seedFor(id);this.until=this.shot+CRAZY.every;this.offer=null}
   // Points for one shot, in the order things happened
   judge(log,fx){
     const f=facts(log),lines=[];let mult=0,got=0;for(const q of f.pots){mult=Math.min(CRAZY.mostCombo,mult+1);let v=CRAZY.ball*mult;lines.push({text:`Ball ${q.ball}`+(mult>1?` ×${mult}`:''),points:v});if(q.rails.length){v+=CRAZY.bank;lines.push({text:'Bank',points:CRAZY.bank})}got+=v;this.down.push(q.ball)}

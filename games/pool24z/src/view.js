@@ -5,7 +5,7 @@ import {M4,Q,clamp,mix} from './math.js';
 import {R,HX,HZ} from './table.js';
 import {QUALITY} from './data.js';
 import {FALLING,POTTED,OFF} from './physics.js';
-import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,trayPlace} from './model.js';
+import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,FLAP,EZ} from './model.js';
 import {layer,LAYER_NAMES,LAYER_SIZE,felt,noise3,numbers,cueSheets,CUE_SIZE,canvas} from './paint.js';
 import * as S from './shaders.js';
 
@@ -39,7 +39,7 @@ class Flats{
   box(x,z,hx,hz,color,alpha=1,{w=0,turn=0,y=.0012,list='mix'}={}){this.put(list,x,y,z,hx+w+.002,hz+w+.002,turn,4,hx,hz,w,color,alpha)}
   ice(x,z,hx,hz,color,alpha){this.put('mix',x,.0009,z,hx,hz,0,5,hx,hz,0,color,alpha)}
   arrows(x1,z1,x2,z2,w,color,alpha,{size=.06,speed=3,y=.0012,list='add'}={}){const l=Math.hypot(x2-x1,z2-z1);this.put(list,(x1+x2)/2,y,(z1+z2)/2,l/2,w/2,Math.atan2(z2-z1,x2-x1),6,size,1/w*.6,speed,color,alpha,l/2,w/2,l/2)}
-  glow(x,z,r,color,alpha=1,{y=.0014,list='add'}={}){this.put(list,x,y,z,r,r,0,7,r,0,0,color,alpha)}
+  glow(x,z,r,color,alpha=1,{y=.0014,list='add',hole=0}={}){this.put(list,x,y,z,r,r,0,7,r,hole,0,color,alpha)}
   tri(x,z,r,turn,color,alpha=1,{w=0,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,turn,8,r*.9,w,0,color,alpha)}
   cross(x,z,r,color,alpha=1,{w=.0025,y=.0012,list='mix'}={}){this.put(list,x,y,z,r,r,0,9,w,r*.8,0,color,alpha)}
   draw(list){const l=this.lists[list];for(let i=0;i<l.length;){let j=i+1;while(j<l.length&&l[j]===l[j-1]+1)j++;this.shape.draw((j-i)*6,l[i]*6);i=j}}
@@ -119,11 +119,14 @@ export class View{
   }
   // A movable thing of the room: name, place, turn, size
   prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1})}
+  // Something movable that belongs to no room: built once, drawn anywhere. key: its name
+  thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
+  build(fn){const m=new Mesh();fn(m);return m}
   drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
 
   // ── one picture ──
   camera(cam,w=this.w,h=this.h){
-    M4.view(this.v,cam.eye,cam.at,cam.up);M4.lens(this.p,cam.fov,w/h,cam.near||.03,cam.far||900,cam.shift?cam.shift[0]:0,cam.shift?cam.shift[1]:0);M4.mul(this.p,this.v,this.vp);M4.flip(this.vp,this.back);this.eye=cam.eye;this.cam=cam;
+    M4.view(this.v,cam.eye,cam.at,cam.up);M4.lens(this.p,cam.fov,w/h,cam.near||.03,cam.far||900,cam.shift?cam.shift[0]:0,cam.shift?cam.shift[1]:0);M4.mul(this.p,this.v,this.vp);M4.flip(this.vp,this.back);this.eye=cam.eye;this.cam=cam;this.thin=Math.hypot(cam.eye[0]-cam.at[0],cam.eye[1]-cam.at[1],cam.eye[2]-cam.at[2])*2*Math.tan(cam.fov/2)/h;
   }
   // From a place in the world to a place in the window, and back
   spot(x,y,z){const p=M4.point(this.vp,[x,y,z]);return [(p[0]*.5+.5)*this.w,(.5-p[1]*.5)*this.h,p[3]]}
@@ -150,7 +153,7 @@ export class View{
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
   }
   drawTable(scene,o){
-    const g=this.gpu,sh=this.shadow&&this.shadow.on?'#define SHADOW\n':'',k=this.kit(sh);k.with({uOwn:o.tableBaked&&!sh?0:1,uWaved:.8});if(!scene.noBody)o.table.draw();
+    const g=this.gpu,sh=this.shadow&&this.shadow.on?'#define SHADOW\n':'',k=this.kit(sh);k.with({uOwn:o.tableBaked&&!sh?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25))}
     if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
     g.blend('darken');this.drawFlats('dark');g.blend('off');
   }

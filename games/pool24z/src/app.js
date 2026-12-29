@@ -1,0 +1,142 @@
+// The program around the table: start, picture loop, menus, changing rooms and modes. One "stage" is active at a time:
+// the title, the shop, a room visit or a mode. A stage has update(dt), goal(), speed(), scene(dt) and handles the hands.
+import {GAME,ITEMS,QUALITY,PAY,MODES,RIVALS} from './data.js';
+import {View} from './view.js';
+import {Camera} from './cameras.js';
+import {Bits} from './bits.js';
+import {Save} from './save.js';
+import {Sound} from './sound.js';
+import {UI,button,fmt} from './ui.js';
+import {Hands} from './input.js';
+import {Play} from './play.js';
+import {Title} from './title.js';
+import {Normal} from './normal.js';
+import {part,bytes} from './parts.js';
+import {h,logo} from './dom.js';
+import * as bay from './rooms/bay.js';
+
+export class App{
+  constructor(canvas,root,o={}){
+    this.canvas=canvas;this.o=o;let store=null;try{store=window.localStorage}catch{}
+    this.save=new Save(store);this.sound=new Sound(this.save.data.settings);this.ui=new UI(this,root);this.sound.oncaption=t=>this.ui.caption(t);this.save.onblocked=()=>this.ui.say('This browser stopped saving. Your progress lasts until you close the page. Settings can copy it.','foul',8);
+    this.cam=new Camera();this.bits=new Bits();this.stage=null;this.hearer=null;this.paused=false;this.slow=[];this.watchers=[];
+  }
+  get data(){return this.save.data}
+  get gear(){return this.save.data.gear}
+
+  async boot(){
+    this.ui.loading('Chalking the cues',.1);try{await Promise.race([document.fonts.load('40px Pool24','8'),new Promise(r=>setTimeout(r,2500))])}catch{}
+    try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
+    this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
+    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.pickQuality();this.settings();
+    addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
+    addEventListener('storage',e=>{if(e.key&&e.key.startsWith('pool24z.save'))this.save.refresh()});addEventListener('pointerdown',()=>this.sound.unlock(),true);
+    this.ui.loading('Switching on the lamp',.55);await this.dress(this.gear);this.layout();this.ui.loading('Ready',1);
+    this.last=performance.now();this.loop=t=>{this.frame(t);if(!this.stop)requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop);
+    if(!this.data.welcomed)this.welcome();else this.home();this.ui.loaded();return true;
+  }
+  noPicture(e){
+    this.stop=true;this.ui.loaded();const lost=e&&e.message==='context-lost';this.ui.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(72)}),h('h2',{},'No 3D picture'),h('p',{},lost?'The graphics card stopped answering. Your save is safe.':'pool24z needs WebGL 2, and this browser does not offer it right now.'),h('ul',{class:'small'},['Update the browser, then try again.','In the browser settings, switch on “graphics acceleration” and restart the browser.','Close other tabs with games or videos.'].map(t=>h('li',{},t))),h('div',{class:'row end'},button('Try again',()=>location.reload(),{class:'main'}))));
+  }
+
+  // ── the picture loop ──
+  frame(now){
+    const raw=now-this.last;this.last=now;if(document.hidden||this.asleep)return;const dt=Math.min(.1,Math.max(0,raw/1000)),s=this.stage,v=this.view;if(!s||v.gpu.lost)return;this.measure(raw);
+    this.advance(dt);
+  }
+  // One picture. Tests call this directly with their own time.
+  advance(dt){
+    const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);for(const w of this.watchers)w(dt)}
+    const g=(s.reel&&s.reel.goal?s.reel:s).goal();if(g)c.go(g,(s.reel&&s.reel.speed?s.reel:s).speed());if(!this.paused||!c.now)c.step(dt);
+    v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
+    const scene=s.scene(dt);if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene);if(s.after)s.after(v,scene);
+    if(s.labels&&scene.sim&&!s.reel)s.labels(scene.sim,scene.at);if(s.hud&&!s.reel&&!this.ui.hud.inert||s.hud&&!s.reel&&this.ui.hud.hidden)this.ui.play(s.hud());
+    if(!s.reel)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
+  }
+  // How long do pictures take? Auto makes them smaller step by step until they are smooth.
+  measure(ms){
+    if(ms>400){this.slow.length=0;return}const l=this.slow;l.push(ms);if(l.length<90)return;const a=l.slice().sort((x,y)=>x-y),mid=a[45],high=a[80];this.pace=mid;l.length=0;if(this.data.settings.quality!=='auto')return;const v=this.view,now=v.soften||1;
+    if(mid>30||high>46){if(now>.7)v.soften=Math.max(.65,now-.12);else if(v.level!=='low'){v.soften=1;v.quality(v.level==='high'?'mid':'low')}else return;this.layout()}
+    else if(mid<14&&now<1&&(this.calmed=(this.calmed||0)+1)>4){this.calmed=0;v.soften=Math.min(1,now+.08);this.layout()}
+  }
+  pickQuality(){
+    const q=this.data.settings.quality,v=this.view;v.soften=1;if(q!=='auto'){v.quality(q);return}let n='';try{n=v.gpu.name()}catch{}const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8,cros=/CrOS|Android/.test(navigator.userAgent),weak=/SwiftShader|llvmpipe|Mali|Adreno|PowerVR|Intel.*(HD|UHD)|Celeron|Pentium/i.test(n);
+    v.quality(cros&&(weak||mem<=4)||/SwiftShader|llvmpipe/i.test(n)||mem<=4&&cores<=4?'low':weak||cros?'mid':/RTX|RX [5-9]|GTX 1[06-9]|Apple M|Arc/i.test(n)?'high':'mid');
+  }
+  layout(){
+    if(!this.view)return;const w=innerWidth,h=innerHeight;this.view.resize(w,h,devicePixelRatio||1);this.cam.size(w,h,this.stage&&this.stage.area?this.stage.area():this.ui.area());this.stage&&this.stage.resize&&this.stage.resize();
+  }
+  settings(){const s=this.data.settings,c=document.documentElement.classList;this.cam.motion=s.motion;this.cam.shakes=s.shake;this.sound.s=s;this.sound.levels();c.toggle('still',!s.motion);c.toggle('midnight',s.board==='midnight'&&this.save.found>=20)}
+  changed(k){if(k==='all'){this.settings();this.pickQuality();this.dress(this.gear);this.home();return}if(k==='quality'){this.pickQuality();this.layout()}this.settings()}
+  hidden(on){this.sound.sleep(on);this.last=performance.now();this.slow.length=0;if(on&&this.stage&&this.stage.hud&&!this.ui.open&&this.stage.pauseInfo)this.pause()}
+  fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>this.ui.say('This browser does not allow full screen here.'))}
+
+  // ── room, balls, cloth ──
+  // gear: {balls, cue, cloth, room}. Rooms that are not here yet are loaded, with a way out if that fails.
+  async dress(gear,{quiet=false}={}){
+    const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
+    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet);if(!m||this.wanted!==want)return false;this.room=m.room;const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
+    else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
+  }
+  async fetchRoom(id,quiet){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet)}
+  // Loads a part of the game. Asks what to do if it fails, instead of hanging.
+  async fetchPart(name,text,quiet=false){
+    let k=.12,t;for(let turn=0;;turn++){
+      if(!quiet){this.ui.loading(text,k);t=setInterval(()=>{k+=(.92-k)*.12;this.ui.loading(text,k)},90)}
+      try{const m=await part(name,turn);clearInterval(t);if(!quiet)this.ui.loaded();return m}catch(e){clearInterval(t);this.ui.loaded();if(!await this.ui.ask({title:'That did not load',text:'Something is missing: the connection may be gone. Your save is safe.',buttons:[['Try again',true,'main'],['Go back',false]]}))return null}
+    }
+  }
+
+  // ── where to ──
+  enter(stage){if(this.stage&&this.stage.leave)this.stage.leave();this.stage=stage;this.paused=false;this.layout()}
+  welcome(){this.enter(new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+  home(){
+    this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
+    if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
+    this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
+  }
+  point(id){this.stage&&this.stage.point&&this.stage.point(id)}
+  modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'?this.setup():this.start(id)})}
+  setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
+  async leaveTo(where){
+    if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
+    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.enter(new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
+  }
+  async start(mode,o={}){
+    const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
+    if(!o.resume){this.data.resume=null}await this.dress(this.gear);this.ui.close();this.bits.clear();
+    if(mode==='normal')this.enter(new Normal(this,o));
+    else{const m=await this.modeOf(mode);if(!m){this.home();return}this.enter(new m(this,o))}
+    if(this.stage.ready)this.stage.ready();this.ui.hud.inert=false;this.layout();
+  }
+  async modeOf(mode){if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
+  resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
+
+  // ── pause ──
+  pause(){
+    const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
+    const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
+    const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();
+  }
+
+  // Buttons at the edge of the screen: the running stage decides
+  act(name,v){const s=this.stage;s&&s.act&&s.act(name,v)}
+
+  // ── what modes report ──
+  say(text,tone,t){this.ui.say(text,tone,t)}
+  found(id,o={}){this.secrets&&this.secrets.found(id,o)}
+  typed(k){return !!(this.stage&&this.stage.typed&&this.stage.typed(k))}
+  needPocket(){this.stage.needPocket&&this.stage.needPocket()}
+  struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.play.sim;this.bits.chalk(s.x[0]-Math.cos(c.angle)*.03,.03,s.z[0]-Math.sin(c.angle)*.03,Math.round(3+c.power*7),.3+c.power*.6)}
+  heard(e,s){this.sound.hear(e);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
+  track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
+  pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
+
+  // ── keys that work everywhere ──
+  key(e,k,typing){
+    if(typing&&k!=='Escape')return false;if(this.stop)return false;if(this.ui.key(e))return true;if(this.typed(k))return true;
+    if(!this.ui.modal.hidden)return false;if(k==='f'&&!e.repeat){this.fullscreen();return true}if(k==='m'&&!e.repeat){const s=!this.data.settings.muted;this.save.set('muted',s);this.settings();this.ui.say(s?'Sound off':'Sound on','',1.5);return true}
+    if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k));
+  }
+}
+export {GAME,QUALITY};

@@ -243,8 +243,8 @@ void main(){
     float q=length(vU)/vS.y,h=vS.w;float k=pow(1.+q*q*mix(1.,.5,h),-1.5)*mix(1.,.45,h);o=vec4(vec3(1.-vS.z*k*smoothstep(4.,2.6,q)),1);return;}
   else if(t<4.5){vec2 q=abs(vU)-vS.yz+.01;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.01;a=vS.w>0.?edge(abs(d)-vS.w):edge(d);}
   else if(t<5.5){vec2 q=abs(vU)-vS.yz;float n=texture(uFelt,vU*1.7).g,m=texture(uFelt,vU*3.9+.3).g,k=1.-abs(n*2.-1.),cr=smoothstep(.93,1.,k)+.6*smoothstep(.95,1.,1.-abs(m*2.-1.)),e=smoothstep(.0,-.03,max(q.x,q.y)+n*.02);a=(.34+.5*cr+.12*m)*e;c=mix(c,vec3(1),cr*.7);}   // ice
-  else if(t<6.5){float k=fract(vU.x/vS.y-abs(vU.y)*vS.z-Eye.w*vS.w);a=smoothstep(.5,.44,k)*smoothstep(.0,.06,k);}                              // chevrons that run along
-  else if(t<7.5){float d=length(vU)/vS.y;a=max(0.,1.-d);a*=a;}
+  else if(t<6.5){float k=fract(vU.x/vS.y+abs(vU.y)*vS.z-Eye.w*vS.w);a=smoothstep(.5,.44,k)*smoothstep(.0,.06,k);}                              // chevrons that run along
+  else if(t<7.5){float l=length(vU),d=l/vS.y;a=max(0.,1.-d);a*=a*smoothstep(vS.z*.82,vS.z*1.02+.0001,l);}
   else if(t<8.5){vec2 q=vU;float d=max(abs(q.x)*.866+q.y*.5,-q.y)-vS.y*.5;a=vS.z>0.?edge(abs(d)-vS.z):edge(d);}                                  // triangle
   else{float d=min(max(abs(vU.x+vU.y)*.7071-vS.z,abs(vU.x-vU.y)*.7071-vS.y),max(abs(vU.x-vU.y)*.7071-vS.z,abs(vU.x+vU.y)*.7071-vS.y));a=edge(d);} // cross
   if(uDark>.5){o=vec4(mix(vec3(1),c,a*vC.a),1);return;}

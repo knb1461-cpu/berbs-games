@@ -195,7 +195,7 @@ export class Ticker{
     while(this.rest>=P.step-1e-9){this.x.set(s.x);this.y.set(s.y);this.z.set(s.z);s.step();this.rest-=P.step;if(each&&each()===false){this.rest=0;break}}
     this.k=clamp(this.rest/P.step,0,1);
   }
-  at(i,out){const k=this.k,s=this.sim;out[0]=this.x[i]+(s.x[i]-this.x[i])*k;out[1]=this.y[i]+(s.y[i]-this.y[i])*k;out[2]=this.z[i]+(s.z[i]-this.z[i])*k;return out}
+  at(i,out){const s=this.sim,k=Math.abs(s.x[i]-this.x[i])+Math.abs(s.z[i]-this.z[i])>.25?1:this.k;out[0]=this.x[i]+(s.x[i]-this.x[i])*k;out[1]=this.y[i]+(s.y[i]-this.y[i])*k;out[2]=this.z[i]+(s.z[i]-this.z[i])*k;return out}
 }
 const NONE=[];
 // When does a moving point come this close to 0,0? Infinity if it never does.

@@ -73,8 +73,9 @@ export function tableMesh(style={}){
   // pockets: a rim, leather walls, and a net of leather at the bottom
   for(const p of POCKETS){
     trim();m.tube(pocketRing(p,hole+.0015),.0032,{sides:7});dark();
-    m.in(()=>m.lathe([[hole-.0005,.036],[hole-.0005,-.012]],{sides:26}),p.x,0,p.z);m.use('#050404',{r:.95});m.in(()=>m.lathe([[hole-.0005,-.012],[hole*.96,-.13],[hole*.72,-.2],[0,-.215]],{sides:26}),p.x,0,p.z);
-    m.use(s.leather,{r:.5,t:'leather'});m.in(()=>m.lathe([[hole*.75,-.225],[hole+.004,-.13],[hole+.006,-.06]],{sides:22}),p.x,0,p.z);
+    m.in(()=>m.lathe([[hole-.0005,.036],[hole-.0005,-.012]],{sides:26}),p.x,0,p.z);const near=p.side&&p.z>0;                                         // the ball return runs right below the near side pocket
+    m.use('#050404',{r:.95});m.in(()=>m.lathe(near?[[hole-.0005,-.012],[hole*.94,-.078],[0,-.082]]:[[hole-.0005,-.012],[hole*.96,-.13],[hole*.72,-.2],[0,-.215]],{sides:26}),p.x,0,p.z);
+    if(!near)m.use(s.leather,{r:.5,t:'leather'}).in(()=>m.lathe([[hole*.75,-.225],[hole+.004,-.13],[hole+.006,-.06]],{sides:22}),p.x,0,p.z);
   }
   // body: a frame below the rails, with the window of the ball return on the near side
   const X=EX-.022,Z=EZ-.022,y0=-.215,y1=-.06,w=.47,ty=TRAY.y-.012,tt=-.088;body();
