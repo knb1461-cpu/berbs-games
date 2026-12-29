@@ -44,6 +44,7 @@ export class Sim{
   step(){
     const dt=P.step,{x,z,vx,vz,state,fx}=this;let left=dt,guard=0;
     if(fx&&fx.before)fx.before(this,dt);
+    const walls=fx&&fx.walls?fx.walls:NONE;
     while(left>1e-12&&guard++<400){
       let best=left,kind=0,A=-1,B=null;
       for(let i=0;i<16;i++){
@@ -74,12 +75,13 @@ export class Sim{
             if(t<best){best=t;kind=4;A=i;B=k}
           }
         }
+        for(const s of walls){const vn=vxi*s.nx+vzi*s.nz;if(vn>=0)continue;const px=xi-s.ax,pz=zi-s.az,d=px*s.nx+pz*s.nz-w;if(d<-w*1.5)continue;const t=d>0?d/-vn:0;if(t>=best||(t===0&&vn>-1e-7))continue;const k=(px+vxi*t)*s.tx+(pz+vzi*t)*s.tz;if(k<-w||k>s.len+w)continue;best=t;kind=2;A=i;B=s}
         if(fx&&fx.next){const e=fx.next(this,i,best);if(e){best=e.t;kind=5;A=i;B=e}}
       }
       if(best>0){for(let i=0;i<16;i++)if(state[i]===MOVING){x[i]+=vx[i]*best;z[i]+=vz[i]*best}if(fx&&fx.move)fx.move(best)}
       left-=best;const now=this.time+dt-left;
       if(kind===1)this.crash(A,B,now);
-      else if(kind===2)this.bounce(A,B.nx,B.nz,now,B);
+      else if(kind===2)this.bounce(A,B.nx,B.nz,now,B,fx&&fx.wall?fx.wall(this,A,B,now):null);
       else if(kind===3){const w=this.wall[A]+B.r;this.bounce(A,(x[A]-B.x)/w,(z[A]-B.z)/w,now,B)}
       else if(kind===4){state[A]=FALLING;this.hole[A]=B;this.vy[A]=0;this.note('pot',now,A,B,Math.hypot(vx[A],vz[A]))}
       else if(kind===5)fx.hit(this,A,B,now);
@@ -195,6 +197,7 @@ export class Ticker{
   }
   at(i,out){const k=this.k,s=this.sim;out[0]=this.x[i]+(s.x[i]-this.x[i])*k;out[1]=this.y[i]+(s.y[i]-this.y[i])*k;out[2]=this.z[i]+(s.z[i]-this.z[i])*k;return out}
 }
+const NONE=[];
 // When does a moving point come this close to 0,0? Infinity if it never does.
 function hit(px,pz,vx,vz,d){
   const b=px*vx+pz*vz;if(b>=0)return Infinity;const c=px*px+pz*pz-d*d;if(c<=0)return b>-1e-9?Infinity:0;
