@@ -19,7 +19,7 @@ const at=s=>{const t=Date.parse(s);return Number.isFinite(t)?t:null};
 const moment=s=>at(s)===null?'':new Date(at(s)).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
 const longAgo=s=>at(s)===null?'':Logic.ago(at(s),now());
 const count=(n,one,many)=>n+' '+(n===1?one:many||one+'s');
-const gameName=id=>id==='launcher'?'Launcher':id==='site'?'Website':(CATALOG.games.find(g=>g.id===id)||{title:id}).title;
+const gameName=id=>Logic.ABOUT[id]||(CATALOG.games.find(g=>g.id===id)||{title:id}).title;
 // A date field speaks local time without a zone, the server wants the real moment.
 const toField=s=>{if(at(s)===null)return '';const d=new Date(at(s));return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
 const fromField=v=>{const t=v?new Date(v).getTime():NaN;return Number.isFinite(t)?new Date(t).toISOString():null};

@@ -1,16 +1,16 @@
 {
-  "updated": "2026-12-27T00:00:00-08:00",
+  "updated": "2026-12-28T00:00:00-08:00",
   "announcements": [
     {
-      "id": "launcher-2-beta",
+      "id": "games-2026-12",
       "type": "release",
       "icon": "party",
-      "title": "The new launcher is here",
-      "message": "Same games, same saves, way more purple.",
-      "publishAt": "2026-12-27T00:00:00-08:00",
-      "expiresAt": "2027-01-17T00:00:00-08:00",
+      "title": "New game: Table Tennis",
+      "message": "Two players, one keyboard. Plus Drift RNG! 2.0.",
+      "publishAt": "2026-12-28T00:00:00-08:00",
+      "expiresAt": "2027-01-18T00:00:00-08:00",
       "dismissible": true,
-      "link": { "label": "What changed", "to": "#/whats-new/launcher" }
+      "link": { "label": "What changed", "to": "#/whats-new" }
     },
     {
       "id": "wheelie-break-2026-12",

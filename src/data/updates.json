@@ -1,6 +1,21 @@
 {
-  "launcher": { "version": "2.1", "channel": "beta", "build": "2026.12.27.2" },
+  "launcher": { "version": "2.2", "channel": "beta", "build": "2026.12.28.1" },
   "updates": [
+    {
+      "id": "table-tennis-0.1", "game": "tennis", "title": "New: Table Tennis", "version": "0.1", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "A real table tennis game: real sizes, real gravity, spin, the net and the official rules",
+        "Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger",
+        "2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view",
+        "Six rivals from Berb to Shush. Beating one wins you a new paddle",
+        "Rally: how long can you keep the ball going? It gets faster and faster",
+        "Four tables, a choice of match lengths and four new achievements"
+      ],
+      "changed": [], "fixed": [],
+      "known": [
+        "Only for two people at the same device. There is no online play"
+      ]
+    },
     {
       "id": "drift-2.0", "game": "drift", "title": "Drift RNG! 2.0: races, night and rain", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
@@ -31,7 +46,24 @@
       ]
     },
     {
-      "id": "mini-games-2.0", "game": "site", "title": "All ten mini games, version 2.0", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
+      "id": "username-0.2", "game": "username", "title": "Roll a Username is open", "version": "0.2", "build": "2026.12.28.1", "date": "2026-12-28",
+      "added": [
+        "No code needed any more. Everybody can roll",
+        "Four finishes: Shiny, Neon, Holo and Glitch. Any name can have one, even a Common",
+        "An album with 140 words. Every new word makes you a little luckier",
+        "Every 10th roll is a Lucky roll, every 100th a Super roll. A Legendary comes within 90 rolls, a Mythic within 600",
+        "Auto roll, fast roll, and names can be kept by themselves",
+        "A new duel for 2 players on one keyboard, WASD against the arrow keys, with re-rolls",
+        "The real odds, right in the game"
+      ],
+      "changed": [
+        "Your collection has room for 200 names instead of 60, and can be sorted",
+        "The old beta code still does something: 10 % more luck. Everybody who already has names gets that without typing it"
+      ],
+      "fixed": [], "known": []
+    },
+    {
+      "id": "mini-games-2.0", "game": "minis", "title": "All ten mini games, version 2.0", "version": "2.0", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
         "Every mini game has a mode for 2 players on one keyboard: WASD against the arrow keys",
         "Grape Snake: a field without walls, and eight mazes",
@@ -55,35 +87,22 @@
       ]
     },
     {
-      "id": "username-0.2", "game": "username", "title": "Roll a Username is open", "version": "0.2", "build": "2026.12.28.1", "date": "2026-12-28",
+      "id": "launcher-2.2-beta", "game": "launcher", "title": "Launcher 2.2: room for the new games", "version": "2.2 beta", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [
-        "No code needed any more. Everybody can roll",
-        "Four finishes: Shiny, Neon, Holo and Glitch. Any name can have one, even a Common",
-        "An album with 140 words. Every new word makes you a little luckier",
-        "Every 10th roll is a Lucky roll, every 100th a Super roll. A Legendary comes within 90 rolls, a Mythic within 600",
-        "Auto roll, fast roll, and names can be kept by themselves",
-        "A new duel for 2 players on one keyboard, WASD against the arrow keys, with re-rolls",
-        "The real odds, right in the game"
+        "Table Tennis in the main row",
+        "44 achievements instead of 30, also for Table Tennis and the new races in Drift RNG!",
+        "Medals for the mini games, on their cards and in your profile",
+        "Your player card shows your rolled name in its real colors"
       ],
       "changed": [
-        "Your collection has room for 200 names instead of 60, and can be sorted",
-        "The old beta code still does something: 10 % more luck. Everybody who already has names gets that without typing it"
+        "The save backup also holds Table Tennis and the new modes of the mini games. Your account will too, once accounts are on",
+        "The mini games have their own tab in What's New"
       ],
-      "fixed": [], "known": []
-    },
-    {
-      "id": "table-tennis-0.1", "game": "tennis", "title": "New: Table Tennis", "version": "0.1", "build": "2026.12.28.1", "date": "2026-12-28",
-      "added": [
-        "A real table tennis game: real sizes, real gravity, spin, the net and the official rules",
-        "Play with the mouse, WASD or the arrow keys, whichever you like. On a phone you use a finger",
-        "2 players on one keyboard, one on WASD and one on the arrow keys, each with their own view",
-        "Six rivals from Berb to Shush. Beating one wins you a new paddle",
-        "Rally: how long can you keep the ball going? It gets faster and faster",
-        "Four tables, a choice of match lengths and four new achievements"
+      "fixed": [
+        "The page no longer jumps when the announcement bar turns to the next message"
       ],
-      "changed": [], "fixed": [],
       "known": [
-        "Only for two people at the same device. There is no online play"
+        "Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only"
       ]
     },
     {

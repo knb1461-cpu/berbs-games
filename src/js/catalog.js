@@ -104,10 +104,14 @@ function loadProfile(){
 let profile=loadProfile();
 const rolledName=()=>{const n=read('equippedName','');return typeof n==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(n)?n:''};
 // The rolled name the way the game shows it: in the color of its tier and with its finish.
-function rolledTag(){
+function rolledLook(){
   const n=rolledName(),all=n?read('nameCollection',[]):[],v=(Array.isArray(all)?all:[]).find(v=>v&&v.name===n)||{},f=Names.FINISHES[v.fx],t=Names.TIERS[v.tier];
-  return n?'<span class="rolled"><span class="uname'+(f&&f.id?' fx-'+f.id:'')+'"'+(t?' style="--rarity:'+t.color+'"':'')+' data-text="@'+n+'">@'+n+'</span></span>':'';
+  return {html:n?'<span class="uname'+(f&&f.id?' fx-'+f.id:'')+'"'+(t?' style="--rarity:'+t.color+'"':'')+' data-text="@'+n+'">@'+n+'</span>':'',rare:t?'<span class="uname" style="--rarity:'+t.color+'">'+t.name+(f&&f.id?' · '+f.name:'')+'</span>':''};
 }
+// Whoever picked no other name wears the rolled one in big letters. Then the tag below says how rare it is.
+const wearsRolled=()=>{const p=person();return !p.name&&!p.username&&!!rolledName()};
+function rolledTag(){const l=rolledLook();return l.html?'<span class="rolled">'+(wearsRolled()&&l.rare||l.html)+'</span>':''}
+const bigNameHTML=()=>wearsRolled()?rolledLook().html:escText(displayName());
 const displayName=()=>{const p=person();return p.name||p.username||(rolledName()?'@'+rolledName():'Guest')};
 function avatar(id){
   if(id==='love'||id==='rage')return '<span class="sticker '+(id==='rage'?'ragebird':'lovebird')+'"></span>';

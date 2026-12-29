@@ -89,7 +89,7 @@ check('versions, builds and dates in the changelog agree with the games',()=>{
     assert.ok(!ids.has(u.id),u.id+' is used twice');ids.add(u.id);
     assert.ok(Number.isFinite(Logic.day(u.date)),u.id+' has no proper date');
     for(const part of ['added','changed','fixed','known'])assert.ok(Array.isArray(u[part]),u.id+' needs a list called '+part);
-    const g=games.find(g=>g.id===u.game);assert.ok(g||['launcher','site'].includes(u.game),u.id+' is about an unknown game');
+    const g=games.find(g=>g.id===u.game);assert.ok(g||Object.keys(Logic.ABOUT).includes(u.game),u.id+' is about an unknown game');
   }
   // The newest entry about a game says the same as its card.
   assert.ok(updates.updates.some(u=>u.game==='wheelie'));

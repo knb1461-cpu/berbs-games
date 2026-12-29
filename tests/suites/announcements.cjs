@@ -84,6 +84,13 @@ const HOUR=36e5,iso=ms=>new Date(Date.now()+ms).toISOString();
       await p.shot('hold');
       await p.click('#holdNo');await p.until("!document.querySelector('#launcher').hidden");
     });
+    await t('long ones and short ones: the bar keeps its height, so the page below never jumps',async()=>{
+      for(const w of [1366,390]){
+        await p.size(w,760,w<500);file=doc([news('short','update'),news('long','release',{message:'A long message that needs some more room. '.repeat(w<500?3:5),link:{label:'What changed',to:'#/whats-new'}}),news('fixed','event',{dismissible:false})]);await fresh(p);
+        const seen=[];for(let i=0;i<3;i++){seen.push(await p.eval("(()=>{const n=document.querySelector('#news');return [n.dataset.type,n.offsetHeight,[...n.querySelectorAll('.news-text')].filter(x=>getComputedStyle(x).visibility==='visible').length,n.querySelector('.news-text').scrollHeight<=n.offsetHeight]})()"));await p.click('[data-news="1"]')}
+        t.same([new Set(seen.map(x=>x[0])).size,new Set(seen.map(x=>x[1])).size,seen.map(x=>x.slice(2))],[3,1,[[1,true],[1,true],[1,true]]],JSON.stringify(seen));t.ok(seen[0][1]>=50,'only '+seen[0][1]+' pixels high');
+      }
+    });
     await t('no script errors',async()=>t.same(p.problems.filter(x=>!/404/.test(x)),[]));
   }finally{const bad=t.done();await b.close();process.exitCode=bad?1:0}
 })();

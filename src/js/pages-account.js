@@ -44,7 +44,7 @@ function underName(){
 }
 function cardPage(){
   const p=person(),list=trophies(),n=list.filter(t=>t.won).length,off=Account.state()==='over'?' disabled':'',signed=!!Account.player();
-  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+escText(displayName())+'</strong><small>'+underName()+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
+  return '<div class="cols"><section class="pane"><h2>Player card</h2><div class="id-card" id="idCard" data-card="'+cardOf(p)+'"><span class="face" id="bigFace">'+avatar(p.avatar)+'</span><div class="id-text"><strong id="bigName" class="'+nameSize(displayName())+'">'+bigNameHTML()+'</strong><small>'+underName()+'</small></div><a class="id-cups" href="#/profile/achievements" aria-label="'+n+' of '+list.length+' achievements">'+icon('i-cup')+n+'</a></div>'+
     '<label class="field">Display name<input id="nameBox" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+escText(signed?p.username:rolledName()?'@'+rolledName():'Guest')+'" value="'+escText(p.name)+'"'+off+'></label><p class="fine" id="nameNote" role="status">This is the name on your card. Better not use your real one.</p>'+
     '<fieldset class="field"'+off+'><legend>Picture</legend><div class="faces">'+AVATARS.map(a=>'<label><input type="radio" name="face" value="'+a.id+'"'+(a.id===p.avatar?' checked':'')+' aria-label="'+a.label+'"><span class="face">'+avatar(a.id)+'</span></label>').join('')+'</div></fieldset>'+
     '<fieldset class="field"'+off+'><legend>Card theme</legend><div class="card-picks">'+Rules.CARDS.map(c=>{
@@ -63,7 +63,7 @@ function drawCard(){
   drawWho();
   if(!$('#idCard'))return;
   const p=person();
-  $('#bigName').textContent=displayName();$('#bigName').className=nameSize(displayName());$('#bigFace').innerHTML=avatar(p.avatar);$('#idCard').dataset.card=cardOf(p);
+  $('#bigName').innerHTML=bigNameHTML();$('#idCard small').innerHTML=underName();$('#bigName').className=nameSize(displayName());$('#bigFace').innerHTML=avatar(p.avatar);$('#idCard').dataset.card=cardOf(p);
   $$('input[name=face]').forEach(r=>{r.checked=r.value===p.avatar});$$('input[name=card]').forEach(r=>{r.checked=r.value===cardOf(p)});
 }
 // Guests keep their card in this browser. With an account the server checks it and keeps it. Answers '' or what is wrong.

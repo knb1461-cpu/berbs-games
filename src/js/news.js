@@ -10,13 +10,15 @@ function showNews(){
   const list=newsNow();
   if(!list.length){newsBar.hidden=true;newsBar.replaceChildren();newsShown='';sizeNews();return}
   newsAt=(newsAt%list.length+list.length)%list.length;
-  const n=list[newsAt],stamp=JSON.stringify([newsAt,list.length,n]);
+  const n=list[newsAt],stamp=JSON.stringify([newsAt,list]);
   if(stamp===newsShown){sizeNews();return}
   newsShown=stamp;newsBar.hidden=false;newsBar.dataset.type=n.type;
   const held=document.activeElement&&newsBar.contains(document.activeElement)?document.activeElement.dataset.news:'';
   newsBar.innerHTML='<div class="news-in">'+newsLine(n)+'<div class="news-tools">'+
     (list.length>1?'<button type="button" data-news="-1" aria-label="Previous announcement">'+icon('i-prev')+'</button><span>'+(newsAt+1)+'/'+list.length+'</span><button type="button" data-news="1" aria-label="Next announcement">'+icon('i-next')+'</button>':'')+
-    (n.dismissible!==false?'<button type="button" data-news="hide" aria-label="Hide this announcement" title="Hide">'+icon('i-x')+'</button>':'')+'</div></div>';
+    (n.dismissible!==false?'<button type="button" data-news="hide" aria-label="Hide this announcement" title="Hide">'+icon('i-x')+'</button>':'')+'</div></div>'+
+    // The others lie behind it, invisible. So the bar is always as high as its longest one, and the page never jumps.
+    list.filter(x=>x!==n).map(x=>'<div class="news-in is-spare" aria-hidden="true">'+newsLine(x)+'<div class="news-tools"><i></i><span>'+list.length+'/'+list.length+'</span><i></i>'+(x.dismissible!==false?'<i></i>':'')+'</div></div>').join('');
   if(held){const again=newsBar.querySelector('[data-news="'+held+'"]');if(again)again.focus()}
   sizeNews();
 }

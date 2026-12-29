@@ -11,7 +11,6 @@ function bulletinHTML(n){
   const live=Logic.newsState(n,Date.now())==='live',pic=Logic.NEWS[n.type].icon;
   return '<article class="bulletin pane" data-type="'+n.type+'">'+icon(pic==='spark'?'spark':'i-'+pic)+'<div><p class="when">'+Logic.NEWS[n.type].label+(when?' · '+when:'')+(live?' · Showing now':' · Ended')+'</p><h3>'+escText(n.title||Logic.NEWS[n.type].label)+'</h3><p>'+escText(n.message)+' '+newsLink(n)+'</p></div></article>';
 }
-const updateNames={launcher:'Launcher',site:'Website'};
 // Everything that can be started, with its version, date and build, even when it has no update notes yet.
 function versionsHTML(){
   const l=UPDATES.launcher,all=[{title:'Launcher',version:l.version+' '+l.channel,build:l.build,updated:(updates.find(u=>u.game==='launcher')||UPDATES.updates[0]).date},...games.filter(g=>g.launch)];
@@ -24,7 +23,7 @@ VIEWS['whats-new']={
     const pill=(to,label,on,more='')=>'<a class="pill" href="#/whats-new'+(to?'/'+to:'')+'" aria-current="'+on+'">'+escText(label)+more+'</a>';
     const now=Date.now(),told=[...Logic.liveNews(content.announcements,now),...Logic.pastNews(content.announcements,now)];
     return pageTop(["What's",'New'],'Every change with its date, version and build number, plus the problems we already know about.')+
-      '<nav class="pills" aria-label="Filter updates">'+pill('','All updates',!only&&!news)+ids.map(id=>pill(id,updateNames[id]||gameById(id).title,only===id)).join('')+pill('announcements','Announcements',news,unread?'<b class="unread">'+unread+'<span class="sr"> unread</span></b>':'')+'</nav>'+
+      '<nav class="pills" aria-label="Filter updates">'+pill('','All updates',!only&&!news)+ids.map(id=>pill(id,Logic.ABOUT[id]||gameById(id).title,only===id)).join('')+pill('announcements','Announcements',news,unread?'<b class="unread">'+unread+'<span class="sr"> unread</span></b>':'')+'</nav>'+
       (news?'<section class="stack-list" aria-label="Announcements">'+(told.length?told.map(bulletinHTML).join(''):'<p class="quiet pane">'+icon('i-horn')+'<span>No announcements so far.</span></p>')+'</section>'
         :'<section class="log" aria-label="Updates">'+updates.filter(u=>!only||u.game===only).map(updateHTML).join('')+'</section>'+(only?'':versionsHTML()));
   },

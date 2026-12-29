@@ -18,7 +18,7 @@ PANELS.changelog={
   title:'Changelog',text:'What changed, with date and build number. Players see it under "What\'s New".',
   html(){
     entry=entry||newEntry();
-    return '<form class="pane paper" id="entry" novalidate><h2>'+(entry.old?'Change this entry':'New entry')+'</h2><div class="pair"><label class="field">About<select name="game">'+[['site','Website'],['launcher','Launcher'],...CATALOG.games.map(g=>[g.id,g.title])].map(([id,label])=>option(id,label,entry.game)).join('')+'</select></label><label class="field">Date<input type="date" name="date" value="'+entry.date+'"></label></div>'+
+    return '<form class="pane paper" id="entry" novalidate><h2>'+(entry.old?'Change this entry':'New entry')+'</h2><div class="pair"><label class="field">About<select name="game">'+[...Object.entries(Logic.ABOUT),...CATALOG.games.map(g=>[g.id,g.title])].map(([id,label])=>option(id,label,entry.game)).join('')+'</select></label><label class="field">Date<input type="date" name="date" value="'+entry.date+'"></label></div>'+
       textField('title','Title',entry.title,100)+'<div class="pair">'+textField('version','Version',entry.version,20,'placeholder="1.0 beta"','New things start as a beta.')+textField('build','Build number',entry.build,30,'placeholder="'+today().replace(/-/g,'.')+'.1"')+'</div>'+
       '<div class="pair lines">'+LINES.map(([k,label])=>'<label class="field">'+label+'<textarea name="'+k+'" rows="4">'+escText(entry[k])+'</textarea></label>').join('')+'</div><p class="fine">One line for each thing.</p>'+WRONG+
       '<div class="btn-row"><button type="submit" class="btn go">'+(entry.old?'Save changes':'Publish')+'</button><button type="button" class="btn ghost" id="entryClear">'+(entry.old?'Cancel':'Clear')+'</button></div></form>'+

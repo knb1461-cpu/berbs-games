@@ -54,9 +54,9 @@ const Logic=(()=>{
   }
 
   // ---- the changelog: the entries in the page and the ones from the dashboard, newest first. Same id: the dashboard's.
-  const PARTS=['added','changed','fixed','known'];
+  const PARTS=['added','changed','fixed','known'],ABOUT={site:'Website',launcher:'Launcher',minis:'Mini games'};   // an entry is about one of these, or about one game
   function mixUpdates(own,more,ids){
-    const good=(Array.isArray(more)?more:[]).filter(u=>u&&typeof u.id==='string'&&typeof u.title==='string'&&u.title&&(ids.has(u.game)||['launcher','site'].includes(u.game))&&Number.isFinite(day(u.date)))
+    const good=(Array.isArray(more)?more:[]).filter(u=>u&&typeof u.id==='string'&&typeof u.title==='string'&&u.title&&(ids.has(u.game)||Object.keys(ABOUT).includes(u.game))&&Number.isFinite(day(u.date)))
       .map(u=>({id:u.id,game:u.game,title:u.title,version:String(u.version||''),build:String(u.build||''),date:u.date,...Object.fromEntries(PARTS.map(k=>[k,Array.isArray(u[k])?u[k].filter(t=>typeof t==='string'):[]]))}));
     const mine=new Set(good.map(u=>u.id));
     return [...good,...own.filter(u=>!mine.has(u.id))].map((u,i)=>[u,i]).sort((a,b)=>day(b[0].date)-day(a[0].date)||a[1]-b[1]).map(x=>x[0]);
@@ -172,5 +172,5 @@ const Logic=(()=>{
     return {createdAt:time(data.createdAt),items};
   }
 
-  return {STATUS,NEWS,PARTS,canPlay,applyStatus,mixGames,mixUpdates,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
+  return {STATUS,NEWS,PARTS,ABOUT,canPlay,applyStatus,mixGames,mixUpdates,badge,validNews,newsState,liveNews,pastNews,newerContent,safeLink,plain,inCategory,search,dailyPick,cleanRecent,addRecent,ago,SAVE_KEYS,SAVE_PREFIXES,ownsKey,readBackup,day};
 })();
