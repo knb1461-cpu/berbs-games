@@ -1,6 +1,6 @@
 # Report: the games update
 
-December 28, 2026. Launcher 2.2 beta, build 2026.12.28.1.
+December 28, 2026. Launcher 2.2 beta, build 2026.12.28.1. Online since the same day.
 
 One new game, twelve better ones, and one that was left alone on purpose. Old saves go on where they were.
 
@@ -42,6 +42,5 @@ The launcher has 44 achievements now, medals on the mini game cards, and a new m
 
 ## Next
 
-1. The owner tries the games in the preview (`node tools/preview.cjs`).
-2. If everything is fine, this version goes online: [PUBLISHING.md](PUBLISHING.md).
-3. Then the next game of the plan.
+1. The owner connects the server, and accounts are switched on: [ACCOUNTS-SETUP.md](ACCOUNTS-SETUP.md).
+2. Then the next game of the plan.
