@@ -10,7 +10,7 @@ import {Reel} from './reel.js';
 export class Session{
   constructor(app,id){
     this.app=app;this.id=id;this.play=app.play;this.ui=app.ui;this.queue=[];this.mine=false;this.paused=false;this.reel=null;this.zoom=1;this.yaw=0;this.pitch=0;this.held=null;this.locked=false;this.rested=null;this.still=null;this.quiet=false;this.said='';
-    const p=this.play;p.after=(log,shot,film)=>this.settled(log,shot,film);p.wantPaths=false;p.films=[];p.sim.fx=null;app.hearer=this;
+    const p=this.play;p.after=(log,shot,film)=>this.settled(log,shot,film);p.wantPaths=false;p.until=null;p.films=[];p.sim.fx=null;app.hearer=this;
   }
   get set(){return this.app.save.data.settings}
   get gear(){return this.app.save.data.gear}
@@ -20,7 +20,7 @@ export class Session{
   decorate(){}
   dressScene(o){return o}
   cards(){return {}}
-  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.app.hearer=null;this.ui.numbers([]);this.ui.labels([])}
+  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.play.until=null;this.app.hearer=null;this.ui.foot.hidden=false;this.ui.numbers([]);this.ui.labels([])}
   // Something that happens a moment later. Waits while the game is paused.
   later(t,fn){this.queue.push({t,fn})}
   say(text,tone,time){this.said=text;this.ui.say(text,tone,time)}

@@ -76,7 +76,7 @@ function street(m){
   m.use('#20252b',{r:.5,m:.5});for(let i=-13;i<=13;i++)m.rod([i*1.4,ROAD+.13,-12],[i*1.4,ROAD+1.05,-12],.02,.02,{sides:5,caps:false});for(const y of [1.05,.62])m.rod([-19,ROAD+y,-12],[19,ROAD+y,-12],.024,.024,{sides:5});
   for(const x of [-7.6,-.05,7.4]){m.in(()=>{m.use('#1b2226',{r:.5,m:.4});m.lathe([[.1,ROAD+.13],[.1,ROAD+.3],[.045,ROAD+.42],[.034,ROAD+3.3],[.06,ROAD+3.34]],{sides:8});m.use('#ffd9a0',{r:.8,g:3.6});m.lathe([[.06,ROAD+3.35],[.13,ROAD+3.5],[.14,ROAD+3.64],[.08,ROAD+3.72]],{sides:10});m.use('#1b2226',{r:.5,m:.4});m.lathe([[.15,ROAD+3.71],[.06,ROAD+3.8],[0,ROAD+3.84]],{sides:10})},x,0,-10.95)}
   // a fire hydrant and a mailbox, because every street has one
-  at(m,-3.6,-4.82,0,()=>{m.use('#c9b23a',{r:.5});m.lathe([[.11,0],[.11,.05],[.08,.07],[.08,.42],[.1,.44],[.1,.47],[.06,.56],[.02,.6]],{sides:10});m.rod([-.13,.32,0],[.13,.32,0],.04,.04,{sides:8})},ROAD+.13);
+  at(m,-3.6,-4.82,0,()=>{m.use('#a5302a',{r:.5});m.lathe([[.11,0],[.11,.05],[.08,.07],[.08,.42],[.1,.44],[.1,.47],[.06,.56],[.02,.6]],{sides:10});m.rod([-.13,.32,0],[.13,.32,0],.04,.04,{sides:8})},ROAD+.13);
 }
 function top(m){
   m.use('#4b3a2c',{t:'plaster',r:.95});ceiling(m,-X,X,-Z,Z,TOP);m.use('#2a1c12',{t:'wood',r:.6});for(const x of [-3.5,-1.2,1.2,3.5])m.box(x,TOP-.2,0,.18,.2,Z*2,{skip:'+y-z+z'});m.box(0,TOP-.12,-Z+.08,X*2,.12,.16,{skip:'+y'});m.box(0,TOP-.12,Z-.08,X*2,.12,.16,{skip:'+y'});

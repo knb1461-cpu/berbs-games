@@ -168,7 +168,7 @@ export const room={
     const dir=[-Math.sin(.42),Math.cos(.42)],w=s.wind,pts=[];for(let i=0;i<9;i++){const u=i/8,l=u*.62*(.35+.65*w),k=u*u*(.05+.05*w);pts.push([FAN[0]+dir[0]*(.1+l)+Math.sin(s.t*13-u*7)*k*.7,fy+.47-u*(.6-.52*w)*.62+Math.sin(s.t*11-u*8)*k,fz+dir[1]*(.1+l)])}v.ribbon('receipt',pts,[dir[1]*.032,0,-dir[0]*.032],{color:'#ffffff',uv:SLIP});
     v.prop('loose',TIRE[0],TIRE[1],TIRE[2],Q.mul(Q.euler(-.1,.22,0),Q.axis(0,0,1,-s.tire)));if(s.odo)v.prop('odo',TIRE[0],TIRE[1],TIRE[2],Q.euler(-.1,.22,0));
     const f=s.fall;if(s.tag<2)v.prop('tag',TIRE[0]+.03+f*.05,TIRE[1]+.1-f*f*.36,TIRE[2]+.16+f*.1,Q.euler(-f*1.4,.22+f*.6,Math.sin(s.t*2)*.08+f*1.5));else v.prop('tag',TIRE[0]+.09,F+.006,TIRE[2]+.34,Q.euler(-Math.PI/2,0,.5));
-    if(s.wait<=0){const x=(s.dir>0?-31:31)+s.car*s.dir,z=s.dir>0?STREET-1.1:STREET+.75;v.prop('traffic',x,-1.02,z,s.dir>0?null:Q.axis(0,1,0,Math.PI));for(const o of [-.55,.55])v.halo(x+s.dir*2.02,-.46,z+o,.9,[1,.88,.66],.7);v.halo(x-s.dir*2.0,-.46,z,.5,[1,.2,.1],.5)}
+    if(s.wait<=0){const x=(s.dir>0?-31:31)+s.car*s.dir,z=s.dir>0?-10.6:-11.2;v.prop('traffic',x,-1.02,z,s.dir>0?null:Q.axis(0,1,0,Math.PI));for(const o of [-.55,.55])v.halo(x+s.dir*2.02,-.46,z+o,.9,[1,.88,.66],.7);v.halo(x-s.dir*2.0,-.46,z,.5,[1,.2,.1],.5)}
     v.prop('drawer',X1-.32-.25-s.drawer*.3,F+.32,.35+1.95,Q.axis(0,1,0,-Math.PI/2));v.prop('hook',4.45,TOP-.6,-.85,Q.axis(1,0,0,s.hook));
     v.prop('key',CAR[0]-.24,F+.715+.012,CAR[1]-.275,Q.euler(-.17+(s.crank>0?Math.sin(s.t*60)*.05:0),0,s.key||s.crank>0?.9:0));
     const age=s.t-s.puff;if(s.puff&&age<2.4)for(let i=0;i<9;i++){const u=age-i*.09;if(u<0||u>1.6)continue;const k=u/1.6;v.sprites.add(CAR[0]-.4+Math.sin(i*3)*.1-k*.2,F+.3+k*.5,CAR[1]+2.2+k*.9,.1+k*.34,.62,.58,.54,(1-k)*.4,0)}

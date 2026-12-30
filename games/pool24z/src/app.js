@@ -27,6 +27,7 @@ export class App{
   async boot(){
     this.ui.loading('Chalking the cues',.1);try{await Promise.race([document.fonts.load('40px Pool24','8'),new Promise(r=>setTimeout(r,2500))])}catch{}
     try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
+    if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
     this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
     this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.pickQuality();this.settings();
     addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
@@ -49,9 +50,9 @@ export class App{
     const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);if(this.room&&this.room.live)this.room.live(dt,this.room.s,this);for(const w of this.watchers)w(dt)}
     const g=(s.reel&&s.reel.goal?s.reel:s).goal();if(g)c.go(g,(s.reel&&s.reel.speed?s.reel:s).speed());if(!this.paused||!c.now)c.step(dt);
     v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
-    const scene=s.scene(dt);if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene);if(s.after)s.after(v,scene);
-    if(s.labels&&scene.sim&&!s.reel)s.labels(scene.sim,scene.at);if(s.hud&&!s.reel&&!this.ui.hud.inert||s.hud&&!s.reel&&this.ui.hud.hidden)this.ui.play(s.hud());
-    if(!s.reel)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
+    const scene=s.scene(dt),bare=s.reel||s.showing;if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene,scene.frame||null);if(s.after)s.after(v,scene);
+    if(s.labels&&scene.sim&&!bare)s.labels(scene.sim,scene.at);if(s.hud&&!bare&&(!this.ui.hud.inert||this.ui.hud.hidden))this.ui.play(s.hud());
+    if(!bare||this.paused)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
   }
   // How long do pictures take? Auto makes them smaller step by step until they are smooth.
   measure(ms){
@@ -106,7 +107,7 @@ export class App{
     const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
     if(!o.resume){this.data.resume=null}await this.dress(this.gear);this.ui.close();this.bits.clear();
     if(mode==='normal')this.enter(new Normal(this,o));
-    else{const m=await this.modeOf(mode);if(!m){this.home();return}this.enter(new m(this,o))}
+    else{const m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this);this.enter(new m(this,o))}
     if(this.stage.ready)this.stage.ready();this.ui.hud.inert=false;this.layout();
   }
   async modeOf(mode){if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}

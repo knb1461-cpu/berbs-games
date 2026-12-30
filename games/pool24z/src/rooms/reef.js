@@ -83,7 +83,7 @@ export const room={
   suns:[{d:[-.22,1,-.5],c:[.85,1.45,1.35],soft:.07}],
   lights:[...JELLY.map(([x,y,z])=>({p:[x,y-.04,z],r:.15,c:[2.5,1.75,1.25]})),{p:[.35,1.1,Z1-.35],r:.5,c:[.9,.62,.5],n:[0,0,-1]},{p:[-X+.7,1.5,-2.6],r:.2,c:[.7,.6,.42]}],
   air:d=>{const y=d[1];return y>0?[.07+.16*y,.32+.62*y,.36+.58*y]:[.015,.12,.14]},
-  halos:JELLY.map(([x,y,z])=>[x,y+.06,z,.6,[1,.6,.45],.42]),hatch:{y:TOP,kind:'pool',color:'#b98f45'},
+  halos:JELLY.map(([x,y,z])=>[x,y+.06,z,.6,[1,.6,.45],.42]),hatch:{y:TOP,cut:.2,kind:'pool',color:'#b98f45'},
   build,top,signSize:S,signs,
   props:{kelpA:kelp(3),kelpB:kelp(9),reefFish:fishes(13,.17,[1.5,.55,.8],4,'#ff7a1c','#fff3df'),silver:fishes(24,.2,[2.6,1.0,1.3],7,'#9ec8d8',null),grouper:fishes(1,1.1,[0,0,0],1,'#4f6a5a','#7f9a82'),
     helm:m=>{m.use('#8a5f36',{t:'wood',r:.35});m.ring(0,0,0,.3,.026,{rx:Math.PI/2,sides:36,tube:8});for(let i=0;i<8;i++)m.in(()=>{m.use('#8a5f36',{t:'wood',r:.35});m.rod([0,.05,0],[0,.29,0],.013,.017,{sides:7});m.lathe([[.012,.32],[.02,.35],[.017,.41],[.02,.44],[0,.455]],{sides:9})},0,0,0,0,0,i/8*TAU);brass(m);m.ring(0,0,.018,.3,.009,{rx:Math.PI/2,sides:36,tube:5});m.in(()=>m.lathe([[.065,-.03],[.065,.03],[.03,.045],[0,.047]],{sides:18}),0,0,0,Math.PI/2)},

@@ -10,9 +10,11 @@ export class GPU{
   }
   start(){
     const gl=this.gl;this.aniso=gl.getExtension('EXT_texture_filter_anisotropic');this.maxAniso=this.aniso?gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT):1;
-    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);this.program=null;this.blendMode='';this.units=[];
+    this.side=gl.getExtension('KHR_parallel_shader_compile');gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);this.program=null;this.blendMode='';this.units=[];
   }
   name(){const gl=this.gl,e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}
+  // Is this program translated? Asking does not wait for it.
+  finished(p){return !this.side||this.gl.isContextLost()||!!this.gl.getProgramParameter(p.id,this.side.COMPLETION_STATUS_KHR)}
   keep(r){this.all.add(r);r.make();return r}
   drop(r){if(!r)return;this.all.delete(r);if(!this.lost)r.free()}
   // off, mix (see-through), add (light), darken (shadow), glass (color already multiplied with its opacity)

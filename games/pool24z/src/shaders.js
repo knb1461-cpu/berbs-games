@@ -50,6 +50,13 @@ vec3 waved(vec3 p){                                                     // the s
 }
 `;
 
+// 1 in the light, 0 in the shadow of a big guest. Eight looks around the place make the edge soft.
+const SUN=`uniform sampler2DShadow uShadow;uniform mat4 uSun;
+float sunlit(vec3 p){
+  vec4 k=uSun*vec4(p,1);k.xyz=k.xyz/k.w*.5+.5;vec2 px=2.2/vec2(textureSize(uShadow,0));float s=0.;for(int i=0;i<8;i++){float a=float(i)*2.4,r=sqrt(float(i)+.5);s+=textureLod(uShadow,vec3(k.xy+vec2(cos(a),sin(a))*r*px,k.z-.0012),0.);}
+  return mix(1.,s*.125,step(abs(k.x-.5),.495)*step(abs(k.y-.5),.495)*step(k.z,1.)*step(0.,k.z));
+}`;
+
 // Rooms, table, props: everything made with mesh.js. BONES: characters. MANY: the same shape several times.
 export const kitVS=(o='')=>o+FRAME+`
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aM;layout(location=4)in vec2 aUV;layout(location=5)in vec4 aL;
@@ -59,6 +66,9 @@ uniform mat4 uBone[BONES];
 #endif
 #ifdef SOFT
 layout(location=6)in vec4 aB;uniform mat4 uSkin[SOFT];
+#endif
+#ifdef COAT
+out vec3 vQ;uniform float uFur;
 #endif
 #ifdef MANY
 layout(location=8)in vec4 iA;layout(location=9)in vec4 iB;layout(location=10)in vec4 iC;layout(location=11)in vec4 iTint;
@@ -74,11 +84,18 @@ void main(){
 #ifdef MANY
   m=m*transpose(mat4(iA,iB,iC,vec4(0,0,0,1)));
 #endif
-  vec4 p=m*vec4(aP,1);vP=p.xyz;if(uSway.x!=0.){float h=abs(vP.y-uSway.y),a=Eye.w*uSway.z+(vP.x*1.7+vP.z*2.3)*uSway.w;h=h*h/(1.+h)*uSway.x;vP+=vec3(sin(a)+.35*sin(a*2.3+h*3.),0,.6*cos(a*.83))*h;}
+  vec3 at=aP;
+#ifdef COAT
+  at+=(aN.xyz+vec3(-.7,-.35,0.)*uFur)*uFur*aUV.y*.013;
+#endif
+  vec4 p=m*vec4(at,1);vP=p.xyz;if(uSway.x!=0.){float h=abs(vP.y-uSway.y),a=Eye.w*uSway.z+(vP.x*1.7+vP.z*2.3)*uSway.w;h=h*h/(1.+h)*uSway.x;vP+=vec3(sin(a)+.35*sin(a*2.3+h*3.),0,.6*cos(a*.83))*h;}
   if(uWaved>0.&&Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=uWaved*Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
   vN=mat3(m)*aN.xyz;vC=aC;vM=vec4(aM.xy/255.,aM.zw);vUV=aUV;vL=aL.rgb*aL.rgb*4.;
 #ifdef MANY
   vC.rgb*=iTint.rgb;vC.a*=iTint.a;
+#endif
+#ifdef COAT
+  vQ=aP;
 #endif
   gl_Position=VP*vec4(vP,1);
 }`;
@@ -86,7 +103,22 @@ export const kitFS=(o='')=>o+COMMON+`
 in vec3 vP,vN,vL;in vec4 vC;in vec2 vUV;flat in vec4 vM;out vec4 o;
 uniform sampler2DArray uTex;uniform sampler2D uSign;uniform float uGlow[16];uniform float uOwn;uniform vec4 uTint;uniform float uBright;uniform vec4 uFx;uniform vec3 uFxC;
 #ifdef SHADOW
-uniform sampler2DShadow uShadow;uniform mat4 uSun;
+${SUN}
+#endif
+#ifdef COAT
+in vec3 vQ;uniform sampler2D uFelt;uniform float uFur;
+float dark(float s,float th){float f=abs(fract(s)-.5)*2.,w=clamp(fwidth(s)*1.3,.03,.5);return smoothstep(th+w,th-w,f)*step(.02,th);}
+// The stripes of a tiger, from the place on the resting animal. k: how strong they may be here
+float stripes(vec3 p,float k){
+  float az=abs(p.z),n=textureLod(uFelt,vec2(p.x+p.z*.4,p.y+az*.6)*1.2,3.).g-.5,m=textureLod(uFelt,vec2(p.x-p.z*.3,p.y)*2.9+.37,2.5).g-.5,low=smoothstep(.55,.36,p.y),up=smoothstep(.45,.52,p.y),x=p.x*12.+n*3.+.3*sin(p.y*21.+p.x*7.)-(p.y-.45)*1.3;
+  float body=smoothstep(-.6,-.55,p.x)*smoothstep(.45,.37,p.x)*smoothstep(.27,.37,p.y),a=dark(x,(mix(.4,.17,low)-.16*smoothstep(.55,.6,p.y)+m*.5)*body*k),b=dark(x+.5+n,(.24*up+.2*smoothstep(.46,.4,p.y)+m*.5-.02)*body*k);
+  float fore=smoothstep(.2,.26,p.x)*smoothstep(.42,.34,p.y),hind=smoothstep(-.2,-.27,p.x)*smoothstep(.44,.34,p.y)*smoothstep(-.6,-.54,p.x);
+  float c=dark(p.y*19.+n*2.6+p.x*5.,(.24+m*.7)*fore*k*smoothstep(.05,.12,p.y)),e=dark(p.y*17.+n*3.-p.x*8.,(.36+m*.6)*hind*k*smoothstep(.04,.1,p.y));
+  float tail=smoothstep(-.6,-.64,p.x),t=dark(p.x*9.2+n*.6,mix(.36,.62,smoothstep(-.7,-1.4,p.x))*tail),tip=smoothstep(-1.42,-1.44,p.x);
+  vec3 q=p-vec3(.585,.602,0.);float head=smoothstep(-.075,-.045,q.x),top=smoothstep(.045,.07,q.y)*smoothstep(.105,.07,q.x),h=dark((q.x*1.1-az*.85)*30.+n*1.4,(.44+m*.5)*head*top*k),r=length(q-vec3(.14,-.01,0.)),g=dark(r*19.+n*1.6,(.42+m*.5)*head*k*smoothstep(.052,.07,az)*smoothstep(.105,.13,r)*smoothstep(.05,.03,q.y));
+  float neck=smoothstep(.37,.42,p.x)*smoothstep(.54,.49,p.x)*smoothstep(.42,.48,p.y),w=dark(p.x*15.+n*2.6-az*3.,(.34+m*.6)*neck*k),lip=smoothstep(.0055,.002,abs(q.y+.0565-az*.3))*smoothstep(.09,.12,q.x);
+  return clamp(max(max(max(a,b),max(c,e)),max(max(t,tip),max(max(h,g),max(w,lip)))),0.,1.);
+}
 #endif
 // Light that moves over the walls. uFx.x: 1 water, 2 windows of a train at the place uFx.y; uFx.w: how strong
 float web(vec2 p,float t){vec2 q=p+.4*vec2(sin(p.y*1.7+t),sin(p.x*1.9-t*.8))+.2*vec2(sin(p.y*4.1-t*1.3),cos(p.x*3.7+t*1.1));return pow(max(0.,1.-.62*abs(sin(q.x*1.9)+sin(q.y*2.1)+sin((q.x-q.y)*1.4+t*.5))),5.);}
@@ -98,15 +130,22 @@ void main(){
   vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(Eye.xyz-vP),a=lin(vC.rgb)*uTint.rgb;float rough=vM.x,metal=vM.y,glow=vC.a*4.*uGlow[int(vM.w+.5)];
   if(vM.z>254.){vec4 s=texture(uSign,vUV);a*=lin(s.rgb);if(s.a<.35)discard;}
   else if(vM.z>.5){vec4 t=texture(uTex,vec3(vUV,vM.z));a*=t.rgb*2.;rough=clamp(rough+(t.a-.5)*.7,.05,1.);}
-  vec3 l=vL*uBright;if(uOwn>.5){float e=lampE(vP,n);
-#ifdef SHADOW
-    vec4 q=uSun*vec4(vP+n*.012,1);q.xyz=q.xyz/q.w*.5+.5;if(q.z<1.)e*=.25+.75*texture(uShadow,q.xyz-vec3(0,0,.002));
+#ifdef COAT
+  if(uFur>0.){vec3 g=vQ*430.,c=floor(g),f=fract(g)-.5;float h=fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vUV.y<.05||h<uFur*1.02||dot(f,f)>.42*(1.15-uFur*.8))discard;a*=.62+.62*uFur;}
+  float legs=smoothstep(.36,.3,vQ.y),ha=texture(uFelt,vec2(vQ.x*2.1,(vQ.y*.8+vQ.z)*17.)).g,hb=texture(uFelt,vec2((vQ.x+vQ.z)*17.,vQ.y*2.1)).g,hair=mix(ha,hb,legs),hide=stripes(vQ,vUV.x);a=mix(a,vec3(.013,.01,.009),hide*.96*step(.001,vUV.x));a*=mix(1.,.45+1.1*hair,vUV.y);
 #endif
-    l=around(n)+LampC.rgb*e*.9;}
+  float lit=1.;
+#ifdef SHADOW
+  lit=sunlit(vP+n*.012);
+#endif
+  vec3 l=vL*uBright*mix(.42,1.,lit);if(uOwn>.5)l=around(n)*mix(.7,1.,lit)+LampC.rgb*lampE(vP,n)*mix(.2,1.,lit)*.9;
   if(uFx.x>0.)l+=moving(vP,n);
   vec3 f0=mix(vec3(.04),a,metal),r=reflect(-v,n);float nv=max(dot(n,v),0.);vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
   vec3 r2=r;if(rough<.6){vec3 k=(mix(BoxA.xyz,BoxB.xyz,step(0.,r))-vP)/r;r2=vP+r*max(min(min(k.x,k.y),k.z),0.)-vec3(0,.3,0);}
   float seen=clamp(lum(l)*1.5+.08,.1,1.);vec3 s=env(r2,rough)*seen+LampC.rgb*lampE(vP,n)*metal*(.25+rough*.8)+LampC.rgb*lampSeen(vP,r,rough*rough*.8+.004)*5.*step(-.9,vP.y+max(0.,abs(vP.x)-1.6)*3.+max(0.,abs(vP.z)-.95)*3.);
+#ifdef COAT
+  s*=1.-.9*vUV.y;l+=(l*.55+.06)*pow(1.-nv,2.5)*vUV.y;                      // fur catches the light at its edge and does not mirror
+#endif
   o=done(a*(1.-metal)*l+F*s+a*glow,vP);o.a=uTint.a;
 }`;
 
@@ -119,7 +158,7 @@ void main(){vec4 p=uModel*vec4(aP,1);vP=p.xyz;vQ=aP;vN=mat3(uModel)*aN.xyz;
 export const clothFS=COMMON+`
 in vec3 vP,vN,vQ;out vec4 o;uniform sampler2D uFelt;uniform float uWear;
 #ifdef SHADOW
-uniform sampler2DShadow uShadow;uniform mat4 uSun;
+${SUN}
 #endif
 float dot1(vec2 p,vec2 c,float r){float d=length(p-c),w=fwidth(d);return smoothstep(r+w,r-w,d);}
 void main(){
@@ -129,7 +168,7 @@ void main(){
   vec2 d=vec2(HX,HZ)-abs(q);float edge=min(d.x+(1.-step(abs(q.y),HZ-.06))*.4,d.y+(1.-step(abs(q.x),HX-.06))*.4);
   float ao=mix(1.,.62+.38*smoothstep(-.012,.045,edge),flat1);if(vQ.y>.004)ao*=mix(.5,1.,smoothstep(.0,.034,vQ.y+max(0.,n.y)*.03));
 #ifdef SHADOW
-  vec4 k=uSun*vec4(vP+n*.006,1);k.xyz=k.xyz/k.w*.5+.5;if(k.z<1.){float s=0.;vec2 px=vec2(1.2)/vec2(textureSize(uShadow,0));for(int i=0;i<4;i++)s+=texture(uShadow,k.xyz+vec3(vec2(i&1,i>>1)*2.*px-px,-.0015));e*=.3+.7*s*.25;}
+  float sun=sunlit(vP+n*.006);e*=.16+.84*sun;ao*=.72+.28*sun;
 #endif
   vec3 c=Cloth.rgb*weave*(LampC.rgb*e+around(n)*.55)*ao;
   float marks=max(dot1(q,vec2(.635,0),.0062),dot1(q,vec2(-.635,0),.0045)*.7)*flat1,line=smoothstep(.0016,.0004,abs(q.x+.635))*flat1*.13;
@@ -148,6 +187,9 @@ void main(){vO=aP;vN=turn(iQ,aP);vec3 c=iP.xyz;if(Wave.z!=0.&&c.y>-.03){float d=
 export const ballFS=(o='')=>o+COMMON+`
 in vec3 vP,vN,vO;flat in vec4 vI;out vec4 o;
 uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uPal[16];uniform vec4 uBall[16];uniform float uDots;uniform vec3 uBare;
+#ifdef SHADOW
+${SUN}
+#endif
 struct Skin{vec3 a;vec3 glow;float rough,metal,coat,soft;};
 float vein(vec3 p,float k){vec4 w=texture(uNoise,p*.55);float a=texture(uNoise,p*.9+w.xyz*.5).x;return pow(1.-abs(a*2.-1.),k);}
 Skin skin(int id,vec3 q,vec3 v){
@@ -197,6 +239,9 @@ void main(){
   // pixel sizes are measured outside of conditions: graphics drivers insist on that
   vec3 aq=abs(q);float dd=length(vec3(1.-max(aq.x,max(aq.y,aq.z)),aq.x+aq.y+aq.z-max(aq.x,max(aq.y,aq.z)),0.)),dw=fwidth(dd);s.a=mix(s.a,vec3(.75,.05,.04),smoothstep(.13+dw,.13-dw,dd)*uDots*(id==0?1.:0.));
   vec3 to=vec3(clamp(vP.x,Lamp.x-LampB.x,Lamp.x+LampB.x),Lamp.y,Lamp.z)-vP;float dl=dot(n,normalize(to)),E=lampE(vP-n*rad,vec3(0,1,0)),inside=vI.z;
+#ifdef SHADOW
+  E*=.2+.8*sunlit(vP+vec3(0,rad*.8,0));
+#endif
   float wrap=mix(.22,.6,s.soft),di=max(0.,(dl+wrap)/(1.+wrap));
   // neighbors take away light, and mirror in this ball on the better settings
   float near1=1.;vec3 r=reflect(-v,n);float hitT=1e9;int hit=-1;

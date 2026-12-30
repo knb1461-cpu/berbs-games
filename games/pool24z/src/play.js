@@ -34,7 +34,7 @@ export const strokeGap=(t,power)=>{const back=GAP+DRAW*power*.9+.02,hit=.14-.07*
 export class Play{
   constructor(app){
     this.app=app;this.sim=new Sim();this.tick=new Ticker(this.sim);this.probe=new Sim();this.probe.lite=true;this.rolled=[];this.films=[];this.clock=0;this.steep=deg(3);
-    this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.line=null;this.key='';this.paths=null;
+    this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.until=null;this.line=null;this.key='';this.paths=null;
   }
   // ── the balls ──
   // face: the numbers look up and to the front, so everybody can tell the balls apart
@@ -83,6 +83,7 @@ export class Play{
     s.strike(c.angle,cueSpeed(c.power),c.side,c.up);this.heard=0;this.tick.sync();this.phase='roll';this.t=0;this.quiet=0;this.where=[s.x[0],s.z[0]];this.paths=this.wantPaths?{cue:[[s.x[0],s.z[0]]],ball:[],id:0}:null;this.app.struck&&this.app.struck(c);
   }
   // ── time ──
+  // until(sim): asked after every step of a rolling shot. If it says yes, the clock stops at exactly this step, on every computer.
   update(dt){
     this.clock+=dt;const s=this.sim;
     if(this.charge&&this.phase==='pull'){this.charge+=dt/1.7;const c=this.charge%2;this.pulled=c<1?c:2-c}
@@ -92,7 +93,7 @@ export class Play{
     }else if(this.phase==='stroke'){
       this.t+=dt;const T=.14-.07*this.shot.power;this.gap=this.gap0*(1-Math.min(1,this.t/T)**1.8);if(this.t>=T){this.gap=0;this.hit()}
     }else if(this.phase==='roll'){
-      this.t+=dt;let n=0;this.tick.run(dt,()=>{this.film.step(s);if(this.paths&&++n%2===0)this.trace();return true});this.listen();
+      this.t+=dt;let n=0;this.tick.run(dt,()=>{this.film.step(s);if(this.paths&&++n%2===0)this.trace();return !(this.until&&this.until(s))});this.listen();if(this.phase!=='roll')return;
       if(this.t>38)for(let i=0;i<16;i++)if(s.state[i]===MOVING&&(this.t>48||Math.hypot(s.vx[i],s.vz[i])<.02))s.rest(i);
       if(!s.busy){this.quiet+=dt;if(this.quiet>.32){this.phase='off';if(!this.pin){this.side=0;this.up=0}this.film.end(s.log);this.films.push(this.film);if(this.films.length>2)this.films.shift();const f=this.after;f&&f(s.log,this.shot,this.film)}}
     }
