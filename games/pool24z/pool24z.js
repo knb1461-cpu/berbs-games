@@ -1497,9 +1497,211 @@ paint(s){const d=this.d;for(let k=0;k<this.n;k++){const i=k*F,t=d[i+10]/d[i+11],
 clear(){this.n=0}
 }
 return {Bits,GLOW,PAPER,PUFF,RING,STREAK}});
+def('rules.js',()=>{
+const {POCKETS}=$('table.js');
+const SOLIDS=[1,2,3,4,5,6,7],STRIPES=[9,10,11,12,13,14,15];
+const kind=b=>b===0?'cue':b===8?'eight':b<8?'solid':'stripe';
+const ballsOf=g=>g==='solid'?SOLIDS:g==='stripe'?STRIPES:[],other=g=>g==='solid'?'stripe':'solid',WORD={solid:'solids',stripe:'stripes'};
+function facts(log){
+const f={first:0,firstT:Infinity,pots:[],scratch:false,railed:new Set(),cueRails:0,banks:[],jaws:0,cueRailsBefore:[]},rail={};
+for(const e of log){
+if(e.type==='hit'&&e.a===0&&!f.first){f.first=e.b;f.firstT=e.t;f.spot=[e.x,e.z]}
+else if(e.type==='rail'||e.type==='jaw'){
+if(e.t>=f.firstT)f.railed.add(e.a);if(e.a===0){f.cueRails++;if(!f.first&&e.type==='rail')f.cueRailsBefore.push(e.b)}
+if(e.type==='rail')(rail[e.a]=rail[e.a]||[]).push(e.b);
+}
+else if(e.type==='pot'){if(e.a===0)f.scratch=true;else{f.pots.push({ball:e.a,pocket:e.b,t:e.t,rails:(rail[e.a]||[]).slice()});if((rail[e.a]||[]).length)f.banks.push(e.a)}}
+}
+return f;
+}
+class Match{
+constructor(o={}){
+Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false},o);if(!o.down)this.fresh();
+}
+fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';return this}
+get rackId(){return this.id+'.'+this.rack}
+left(p=this.turn){const g=this.group[p];return g?ballsOf(g).filter(b=>!this.down.includes(b)):[]}
+onEight(p=this.turn){return !this.breaking&&!!this.group[p]&&!this.left(p).length}
+legal(p=this.turn){const up=b=>!this.down.includes(b);if(this.breaking)return [...SOLIDS,8,...STRIPES].filter(up);if(!this.group[p])return [...SOLIDS,...STRIPES].filter(up);const l=this.left(p);return l.length?l:[8]}
+next(){this.rack++;this.starter=1-this.starter;this.turn=this.starter;return this.fresh()}
+save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}))}
+judge(log,called=-1){
+const f=facts(log),p=this.turn,them=1-p,me=this.names[p],you=p===0,mine=this.group[p],eight=f.pots.find(q=>q.ball===8),balls=f.pots.filter(q=>q.ball!==8),wasEight=this.onEight(p),r={facts:f,foul:null,respot:[],cue:false,keep:false,assigned:null,win:-1,line:''};
+const has=you?'You':me;this.shots++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
+const give=(line)=>{this.turn=them;this.hand='any';r.cue=true;r.line=line;this.streak=0},stop=()=>{this.line=r.line;return r};
+if(f.scratch)this.scratches[p]++;
+if(this.breaking){
+const legal=balls.length>0||!!eight||[...f.railed].filter(b=>b>0).length>=4;if(eight)r.respot.push(8);
+if(!f.scratch&&f.first)for(const q of balls)this.by[q.ball]=p;
+if(f.scratch){r.foul='scratch';this.breaking=false;give(`The cue ball went in on the break. Ball in hand for ${you?this.names[1]:'you'}.`)}
+else if(!f.first||!legal){r.foul='break';r.line=!f.first?`${has} missed the rack.`:'Not enough balls reached a cushion on the break.';this.turn=them;this.offer='break';r.cue=true;this.streak=0}
+else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;r.line=eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
+return stop();
+}
+const okFirst=!!f.first&&this.legalAt(p,f.first,wasEight),foul=f.scratch?'scratch':!f.first?'miss':!okFirst?'wrong':!f.pots.length&&!f.railed.size?'rail':null;r.foul=foul;this.hand=false;
+if(eight){
+const good=wasEight&&!foul&&eight.pocket===called;this.winner=good?p:them;this.wins[this.winner]++;r.win=this.winner;this.down.push(8);if(good)this.by[8]=p;
+r.line=good?`${has} sank the 8 in the ${POCKETS[called].name} pocket.`:!wasEight?`The 8 went in too early. ${you?'You lose':me+' loses'} the rack.`:foul?`Foul while sinking the 8. ${you?'You lose':me+' loses'} the rack.`:`The 8 dropped in the wrong pocket. ${you?'You lose':me+' loses'} the rack.`;
+if(this.wins[this.winner]>this.best/2)this.over=true;return stop();
+}
+if(foul){give({scratch:'The cue ball went in.',miss:'No ball was hit.',wrong:mine?`Wrong ball first: ${wasEight?'the 8 was next':`${you?'you are':me+' is'} on ${WORD[mine]}`}.`:'The 8 cannot be hit first on an open table.',rail:'No ball reached a cushion after the hit.'}[foul]+` Ball in hand for ${you?this.names[1]:'you'}.`);return stop()}
+for(const q of balls)this.by[q.ball]=p;
+if(!mine&&balls.length){const g=kind(balls[0].ball);this.group[p]=g;this.group[them]=other(g);this.open=false;r.assigned=g;const n=balls.filter(q=>kind(q.ball)===g).length;r.keep=true;this.streak+=n;r.line=`${has} ${you?'are':'is'} on ${WORD[g]}.`;return stop()}
+const own=balls.filter(q=>kind(q.ball)===mine).length;
+if(own){r.keep=true;this.streak+=own;r.line=this.left(p).length?`${count(own)} down. ${you?'Keep going':me+' keeps shooting'}.`:you?'Your group is clear. Call a pocket for the 8.':`${me} is on the 8.`}
+else{this.turn=them;this.streak=0;const turn=you?this.names[1]+"'s turn.":'Your turn.';r.line=balls.length?`That was ${you?'their':'your'} ball. ${turn}`:turn}
+return stop();
+}
+legalAt(p,ball,wasEight){const g=this.group[p];if(!g)return ball!==8;return wasEight?ball===8:kind(ball)===g}
+choose(again){this.offer=null;if(again){const {wins}=this;this.fresh();this.wins=wins;this.starter=this.turn}else{this.breaking=false;this.hand='any'}return this}
+legalPots(p=0){const g=this.group[p];return Object.entries(this.by).filter(([b,q])=>q===p&&kind(+b)===g).length}
+}
+const count=n=>['No ball','One ball','Two balls','Three balls','Four balls','Five balls','Six balls'][n]||n+' balls';
+return {Match,SOLIDS,STRIPES,facts,kind}});
+def('twists.js',()=>{
+const {CRAZY}=$('data.js');
+const {random,clamp,TAU}=$('math.js');
+const {POCKETS,RAILS,HX,HZ,R,free,nearestFree}=$('table.js');
+const {STILL,MOVING,FALLING,timeTo}=$('physics.js');
+const {facts}=$('rules.js');
+const TWISTS=[
+{id:'portal',name:'Portal Pair',icon:'◎',rule:'Roll into one ring, come out of the other. Same speed, new direction.'},
+{id:'pinball',name:'Pinball Night',icon:'●',rule:'Three rubber posts kick balls away. Each pays +25 once per shot.'},
+{id:'ice',name:'Ice Rink',icon:'❄',rule:'Balls glide on the frozen strip. Normal cloth starts again at its edge.'},
+{id:'boost',name:'Boost Rail',icon:'»',rule:'The lit cushion kicks hard for the first two touches of each shot.'},
+{id:'planet',name:'Tiny Planet',icon:'☽',rule:'A little moon bends the path of moving balls near it for two seconds.'},
+{id:'train',name:'Rush Hour',icon:'▤',rule:'A toy train crosses the middle once, right after you shoot.'},
+{id:'big',name:'Big Trouble',icon:'⬤',rule:'The cue ball is twice as wide. If its middle crosses a pocket mouth, it counts as a scratch.'},
+{id:'shuffle',name:'Pocket Shuffle',icon:'✕',rule:'Two pockets are closed. After every pot, two others close.'}
+];
+const twist=id=>TWISTS.find(t=>t.id===id);
+const PORTAL=.046,POST=.023,ICE_GRIP=.1,TRAIN={half:.034,long:.2,speed:.6,start:.45,end:1.02},PLANET={range:.46,time:2,pull:1.5};
+class Fx{
+constructor(id,data){this.id=id;this.d=data;this.t=0;this.live=false;this.cool=new Float64Array(16);this.trips=new Uint8Array(16);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed=new Uint8Array(16);this.events=[];this.used=false;
+this.closed=id==='shuffle'?POCKETS.map((_,i)=>data.closed.includes(i)):null;this.walls=id==='shuffle'?data.closed.map(plug):null}
+copy(){const f=new Fx(this.id,this.d);f.t=this.t;f.live=this.live;f.cool.set(this.cool);f.trips.set(this.trips);f.posts=[...this.posts];f.charges=this.charges;f.train=this.train;f.pushed.set(this.pushed);return f}
+reset(){this.t=0;this.live=false;this.cool.fill(0);this.trips.fill(0);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed.fill(0);this.events=[];this.used=false}
+struck(){this.reset();this.live=true;this.used=this.id==='big'||this.id==='shuffle'}
+say(type,t,o){this.used=true;this.events.push({type,t,...o})}
+free(x,z,r){return this.id==='pinball'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>POST+r+.002):this.id==='portal'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>PORTAL+.004):true}
+get trainOn(){return this.id==='train'&&this.live&&this.t>=TRAIN.start&&this.train<TRAIN.end}
+busy(){return this.id==='train'&&this.live&&this.train<TRAIN.end}
+grip(x,z){if(this.id!=='ice')return 1;const d=this.d;if(Math.abs(x-d.x)>=d.hx||Math.abs(z-d.z)>=d.hz)return 1;this.used=true;return ICE_GRIP}
+before(sim,dt){
+this.t+=dt;if(!this.live)return;
+if(this.id==='planet'&&this.t<PLANET.time){const p=this.d;for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const dx=p.x-sim.x[i],dz=p.z-sim.z[i],q=Math.hypot(dx,dz);if(q>PLANET.range||q<1e-4)continue;this.used=true;const a=PLANET.pull*(1-q/PLANET.range)*Math.min(1,q/.05)*Math.min(1,(PLANET.time-this.t)*4);sim.vx[i]+=dx/q*a*dt;sim.vz[i]+=dz/q*a*dt}}
+if(this.trainOn)for(let i=0;i<16;i++)if(sim.state[i]===STILL&&Math.abs(sim.x[i])<TRAIN.half+sim.r[i]&&sim.z[i]-this.train>0&&sim.z[i]-this.train<TRAIN.long/2+sim.r[i]+TRAIN.speed*dt*2){sim.state[i]=MOVING;sim.calm[i]=0}
+for(let i=0;i<16;i++)if(this.cool[i]>0)this.cool[i]-=dt;
+}
+move(t){if(this.trainOn)this.train+=TRAIN.speed*t}
+after(sim){
+for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const v=Math.hypot(sim.vx[i],sim.vz[i]);if(v>CRAZY.speedCap&&i){sim.vx[i]*=CRAZY.speedCap/v;sim.vz[i]*=CRAZY.speedCap/v}}
+if(this.trainOn)for(let i=0;i<16;i++)if(sim.on(i)){const r=sim.wall[i],dz=sim.z[i]-this.train,ox=TRAIN.half+r-Math.abs(sim.x[i]),oz=TRAIN.long/2+r-Math.abs(dz);if(ox>1e-4&&oz>1e-4&&ox<oz&&ox<.02)sim.x[i]+=Math.sign(sim.x[i]||1)*Math.min(ox,.002)}
+}
+next(sim,i,limit){
+const x=sim.x[i],z=sim.z[i],vx=sim.vx[i],vz=sim.vz[i],d=this.d;let best=limit,e=null;
+if(this.id==='portal'&&this.cool[i]<=0)for(let k=0;k<2;k++){const p=d.p[k],t=timeTo(x-p.x,z-p.z,vx,vz,PORTAL);if(t<best){best=t;e={t,what:'portal',k}}}
+if(this.id==='pinball')for(let k=0;k<3;k++){const p=d.p[k],t=timeTo(x-p.x,z-p.z,vx,vz,POST+sim.r[i]*.98);if(t<best){best=t;e={t,what:'post',k}}}
+if(this.trainOn){const w=TRAIN.half+sim.wall[i],l=TRAIN.long/2+sim.wall[i],px=x,pz=z-this.train,ux=vx,uz=vz-TRAIN.speed;
+if(Math.abs(px)<w&&Math.abs(pz)<l){const ox=w-Math.abs(px),oz=l-Math.abs(pz),n=ox<oz?[Math.sign(px)||1,0]:[0,Math.sign(pz)||1];if(ux*n[0]+uz*n[1]<-1e-6){best=0;e={t:0,what:'train',n}}}
+else{let a=0,b=best,n=null;for(const [p,u,h,k] of [[px,ux,w,0],[pz,uz,l,1]]){if(Math.abs(u)<1e-9){if(Math.abs(p)>=h){a=1e9;break}continue}let t0=(-h-p)/u,t1=(h-p)/u;const s=u>0?-1:1;if(t0>t1)[t0,t1]=[t1,t0];if(t0>a){a=t0;n=k?[0,s]:[s,0]}b=Math.min(b,t1)}if(n&&a<b&&a<best){best=a;e={t:a,what:'train',n}}}}
+if(this.id==='big'&&i===0&&sim.r[0]>R*1.5)for(let k=0;k<6;k++){const p=POCKETS[k],s=(x-p.mx)*p.ax+(z-p.mz)*p.az,u=vx*p.ax+vz*p.az;if(u<=0||s>.02)continue;const t=Math.max(0,-s/u),side=Math.abs(-(x+vx*t-p.mx)*p.az+(z+vz*t-p.mz)*p.ax);if(t<best&&side<p.mouth/2){best=t;e={t,what:'mouth',k}}}
+return e;
+}
+hit(sim,i,e,now){
+if(e.what==='portal'){
+const from=this.d.p[e.k],to=this.d.p[1-e.k],a=this.d.turn*(e.k?-1:1),c=Math.cos(a),s=Math.sin(a),vx=sim.vx[i],vz=sim.vz[i],wx=sim.wx[i],wz=sim.wz[i];
+for(let j=0;j<16;j++)if(j!==i&&sim.on(j)&&Math.hypot(sim.x[j]-to.x,sim.z[j]-to.z)<2*Math.sqrt(sim.r[i]*sim.r[j])+.002){this.cool[i]=.12;this.say('blocked',now,{ball:i,k:e.k});return}
+sim.x[i]=to.x;sim.z[i]=to.z;sim.vx[i]=vx*c-vz*s;sim.vz[i]=vx*s+vz*c;sim.wx[i]=wx*c-wz*s;sim.wz[i]=wx*s+wz*c;this.cool[i]=.4;this.trips[i]++;sim.jumped=true;sim.note('portal',now,i,e.k,Math.hypot(vx,vz));this.say('portal',now,{ball:i,k:e.k,from,to});
+}else if(e.what==='post'){
+const p=this.d.p[e.k],dx=sim.x[i]-p.x,dz=sim.z[i]-p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,vn=sim.vx[i]*nx+sim.vz[i]*nz,out=Math.min(CRAZY.speedCap*.8,Math.max(-vn*1.15,1.5));
+sim.vx[i]+=nx*(out-vn);sim.vz[i]+=nz*(out-vn);const first=!this.posts[e.k];this.posts[e.k]++;sim.note('post',now,i,e.k,out);this.say('post',now,{ball:i,k:e.k,first});
+}else if(e.what==='train'){
+const [nx,nz]=e.n,un=sim.vx[i]*nx+(sim.vz[i]-TRAIN.speed)*nz,out=Math.max(.25,-un*.75);sim.vx[i]+=nx*(out-un);sim.vz[i]+=nz*(out-un);if(!this.pushed[i])this.say('train',now,{ball:i});this.pushed[i]=1;sim.note('train',now,i,0,out);
+}else if(e.what==='mouth'){sim.state[i]=FALLING;sim.hole[i]=e.k;sim.vy[i]=0;sim.note('pot',now,i,e.k,Math.hypot(sim.vx[i],sim.vz[i]))}
+}
+wall(sim,i,w,now){
+if(this.id!=='boost'||w.jaw>=0||w.rail!==this.d.rail||this.charges<=0)return null;this.charges--;this.say('boost',now,{ball:i,left:this.charges,x:sim.x[i],z:sim.z[i]});return (e,v)=>Math.min(CRAZY.speedCap/Math.max(v,.01),Math.max(e*1.75,1.6/Math.max(v,.2)));
+}
+}
+function plug(k){
+const p=POCKETS[k],m=p.mouth/2+.004,back=p.side?.004:.012;return {ax:p.mx+p.az*m+p.ax*back,az:p.mz-p.ax*m+p.az*back,tx:-p.az,tz:p.ax,nx:-p.ax,nz:-p.az,len:m*2,rail:-1,jaw:-1,plug:k};
+}
+function spots(sim,rnd,n,{apart=.35,edge=.13,clear=.02}={}){
+const out=[];for(let tries=0;tries<4000&&out.length<n;tries++){
+const loose=tries>1500?.5:1,x=rnd.range(-HX+edge,HX-edge),z=rnd.range(-HZ+edge,HZ-edge);if(out.some(o=>Math.hypot(o.x-x,o.z-z)<apart*loose))continue;if(POCKETS.some(p=>Math.hypot(p.mx-x,p.mz-z)<.2*loose))continue;
+let ok=true;for(let i=0;i<16&&ok;i++)if(sim.on(i)&&Math.hypot(sim.x[i]-x,sim.z[i]-z)<R*2+clear)ok=false;if(ok)out.push({x,z});
+}
+while(out.length<n)out.push({x:(out.length-1)*.4,z:.3});return out;
+}
+function setTwist(sim,id,seed,opt={}){
+clearTwist(sim);const d=twistData(sim,id,seed,opt);sim.fx=new Fx(id,d);
+if(id==='big'){const big=2*R,ok=free(sim,sim.x[0],sim.z[0],{r:big});if(sim.on(0)){sim.size(0,big);if(!ok){const [x,z]=nearestFree(sim,sim.x[0],sim.z[0],{r:big});sim.put(0,x,z);sim.y[0]=big}}else sim.size(0,big)}
+return sim.fx;
+}
+function twistData(sim,id,seed,opt={}){
+const rnd=random(seed);let d={};
+if(id==='portal'){const p=spots(sim,rnd,2,{apart:.7});d={p,turn:(rnd()<.5?-1:1)*rnd.pick([60,90,120])*Math.PI/180}}
+else if(id==='pinball')d={p:spots(sim,rnd,3,{apart:.38,edge:.16,clear:.03})};
+else if(id==='ice')d=rnd()<.5?{x:rnd.range(-.3,.35),z:0,hx:.2,hz:HZ}:{x:0,z:rnd.range(-.2,.2),hx:HX*.86,hz:.15};
+else if(id==='boost')d={rail:rnd.int(6)};
+else if(id==='planet')d=spots(sim,rnd,1,{edge:.3,clear:-.02})[0];
+else if(id==='shuffle')d={closed:closePair(rnd,opt.avoid)};
+return d;
+}
+function closePair(rnd,avoid=[]){const pairs=[[0,3],[2,5],[1,4],[0,1],[2,1],[3,4],[5,4],[0,5],[2,3]].filter(p=>p.join()!==avoid.join());return rnd.pick(pairs)}
+function clearTwist(sim){sim.fx=null;if(sim.r[0]!==R){sim.size(0,R);if(sim.on(0))sim.y[0]=R}}
+class CrazyRun{
+constructor(o={}){Object.assign(this,{id:'c'+Date.now().toString(36),seed:1,shot:0,score:0,twist:null,twistSeed:0,until:0,offer:null,last:null,bag:[],down:[],over:false,cleared:false,hand:true,best:0,combo:0,pots:0,seen:[]},o);if(!o.bag)this.ask()}
+get left(){return CRAZY.shots-this.shot}
+draw(){                                                               // a shuffled bag: everything comes once before anything repeats
+if(!this.bag.length){const rnd=random((this.seed^(this.shot+1)*7919)>>>0);this.bag=rnd.shuffle(TWISTS.map(t=>t.id));if(this.bag[this.bag.length-1]===this.last)this.bag.unshift(this.bag.pop())}
+return this.bag.pop();
+}
+ask(){const a=this.draw();let b=this.draw();if(b===a)b=this.draw();if(a===this.twist){this.bag.unshift(a);this.offer=[b,this.draw()]}else if(b===this.twist){this.bag.unshift(b);this.offer=[a,this.draw()]}else this.offer=[a,b];if(this.offer[0]===this.offer[1])this.offer[1]=TWISTS.map(t=>t.id).find(t=>!this.offer.includes(t))}
+seedFor(id){return (this.seed*31+this.shot*977+TWISTS.findIndex(t=>t.id===id)*131)>>>0}
+choose(id){this.twist=this.last=id;if(!this.seen.includes(id))this.seen.push(id);this.twistSeed=this.seedFor(id);this.until=this.shot+CRAZY.every;this.offer=null}
+judge(log,fx){
+const f=facts(log),lines=[];let mult=0,got=0;for(const q of f.pots){mult=Math.min(CRAZY.mostCombo,mult+1);let v=CRAZY.ball*mult;lines.push({text:`Ball ${q.ball}`+(mult>1?` ×${mult}`:''),points:v});if(q.rails.length){v+=CRAZY.bank;lines.push({text:'Bank',points:CRAZY.bank})}got+=v;this.down.push(q.ball)}
+for(const n of fx?fx.posts:[])if(n){got+=CRAZY.post;lines.push({text:'Post',points:CRAZY.post})}
+this.shot++;this.combo=f.pots.length;this.pots+=f.pots.length;this.score+=got;this.hand=false;
+if(f.scratch){const lose=Math.min(this.score,CRAZY.scratch);this.score-=lose;lines.push({text:'Scratch',points:-lose});this.hand=true}
+this.cleared=this.down.length>=15;if(this.cleared&&this.left>0){const v=this.left*CRAZY.shotLeft;this.score+=v;lines.push({text:`${this.left} ${this.left===1?'shot':'shots'} left`,points:v})}
+this.over=this.cleared||this.left<=0;if(!this.over&&this.shot>=this.until)this.ask();
+return {facts:f,lines,got,scratch:f.scratch,line:f.pots.length?`${f.pots.length===1?'One ball':f.pots.length+' balls'}${f.pots.length>1?`, combo ×${Math.min(5,f.pots.length)}`:''}. +${got}`:f.scratch?'Scratch. Ball in hand.':got?`+${got}`:'Nothing dropped.'};
+}
+save(){return JSON.parse(JSON.stringify(this))}
+}
+return {CrazyRun,Fx,ICE_GRIP,PLANET,PORTAL,POST,TRAIN,TWISTS,clearTwist,closePair,plug,setTwist,twist,twistData}});
+def('stored.js',()=>{
+const {MODES,RIVALS,CRAZY}=$('data.js');
+const {HX,HZ,R,POCKETS}=$('table.js');
+const {TWISTS}=$('twists.js');
+const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=(...l)=>l.every(v=>typeof v==='number'&&Number.isFinite(v)),whole=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,yes=(...l)=>l.every(v=>typeof v==='boolean'),
+list=(l,most,ok)=>Array.isArray(l)&&l.length<=most&&l.every(ok),once=l=>new Set(l).size===l.length,pair=(l,ok)=>list(l,2,ok)&&l.length===2,text=(v,most)=>typeof v==='string'&&v.length<=most,ids=l=>list(l,15,b=>whole(b,1,15))&&once(l),kind=id=>TWISTS.some(t=>t.id===id);
+const lies=(x,z)=>Math.abs(x)<=HX-R*.9&&Math.abs(z)<=HZ-R*.9||POCKETS.some(p=>Math.hypot(x-p.x,z-p.z)<.16),ball=b=>is(b)&&whole(b.id,0,15)&&num(b.x,b.z)&&lies(b.x,b.z)&&(b.q===undefined||list(b.q,4,v=>num(v))&&b.q.length===4&&Math.abs(Math.hypot(...b.q)-1)<.01),balls=l=>list(l,16,ball)&&once(l.map(b=>b.id));
+const fits=(l,down,hand)=>l.every(b=>!down.includes(b.id))&&(!!hand||l.some(b=>b.id===0));
+const match=m=>is(m)&&text(m.id,40)&&RIVALS.some(r=>r.id===m.rival)&&[1,3].includes(m.best)&&num(m.seed,m.winner)&&whole(m.rack,0,99)&&whole(m.shots,0,1e5)&&whole(m.streak,0,99)&&[0,1].includes(m.turn)&&[0,1].includes(m.starter)&&pair(m.names,t=>text(t,24))&&pair(m.wins,v=>whole(v,0,9))&&pair(m.scratches,v=>whole(v,0,1e5))
+&&yes(m.breaking,m.open)&&m.over===false&&pair(m.group,g=>g===null||g==='solid'||g==='stripe')&&['kitchen','any',false].includes(m.hand)&&(m.offer===null||m.offer==='break')&&ids(m.down)&&is(m.by)&&Object.values(m.by).every(v=>v===0||v===1)&&text(m.line,200);
+const run=r=>is(r)&&text(r.id,40)&&num(r.seed,r.score,r.twistSeed,r.best,r.combo,r.pots)&&whole(r.shot,0,CRAZY.shots)&&whole(r.until,0,99)&&(r.twist===null||kind(r.twist))&&(r.last===null||kind(r.last))&&(r.offer===null?r.over||r.twist!==null:pair(r.offer,kind)&&once(r.offer))&&list(r.bag,8,kind)&&list(r.seen,8,kind)&&ids(r.down)&&yes(r.over,r.cleared,r.hand);
+const spot=p=>is(p)&&num(p.x,p.z),THINGS={portal:d=>pair(d.p,spot)&&num(d.turn),pinball:d=>list(d.p,3,spot)&&d.p.length===3,ice:d=>num(d.x,d.z,d.hx,d.hz),boost:d=>whole(d.rail,0,5),planet:spot,train:()=>true,big:()=>true,shuffle:d=>pair(d.closed,k=>whole(k,0,5))},things=(f,id)=>is(f)&&f.id===id&&is(f.d)&&THINGS[id](f.d);
+function openGame(o){
+if(!is(o)||!balls(o.balls))return null;
+if(o.mode==='normal'){const m=o.match;if(!match(m))return null;if(m.next===true)return clone({mode:'normal',match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode:'normal',match:m,balls:o.balls}):null}
+if(o.mode==='crazy'){const r=o.run;return run(r)&&fits(o.balls,r.down,r.hand)&&o.balls.length&&(r.offer||r.over||things(o.fx,r.twist))?clone({mode:'crazy',run:r,balls:o.balls,fx:r.offer||r.over?null:o.fx}):null}
+return null;
+}
+function lastMode(o){
+if(!is(o)||!MODES.some(m=>m.id===o.mode&&!m.locked))return null;const l={mode:o.mode};if(o.mode==='normal'){if(RIVALS.some(r=>r.id===o.rival))l.rival=o.rival;if([1,3].includes(o.best))l.best=o.best}return l;
+}
+function layout(o){
+if(!is(o)||!Array.isArray(o.balls))return null;const seen=new Set(),l=o.balls.filter(b=>ball(b)&&!seen.has(b.id)&&seen.add(b.id)).map(b=>({id:b.id,x:b.x,z:b.z})),t=o.target;return {balls:l,target:is(t)&&num(t.x,t.z,t.r)&&Math.abs(t.x)<=HX&&Math.abs(t.z)<=HZ&&t.r>=.05&&t.r<=.3?{x:t.x,z:t.z,r:t.r}:null};
+}
+return {lastMode,layout,openGame}});
 def('save.js',()=>{
 const {START,ITEMS,PAY,CHALLENGES}=$('data.js');
 const {random,hash,clamp}=$('math.js');
+const {openGame,lastMode,layout}=$('stored.js');
 const KEY='pool24z.save.1',BACKUP=KEY+'.backup',VERSION=1;
 const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const blank=()=>({
@@ -1510,12 +1712,12 @@ sets:[{name:'Loadout 1',gear:null},{name:'Loadout 2',gear:null},{name:'Loadout 3
 lessons:[0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
 stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false
 });
-const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'};
-const item=(kind,id)=>(ITEMS[kind]||[]).find(i=>i.id===id);
+const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'},CHOICES={quality:['auto','low','mid','high'],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
+const item=(kind,id)=>Array.isArray(ITEMS[kind])?ITEMS[kind].find(i=>i.id===id):undefined;
 function repair(raw){
 const o=blank();if(!is(raw)||raw.v!==VERSION)return null;const num=(v,d,lo=0,hi=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,lo,hi):d;
 o.n=num(raw.n,0);o.coins=Math.floor(num(raw.coins,o.coins));o.earned=Math.floor(num(raw.earned,0));
-if(is(raw.settings))for(const k in o.settings)if(typeof raw.settings[k]===typeof o.settings[k])o.settings[k]=raw.settings[k];
+if(is(raw.settings))for(const k in o.settings){const v=raw.settings[k];if(typeof o.settings[k]==='number')o.settings[k]=num(v,o.settings[k],0,1);else if(CHOICES[k]?CHOICES[k].includes(v):typeof v==='boolean')o.settings[k]=v}
 for(const k in o.owned)if(is(raw.owned)&&Array.isArray(raw.owned[k]))for(const id of raw.owned[k])if(item(k,id)&&!o.owned[k].includes(id))o.owned[k].push(id);
 for(const k in KINDS){const g=KINDS[k];if(is(raw.gear)&&o.owned[k].includes(raw.gear[g]))o.gear[g]=raw.gear[g]}
 if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(is(s.gear)&&Object.keys(KINDS).every(k=>o.owned[k].includes(s.gear[KINDS[k]])))o.sets[i].gear=clone(s.gear)});
@@ -1524,7 +1726,7 @@ if(Array.isArray(raw.lessons))o.lessons=o.lessons.map((_,i)=>num(raw.lessons[i],
 for(let i=1;i<=30;i++){if(is(raw.secrets)&&raw.secrets[i])o.secrets[i]=num(raw.secrets[i],1,1,9e15);if(is(raw.hints)&&raw.hints[i])o.hints[i]=num(raw.hints[i],1,1,2)}
 if(is(raw.daily)&&typeof raw.daily.day==='string'&&Array.isArray(raw.daily.list))o.daily={day:raw.daily.day,list:raw.daily.list.filter(c=>is(c)&&CHALLENGES.some(q=>q.id===c.id)).slice(0,3).map(c=>({id:c.id,have:num(c.have,0),got:c.got===true,seen:Array.isArray(c.seen)?c.seen.filter(s=>typeof s==='string').slice(0,20):[]}))};
 for(const k in o.best)o.best[k]=Math.floor(num(raw.best&&raw.best[k],0));if(is(raw.stats)){for(const k of ['racks','wins','crazy','china','pots'])o.stats[k]=num(raw.stats[k],0);if(is(raw.stats.won))for(const k in o.stats.won)o.stats.won[k]=num(raw.stats.won[k],0)}
-if(is(raw.last))o.last=clone(raw.last);if(is(raw.resume))o.resume=clone(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>is(raw.layouts[i])?clone(raw.layouts[i]):null);
+o.last=lastMode(raw.last);o.resume=openGame(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>layout(raw.layouts[i]));
 if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;
 return o;
 }
@@ -1802,7 +2004,7 @@ h('section',{class:'panel'},h('h3',{},'Your save'),h('p',{class:'small'},s.works
 }
 controls(){
 const rows=[['Move the pointer','Aim'],['Press, pull back, let go','Shoot. A click without pulling does nothing.'],['A / D','Turn the aim a little. With Shift: a tiny bit'],['W / S','Power for the Shoot button'],['Hold Space, let go','Charge and shoot'],['Enter','Shoot with the power on the bar'],['Arrow keys','Move the tip on the cue ball (spin)'],['X','Tip back to the middle'],['P','Keep the spin after the shot'],['C','Next camera'],['Q / E','Turn the camera'],['+ / −','Zoom'],['Tab','Next pocket for the 8'],['R','Practice and Tutorial: back to before the shot'],['B','Practice: move balls, or shoot again'],['T','Practice: a circle for the cue ball'],['Ctrl + Z / Y','Practice: undo and redo'],['Delete','Practice: take the chosen ball away'],['H','Tutorial: show me'],['Escape','Cancel a drawn shot, or pause'],['F','Full screen'],['M','Sound on or off']];
-this.ask({title:'Controls',cls:'wide',body:h('table',{class:'keys'},rows.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b))))});
+this.ask({title:'Controls',cls:'wider',body:h('div',{class:'keys2'},[rows.slice(0,11),rows.slice(11)].map(l=>h('table',{class:'keys'},l.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b))))))});
 }
 copySave(){const t=this.app.save.export(),area=h('textarea',{readonly:true,rows:5,'aria-label':'Your save'});area.value=t;const p=this.ask({title:'Copy save',text:'This text is your whole save. Keep it somewhere, or paste it on another computer.',body:h('div',{class:'copy'},area,button('Copy',async e=>{const b=e.currentTarget.lastChild;area.select();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent=document.execCommand&&document.execCommand('copy')?'Copied':'Press Ctrl+C'}})),buttons:[['Done',true,'main']]});area.select();return p}
 async loadSave(){
@@ -1824,7 +2026,7 @@ this.replayB=b('replay','replay','Replay the last shot',()=>A.act('replay'));thi
 const ns=(t,o)=>{const e=document.createElementNS(SVG,t);for(const k in o)e.setAttribute(k,o[k]);return e},spin=this.spin=ns('svg',{viewBox:'-50 -50 100 100',class:'spin',role:'slider',tabindex:'0','aria-label':'Where the cue hits the ball. Arrow keys move it, X puts it in the middle.','aria-valuenow':'0'});
 spin.innerHTML='<defs><radialGradient id="sb" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#e3d9bf"/><stop offset="1" stop-color="#a89b7c"/></radialGradient></defs><circle r="46" fill="url(#sb)"/><circle r="26" fill="none" stroke="#0b1326" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M-9 0H9M0-9V9" stroke="#0b1326" stroke-opacity=".35"/><circle class="tiphint" r="10.5" fill="none" stroke="#12805f" stroke-width="3.5" hidden/><circle class="dot" r="7.5" fill="#2f7fd6" stroke="#0b1326" stroke-width="2"/>';this.dot=spin.querySelector('.dot');this.tipHint=spin.querySelector('.tiphint');
 const tipAt=e=>{const r=spin.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100-50,y=(e.clientY-r.top)/r.height*100-50;A.act('spin',[x/52,-y/52])};spin.addEventListener('pointerdown',e=>{spin.setPointerCapture(e.pointerId);this.spinning=true;tipAt(e);e.preventDefault()});spin.addEventListener('pointermove',e=>{if(this.spinning)tipAt(e)});spin.addEventListener('pointerup',()=>{this.spinning=false});spin.addEventListener('pointercancel',()=>{this.spinning=false});spin.addEventListener('dblclick',()=>A.act('spin',[0,0]));
-const power=this.power=ns('svg',{viewBox:'0 0 74 260',class:'power',role:'slider',tabindex:'0','aria-label':'Power','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'}),arc='M56 250Q6 130 56 10';
+const power=this.power=ns('svg',{viewBox:'0 0 66 260',class:'power',role:'slider',tabindex:'0','aria-label':'Power','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'}),arc='M56 250Q6 130 56 10';
 power.innerHTML=`<path d="${arc}" class="back"/><path d="${arc}" class="fill" pathLength="100"/><g class="ticks">${[.25,.5,.75].map(t=>{const y=250-240*t,x=(1-t)**2*56+2*t*(1-t)*6+t*t*56;return `<path d="M${x-11} ${y}h22"/>`}).join('')}</g><circle class="knob" r="7"/>`;this.fill=power.querySelector('.fill');this.knob=power.querySelector('.knob');
 const powerAt=e=>{const r=power.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*260;A.act('power',clamp((250-y)/240,.01,1))};power.addEventListener('pointerdown',e=>{power.setPointerCapture(e.pointerId);this.powering=true;powerAt(e);e.preventDefault()});power.addEventListener('pointermove',e=>{if(this.powering)powerAt(e)});power.addEventListener('pointerup',()=>{this.powering=false});power.addEventListener('pointercancel',()=>{this.powering=false});
 power.addEventListener('keydown',e=>{const d={ArrowUp:.01,ArrowRight:.01,ArrowDown:-.01,ArrowLeft:-.01,PageUp:.1,PageDown:-.1}[e.key];if(d){A.act('power',clamp((this.lastPower||0)+d,.01,1));e.preventDefault();e.stopPropagation()}});
@@ -2101,7 +2303,7 @@ hover(p){const v=this.app.view,f=v.spot(FLAP[0],FLAP[1],FLAP[2]);this.app.canvas
 openFlap(){if(this.t-this.flapT<.7||this.coin>=0)return;this.flapT=this.t;this.opened++;this.app.sound.play('clunk',{k:.5,say:'The flap of the ball return opens'});if(this.opened>=2){this.opened=0;this.coin=0;const s=this.app.sound;setTimeout(()=>s.play('clunk'),480);setTimeout(()=>s.play('creak'),1750);setTimeout(()=>s.play('coin'),3300);this.app.found(2,{wait:2.6})}}
 lobby(){
 const sign=this.sign=h('div',{class:'sign'},'Open late');this.clockEl=h('div',{class:'clock',html:'<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#0b1326" stroke="#c9993f" stroke-width="5"/>'+Array.from({length:12},(_,i)=>`<path d="M0-38V-32" stroke="#f4ecd8" stroke-width="3" transform="rotate(${i*30})"/>`).join('')+'<path class="hh" d="M0 5V-22" stroke="#f4ecd8" stroke-width="5" stroke-linecap="round"/><path class="mm" d="M0 8V-32" stroke="#f4ecd8" stroke-width="3.4" stroke-linecap="round"/><path class="ss" d="M0 12V-35" stroke="#7fe3c4" stroke-width="1.6"/><circle r="3.4" fill="#c9993f"/></svg>'});
-const board=h('div',{class:'board',role:'group','aria-label':'Chalkboard in the lobby. Today: lucky cues, hot soup, bad puns.'},BOARD.map(l=>h('div',{},[...l].map(c=>c===' '?' ':h('button',{type:'button',tabindex:'-1',onclick:e=>this.letter(c,e.currentTarget)},c)))));return h('div',{class:'lobby'},board,h('div',{css:'display:grid;gap:.6rem;justify-items:center'},this.clockEl,sign));
+const board=h('div',{class:'board',role:'group','aria-label':'Chalkboard in the lobby. Today: lucky cues, hot soup, bad puns.'},BOARD.map(l=>h('div',{},[...l].map(c=>c===' '?h('i',{class:'sp'}):h('button',{type:'button',tabindex:'-1',onclick:e=>this.letter(c,e.currentTarget)},c)))));return h('div',{class:'lobby'},board,h('div',{css:'display:grid;gap:.6rem;justify-items:center'},this.clockEl,sign));
 }
 runClock(dt){
 if(!this.clockEl||!this.clockEl.isConnected)return;if(this.back>0){this.back-=dt;this.spun=(this.spun||0)-dt*(this.back>1?5200:5200*Math.max(0,this.back))}else if(this.spun){this.spun=Math.abs(this.spun)<20?0:this.spun*Math.exp(-2.2*dt)}
@@ -2125,67 +2327,6 @@ const p=h('div',{class:'peek','aria-hidden':'true'},h('span',{class:'note'},'sti
 }
 }
 return {FOOT,HEAD,R,TAU,Title}});
-def('rules.js',()=>{
-const {POCKETS}=$('table.js');
-const SOLIDS=[1,2,3,4,5,6,7],STRIPES=[9,10,11,12,13,14,15];
-const kind=b=>b===0?'cue':b===8?'eight':b<8?'solid':'stripe';
-const ballsOf=g=>g==='solid'?SOLIDS:g==='stripe'?STRIPES:[],other=g=>g==='solid'?'stripe':'solid',WORD={solid:'solids',stripe:'stripes'};
-function facts(log){
-const f={first:0,firstT:Infinity,pots:[],scratch:false,railed:new Set(),cueRails:0,banks:[],jaws:0,cueRailsBefore:[]},rail={};
-for(const e of log){
-if(e.type==='hit'&&e.a===0&&!f.first){f.first=e.b;f.firstT=e.t;f.spot=[e.x,e.z]}
-else if(e.type==='rail'||e.type==='jaw'){
-if(e.t>=f.firstT)f.railed.add(e.a);if(e.a===0){f.cueRails++;if(!f.first&&e.type==='rail')f.cueRailsBefore.push(e.b)}
-if(e.type==='rail')(rail[e.a]=rail[e.a]||[]).push(e.b);
-}
-else if(e.type==='pot'){if(e.a===0)f.scratch=true;else{f.pots.push({ball:e.a,pocket:e.b,t:e.t,rails:(rail[e.a]||[]).slice()});if((rail[e.a]||[]).length)f.banks.push(e.a)}}
-}
-return f;
-}
-class Match{
-constructor(o={}){
-Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false},o);if(!o.down)this.fresh();
-}
-fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';return this}
-get rackId(){return this.id+'.'+this.rack}
-left(p=this.turn){const g=this.group[p];return g?ballsOf(g).filter(b=>!this.down.includes(b)):[]}
-onEight(p=this.turn){return !this.breaking&&!!this.group[p]&&!this.left(p).length}
-legal(p=this.turn){const up=b=>!this.down.includes(b);if(this.breaking)return [...SOLIDS,8,...STRIPES].filter(up);if(!this.group[p])return [...SOLIDS,...STRIPES].filter(up);const l=this.left(p);return l.length?l:[8]}
-next(){this.rack++;this.starter=1-this.starter;this.turn=this.starter;return this.fresh()}
-save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}))}
-judge(log,called=-1){
-const f=facts(log),p=this.turn,them=1-p,me=this.names[p],you=p===0,mine=this.group[p],eight=f.pots.find(q=>q.ball===8),balls=f.pots.filter(q=>q.ball!==8),wasEight=this.onEight(p),r={facts:f,foul:null,respot:[],cue:false,keep:false,assigned:null,win:-1,line:''};
-const has=you?'You':me;this.shots++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
-const give=(line)=>{this.turn=them;this.hand='any';r.cue=true;r.line=line;this.streak=0},stop=()=>{this.line=r.line;return r};
-if(f.scratch)this.scratches[p]++;
-if(this.breaking){
-const legal=balls.length>0||!!eight||[...f.railed].filter(b=>b>0).length>=4;if(eight)r.respot.push(8);
-if(!f.scratch&&f.first)for(const q of balls)this.by[q.ball]=p;
-if(f.scratch){r.foul='scratch';this.breaking=false;give(`The cue ball went in on the break. Ball in hand for ${you?this.names[1]:'you'}.`)}
-else if(!f.first||!legal){r.foul='break';r.line=!f.first?`${has} missed the rack.`:'Not enough balls reached a cushion on the break.';this.turn=them;this.offer='break';r.cue=true;this.streak=0}
-else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;r.line=eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
-return stop();
-}
-const okFirst=!!f.first&&this.legalAt(p,f.first,wasEight),foul=f.scratch?'scratch':!f.first?'miss':!okFirst?'wrong':!f.pots.length&&!f.railed.size?'rail':null;r.foul=foul;this.hand=false;
-if(eight){
-const good=wasEight&&!foul&&eight.pocket===called;this.winner=good?p:them;this.wins[this.winner]++;r.win=this.winner;this.down.push(8);if(good)this.by[8]=p;
-r.line=good?`${has} sank the 8 in the ${POCKETS[called].name} pocket.`:!wasEight?`The 8 went in too early. ${you?'You lose':me+' loses'} the rack.`:foul?`Foul while sinking the 8. ${you?'You lose':me+' loses'} the rack.`:`The 8 dropped in the wrong pocket. ${you?'You lose':me+' loses'} the rack.`;
-if(this.wins[this.winner]>this.best/2)this.over=true;return stop();
-}
-if(foul){give({scratch:'The cue ball went in.',miss:'No ball was hit.',wrong:mine?`Wrong ball first: ${wasEight?'the 8 was next':`${you?'you are':me+' is'} on ${WORD[mine]}`}.`:'The 8 cannot be hit first on an open table.',rail:'No ball reached a cushion after the hit.'}[foul]+` Ball in hand for ${you?this.names[1]:'you'}.`);return stop()}
-for(const q of balls)this.by[q.ball]=p;
-if(!mine&&balls.length){const g=kind(balls[0].ball);this.group[p]=g;this.group[them]=other(g);this.open=false;r.assigned=g;const n=balls.filter(q=>kind(q.ball)===g).length;r.keep=true;this.streak+=n;r.line=`${has} ${you?'are':'is'} on ${WORD[g]}.`;return stop()}
-const own=balls.filter(q=>kind(q.ball)===mine).length;
-if(own){r.keep=true;this.streak+=own;r.line=this.left(p).length?`${count(own)} down. ${you?'Keep going':me+' keeps shooting'}.`:you?'Your group is clear. Call a pocket for the 8.':`${me} is on the 8.`}
-else{this.turn=them;this.streak=0;const turn=you?this.names[1]+"'s turn.":'Your turn.';r.line=balls.length?`That was ${you?'their':'your'} ball. ${turn}`:turn}
-return stop();
-}
-legalAt(p,ball,wasEight){const g=this.group[p];if(!g)return ball!==8;return wasEight?ball===8:kind(ball)===g}
-choose(again){this.offer=null;if(again){const {wins}=this;this.fresh();this.wins=wins;this.starter=this.turn}else{this.breaking=false;this.hand='any'}return this}
-legalPots(p=0){const g=this.group[p];return Object.entries(this.by).filter(([b,q])=>q===p&&kind(+b)===g).length}
-}
-const count=n=>['No ball','One ball','Two balls','Three balls','Four balls','Five balls','Six balls'][n]||n+' balls';
-return {Match,SOLIDS,STRIPES,facts,kind}});
 def('ai.js',()=>{
 const {PHYSICS:P}=$('data.js');
 const {clamp,wrap,deg}=$('math.js');
@@ -2395,6 +2536,7 @@ if(this.reel){this.reel.up(p);return}const h=this.held,y=this.play;this.held=nul
 if(h.kind==='place'){this.set1=true;if(y.spotOk)this.app.sound.play('tap')}else if(h.kind==='pull')y.letGo();else if(h.kind==='orbit'&&Math.hypot(p.x-p.sx,p.y-p.sy)<6)this.tap&&this.tap(p);
 }
 drop(){if(this.reel)return;this.held=null;this.play.cancel()}
+wheel(dy){if(!this.paused)this.act('zoom',Math.exp(clamp(-dy,-120,120)*.0012))}
 key(e,k){
 const y=this.play;if(this.reel)return this.reel.key(e,k);const a=document.activeElement,onButton=a&&a.closest&&a.closest('button,[role=slider],input,select');
 if(k==='Escape'){if(y.phase==='pull'){y.cancel();this.held=null;this.say('Shot cancelled.');return true}this.act('pause');return true}
@@ -2449,8 +2591,8 @@ const CUES={rookie:'maple',regular:'rosewood',expert:'carbon'},NAMES={solid:'Sol
 class Normal extends Session{
 constructor(app,{rival='regular',best=1,resume=null}={}){
 super(app,'normal');const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
-this.match=new Match(resume?resume.match:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(resume)this.match.down=resume.match.down;app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
-if(resume&&resume.balls&&resume.balls.length){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
+const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
+if(resume&&!next){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
 this.store();this.later(.2,()=>this.turn());
 }
 rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}
@@ -3217,7 +3359,7 @@ const a=this.app,s=a.save,k=this.tab,i=item(k,this.try[SPOT[k]]);if(this.busy)re
 const ok=await a.ui.ask({title:`Buy ${i.name}?`,text:`${fmt(i.price)} coins. You have ${fmt(s.data.coins)}, so ${fmt(s.data.coins-i.price)} are left.`,buttons:[['Buy',true,'main'],['Not now',false]]});this.busy=false;if(!ok)return;const r=s.buy(k,i.id);
 if(r==='ok'){a.sound.play('cash');a.say(`${i.name} is yours.`,'good')}else{a.sound.play('no');a.say(r==='owned'?'You already have it.':r==='poor'?'Not enough coins.':'That is not for sale.','foul')}this.draw();const e=a.ui.screen.querySelector('[data-k="b-Equip"]');if(e&&a.ui.byKeys)e.focus();
 }
-visit(){const a=this.app;a.sound.play('click');a.enter(new Visit(a,this));a.stage.open()}
+visit(){const a=this.app;a.sound.play('click');a.enter(()=>new Visit(a,this));a.stage.open()}
 again(){const a=this.app;a.enter(this);this.draw()}
 sets(){
 const a=this.app,s=a.save;return h('div',{class:'goods scroll sets',role:'tabpanel'},h('p',{class:'small'},'Keep three complete sets: balls, cue, cloth and room.'),s.data.sets.map((l,n)=>h('div',{class:'set'},h('input',{type:'text',maxlength:18,value:l.name,data:{k:'n'+n},'aria-label':'Name of set '+(n+1),onchange:e=>{l.name=e.target.value.trim().slice(0,18)||'Loadout '+(n+1);e.target.value=l.name;s.write()}}),
@@ -3292,121 +3434,6 @@ const k=d.hints[id]||0;this.side.replaceChildren(h('div',{class:'dark'},sign(id,
 }
 }
 return {Book}});
-def('twists.js',()=>{
-const {CRAZY}=$('data.js');
-const {random,clamp,TAU}=$('math.js');
-const {POCKETS,RAILS,HX,HZ,R,free,nearestFree}=$('table.js');
-const {STILL,MOVING,FALLING,timeTo}=$('physics.js');
-const {facts}=$('rules.js');
-const TWISTS=[
-{id:'portal',name:'Portal Pair',icon:'◎',rule:'Roll into one ring, come out of the other. Same speed, new direction.'},
-{id:'pinball',name:'Pinball Night',icon:'●',rule:'Three rubber posts kick balls away. Each pays +25 once per shot.'},
-{id:'ice',name:'Ice Rink',icon:'❄',rule:'Balls glide on the frozen strip. Normal cloth starts again at its edge.'},
-{id:'boost',name:'Boost Rail',icon:'»',rule:'The lit cushion kicks hard for the first two touches of each shot.'},
-{id:'planet',name:'Tiny Planet',icon:'☽',rule:'A little moon bends the path of moving balls near it for two seconds.'},
-{id:'train',name:'Rush Hour',icon:'▤',rule:'A toy train crosses the middle once, right after you shoot.'},
-{id:'big',name:'Big Trouble',icon:'⬤',rule:'The cue ball is twice as wide. If its middle crosses a pocket mouth, it counts as a scratch.'},
-{id:'shuffle',name:'Pocket Shuffle',icon:'✕',rule:'Two pockets are closed. After every pot, two others close.'}
-];
-const twist=id=>TWISTS.find(t=>t.id===id);
-const PORTAL=.046,POST=.023,ICE_GRIP=.1,TRAIN={half:.034,long:.2,speed:.6,start:.45,end:1.02},PLANET={range:.46,time:2,pull:1.5};
-class Fx{
-constructor(id,data){this.id=id;this.d=data;this.t=0;this.live=false;this.cool=new Float64Array(16);this.trips=new Uint8Array(16);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed=new Uint8Array(16);this.events=[];this.used=false;
-this.closed=id==='shuffle'?POCKETS.map((_,i)=>data.closed.includes(i)):null;this.walls=id==='shuffle'?data.closed.map(plug):null}
-copy(){const f=new Fx(this.id,this.d);f.t=this.t;f.live=this.live;f.cool.set(this.cool);f.trips.set(this.trips);f.posts=[...this.posts];f.charges=this.charges;f.train=this.train;f.pushed.set(this.pushed);return f}
-reset(){this.t=0;this.live=false;this.cool.fill(0);this.trips.fill(0);this.posts=[0,0,0];this.charges=2;this.train=-TRAIN.end;this.pushed.fill(0);this.events=[];this.used=false}
-struck(){this.reset();this.live=true;this.used=this.id==='big'||this.id==='shuffle'}
-say(type,t,o){this.used=true;this.events.push({type,t,...o})}
-free(x,z,r){return this.id==='pinball'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>POST+r+.002):this.id==='portal'?this.d.p.every(p=>Math.hypot(p.x-x,p.z-z)>PORTAL+.004):true}
-get trainOn(){return this.id==='train'&&this.live&&this.t>=TRAIN.start&&this.train<TRAIN.end}
-busy(){return this.id==='train'&&this.live&&this.train<TRAIN.end}
-grip(x,z){if(this.id!=='ice')return 1;const d=this.d;if(Math.abs(x-d.x)>=d.hx||Math.abs(z-d.z)>=d.hz)return 1;this.used=true;return ICE_GRIP}
-before(sim,dt){
-this.t+=dt;if(!this.live)return;
-if(this.id==='planet'&&this.t<PLANET.time){const p=this.d;for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const dx=p.x-sim.x[i],dz=p.z-sim.z[i],q=Math.hypot(dx,dz);if(q>PLANET.range||q<1e-4)continue;this.used=true;const a=PLANET.pull*(1-q/PLANET.range)*Math.min(1,q/.05)*Math.min(1,(PLANET.time-this.t)*4);sim.vx[i]+=dx/q*a*dt;sim.vz[i]+=dz/q*a*dt}}
-if(this.trainOn)for(let i=0;i<16;i++)if(sim.state[i]===STILL&&Math.abs(sim.x[i])<TRAIN.half+sim.r[i]&&sim.z[i]-this.train>0&&sim.z[i]-this.train<TRAIN.long/2+sim.r[i]+TRAIN.speed*dt*2){sim.state[i]=MOVING;sim.calm[i]=0}
-for(let i=0;i<16;i++)if(this.cool[i]>0)this.cool[i]-=dt;
-}
-move(t){if(this.trainOn)this.train+=TRAIN.speed*t}
-after(sim){
-for(let i=0;i<16;i++)if(sim.state[i]===MOVING){const v=Math.hypot(sim.vx[i],sim.vz[i]);if(v>CRAZY.speedCap&&i){sim.vx[i]*=CRAZY.speedCap/v;sim.vz[i]*=CRAZY.speedCap/v}}
-if(this.trainOn)for(let i=0;i<16;i++)if(sim.on(i)){const r=sim.wall[i],dz=sim.z[i]-this.train,ox=TRAIN.half+r-Math.abs(sim.x[i]),oz=TRAIN.long/2+r-Math.abs(dz);if(ox>1e-4&&oz>1e-4&&ox<oz&&ox<.02)sim.x[i]+=Math.sign(sim.x[i]||1)*Math.min(ox,.002)}
-}
-next(sim,i,limit){
-const x=sim.x[i],z=sim.z[i],vx=sim.vx[i],vz=sim.vz[i],d=this.d;let best=limit,e=null;
-if(this.id==='portal'&&this.cool[i]<=0)for(let k=0;k<2;k++){const p=d.p[k],t=timeTo(x-p.x,z-p.z,vx,vz,PORTAL);if(t<best){best=t;e={t,what:'portal',k}}}
-if(this.id==='pinball')for(let k=0;k<3;k++){const p=d.p[k],t=timeTo(x-p.x,z-p.z,vx,vz,POST+sim.r[i]*.98);if(t<best){best=t;e={t,what:'post',k}}}
-if(this.trainOn){const w=TRAIN.half+sim.wall[i],l=TRAIN.long/2+sim.wall[i],px=x,pz=z-this.train,ux=vx,uz=vz-TRAIN.speed;
-if(Math.abs(px)<w&&Math.abs(pz)<l){const ox=w-Math.abs(px),oz=l-Math.abs(pz),n=ox<oz?[Math.sign(px)||1,0]:[0,Math.sign(pz)||1];if(ux*n[0]+uz*n[1]<-1e-6){best=0;e={t:0,what:'train',n}}}
-else{let a=0,b=best,n=null;for(const [p,u,h,k] of [[px,ux,w,0],[pz,uz,l,1]]){if(Math.abs(u)<1e-9){if(Math.abs(p)>=h){a=1e9;break}continue}let t0=(-h-p)/u,t1=(h-p)/u;const s=u>0?-1:1;if(t0>t1)[t0,t1]=[t1,t0];if(t0>a){a=t0;n=k?[0,s]:[s,0]}b=Math.min(b,t1)}if(n&&a<b&&a<best){best=a;e={t:a,what:'train',n}}}}
-if(this.id==='big'&&i===0&&sim.r[0]>R*1.5)for(let k=0;k<6;k++){const p=POCKETS[k],s=(x-p.mx)*p.ax+(z-p.mz)*p.az,u=vx*p.ax+vz*p.az;if(u<=0||s>.02)continue;const t=Math.max(0,-s/u),side=Math.abs(-(x+vx*t-p.mx)*p.az+(z+vz*t-p.mz)*p.ax);if(t<best&&side<p.mouth/2){best=t;e={t,what:'mouth',k}}}
-return e;
-}
-hit(sim,i,e,now){
-if(e.what==='portal'){
-const from=this.d.p[e.k],to=this.d.p[1-e.k],a=this.d.turn*(e.k?-1:1),c=Math.cos(a),s=Math.sin(a),vx=sim.vx[i],vz=sim.vz[i],wx=sim.wx[i],wz=sim.wz[i];
-for(let j=0;j<16;j++)if(j!==i&&sim.on(j)&&Math.hypot(sim.x[j]-to.x,sim.z[j]-to.z)<2*Math.sqrt(sim.r[i]*sim.r[j])+.002){this.cool[i]=.12;this.say('blocked',now,{ball:i,k:e.k});return}
-sim.x[i]=to.x;sim.z[i]=to.z;sim.vx[i]=vx*c-vz*s;sim.vz[i]=vx*s+vz*c;sim.wx[i]=wx*c-wz*s;sim.wz[i]=wx*s+wz*c;this.cool[i]=.4;this.trips[i]++;sim.jumped=true;sim.note('portal',now,i,e.k,Math.hypot(vx,vz));this.say('portal',now,{ball:i,k:e.k,from,to});
-}else if(e.what==='post'){
-const p=this.d.p[e.k],dx=sim.x[i]-p.x,dz=sim.z[i]-p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,vn=sim.vx[i]*nx+sim.vz[i]*nz,out=Math.min(CRAZY.speedCap*.8,Math.max(-vn*1.15,1.5));
-sim.vx[i]+=nx*(out-vn);sim.vz[i]+=nz*(out-vn);const first=!this.posts[e.k];this.posts[e.k]++;sim.note('post',now,i,e.k,out);this.say('post',now,{ball:i,k:e.k,first});
-}else if(e.what==='train'){
-const [nx,nz]=e.n,un=sim.vx[i]*nx+(sim.vz[i]-TRAIN.speed)*nz,out=Math.max(.25,-un*.75);sim.vx[i]+=nx*(out-un);sim.vz[i]+=nz*(out-un);if(!this.pushed[i])this.say('train',now,{ball:i});this.pushed[i]=1;sim.note('train',now,i,0,out);
-}else if(e.what==='mouth'){sim.state[i]=FALLING;sim.hole[i]=e.k;sim.vy[i]=0;sim.note('pot',now,i,e.k,Math.hypot(sim.vx[i],sim.vz[i]))}
-}
-wall(sim,i,w,now){
-if(this.id!=='boost'||w.jaw>=0||w.rail!==this.d.rail||this.charges<=0)return null;this.charges--;this.say('boost',now,{ball:i,left:this.charges,x:sim.x[i],z:sim.z[i]});return (e,v)=>Math.min(CRAZY.speedCap/Math.max(v,.01),Math.max(e*1.75,1.6/Math.max(v,.2)));
-}
-}
-function plug(k){
-const p=POCKETS[k],m=p.mouth/2+.004,back=p.side?.004:.012;return {ax:p.mx+p.az*m+p.ax*back,az:p.mz-p.ax*m+p.az*back,tx:-p.az,tz:p.ax,nx:-p.ax,nz:-p.az,len:m*2,rail:-1,jaw:-1,plug:k};
-}
-function spots(sim,rnd,n,{apart=.35,edge=.13,clear=.02}={}){
-const out=[];for(let tries=0;tries<4000&&out.length<n;tries++){
-const loose=tries>1500?.5:1,x=rnd.range(-HX+edge,HX-edge),z=rnd.range(-HZ+edge,HZ-edge);if(out.some(o=>Math.hypot(o.x-x,o.z-z)<apart*loose))continue;if(POCKETS.some(p=>Math.hypot(p.mx-x,p.mz-z)<.2*loose))continue;
-let ok=true;for(let i=0;i<16&&ok;i++)if(sim.on(i)&&Math.hypot(sim.x[i]-x,sim.z[i]-z)<R*2+clear)ok=false;if(ok)out.push({x,z});
-}
-while(out.length<n)out.push({x:(out.length-1)*.4,z:.3});return out;
-}
-function setTwist(sim,id,seed,opt={}){
-clearTwist(sim);const d=twistData(sim,id,seed,opt);sim.fx=new Fx(id,d);
-if(id==='big'){const big=2*R,ok=free(sim,sim.x[0],sim.z[0],{r:big});if(sim.on(0)){sim.size(0,big);if(!ok){const [x,z]=nearestFree(sim,sim.x[0],sim.z[0],{r:big});sim.put(0,x,z);sim.y[0]=big}}else sim.size(0,big)}
-return sim.fx;
-}
-function twistData(sim,id,seed,opt={}){
-const rnd=random(seed);let d={};
-if(id==='portal'){const p=spots(sim,rnd,2,{apart:.7});d={p,turn:(rnd()<.5?-1:1)*rnd.pick([60,90,120])*Math.PI/180}}
-else if(id==='pinball')d={p:spots(sim,rnd,3,{apart:.38,edge:.16,clear:.03})};
-else if(id==='ice')d=rnd()<.5?{x:rnd.range(-.3,.35),z:0,hx:.2,hz:HZ}:{x:0,z:rnd.range(-.2,.2),hx:HX*.86,hz:.15};
-else if(id==='boost')d={rail:rnd.int(6)};
-else if(id==='planet')d=spots(sim,rnd,1,{edge:.3,clear:-.02})[0];
-else if(id==='shuffle')d={closed:closePair(rnd,opt.avoid)};
-return d;
-}
-function closePair(rnd,avoid=[]){const pairs=[[0,3],[2,5],[1,4],[0,1],[2,1],[3,4],[5,4],[0,5],[2,3]].filter(p=>p.join()!==avoid.join());return rnd.pick(pairs)}
-function clearTwist(sim){sim.fx=null;if(sim.r[0]!==R){sim.size(0,R);if(sim.on(0))sim.y[0]=R}}
-class CrazyRun{
-constructor(o={}){Object.assign(this,{id:'c'+Date.now().toString(36),seed:1,shot:0,score:0,twist:null,twistSeed:0,until:0,offer:null,last:null,bag:[],down:[],over:false,cleared:false,hand:true,best:0,combo:0,pots:0,seen:[]},o);if(!o.bag)this.ask()}
-get left(){return CRAZY.shots-this.shot}
-draw(){                                                               // a shuffled bag: everything comes once before anything repeats
-if(!this.bag.length){const rnd=random((this.seed^(this.shot+1)*7919)>>>0);this.bag=rnd.shuffle(TWISTS.map(t=>t.id));if(this.bag[this.bag.length-1]===this.last)this.bag.unshift(this.bag.pop())}
-return this.bag.pop();
-}
-ask(){const a=this.draw();let b=this.draw();if(b===a)b=this.draw();if(a===this.twist){this.bag.unshift(a);this.offer=[b,this.draw()]}else if(b===this.twist){this.bag.unshift(b);this.offer=[a,this.draw()]}else this.offer=[a,b];if(this.offer[0]===this.offer[1])this.offer[1]=TWISTS.map(t=>t.id).find(t=>!this.offer.includes(t))}
-seedFor(id){return (this.seed*31+this.shot*977+TWISTS.findIndex(t=>t.id===id)*131)>>>0}
-choose(id){this.twist=this.last=id;if(!this.seen.includes(id))this.seen.push(id);this.twistSeed=this.seedFor(id);this.until=this.shot+CRAZY.every;this.offer=null}
-judge(log,fx){
-const f=facts(log),lines=[];let mult=0,got=0;for(const q of f.pots){mult=Math.min(CRAZY.mostCombo,mult+1);let v=CRAZY.ball*mult;lines.push({text:`Ball ${q.ball}`+(mult>1?` ×${mult}`:''),points:v});if(q.rails.length){v+=CRAZY.bank;lines.push({text:'Bank',points:CRAZY.bank})}got+=v;this.down.push(q.ball)}
-for(const n of fx?fx.posts:[])if(n){got+=CRAZY.post;lines.push({text:'Post',points:CRAZY.post})}
-this.shot++;this.combo=f.pots.length;this.pots+=f.pots.length;this.score+=got;this.hand=false;
-if(f.scratch){const lose=Math.min(this.score,CRAZY.scratch);this.score-=lose;lines.push({text:'Scratch',points:-lose});this.hand=true}
-this.cleared=this.down.length>=15;if(this.cleared&&this.left>0){const v=this.left*CRAZY.shotLeft;this.score+=v;lines.push({text:`${this.left} ${this.left===1?'shot':'shots'} left`,points:v})}
-this.over=this.cleared||this.left<=0;if(!this.over&&this.shot>=this.until)this.ask();
-return {facts:f,lines,got,scratch:f.scratch,line:f.pots.length?`${f.pots.length===1?'One ball':f.pots.length+' balls'}${f.pots.length>1?`, combo ×${Math.min(5,f.pots.length)}`:''}. +${got}`:f.scratch?'Scratch. Ball in hand.':got?`+${got}`:'Nothing dropped.'};
-}
-save(){return JSON.parse(JSON.stringify(this))}
-}
-return {CrazyRun,Fx,ICE_GRIP,PLANET,PORTAL,POST,TRAIN,TWISTS,clearTwist,closePair,plug,setTwist,twist,twistData}});
 def('fxview.js',()=>{
 const {POCKETS,RAILS,HX,HZ}=$('table.js');
 const {TRAIN,PLANET,PORTAL,plug}=$('twists.js');
@@ -3631,6 +3658,7 @@ const {MINT,GOLD}=$('play.js');
 const {viewGoal}=$('cameras.js');
 const {Session}=$('session.js');
 const {PRESETS,study,spinText,diamonds,tidy,challenge}=$('coach.js');
+const {layout}=$('stored.js');
 const {h,icon}=$('dom.js');
 const {chip}=$('ui.js');
 const SIZES=[['S',.08],['M',.12],['L',.18]],plural=(n,t)=>`${n} ${t}${n===1?'':'s'}`;
@@ -3721,8 +3749,8 @@ const d=this.app.save.data,go=()=>{d.layouts[i]={balls:this.play.balls().map(b=>
 if(this.play.phase==='place')this.act('confirm');if(d.layouts[i])this.ui.ask({title:`Replace layout ${i+1}?`,text:'The layout that is stored there now will be gone.',buttons:[['Replace',true,'main'],['Cancel',false]]}).then(ok=>ok&&go());else go();
 }
 load(i){
-this.folded=true;const l=this.app.save.data.layouts[i];if(!l||this.busy)return;const seen=new Set(),balls=(Array.isArray(l.balls)?l.balls:[]).filter(b=>b&&Number.isInteger(b.id)&&b.id>=0&&b.id<16&&!seen.has(b.id)&&seen.add(b.id)&&Math.abs(b.x)<=HX&&Math.abs(b.z)<=HZ);
-this.play.lay(balls,i+5,{face:true});const t=l.target;this.target=t&&Number.isFinite(t.x+t.z+t.r)?{x:clamp(t.x,-HX,HX),z:clamp(t.z,-HZ,HZ),r:clamp(t.r,.05,.3)}:null;this.task=null;this.shown=null;this.last=null;this.preset='';this.edit=false;this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Layout ${i+1}.`,'',2);
+this.folded=true;const l=layout(this.app.save.data.layouts[i]);if(!l||this.busy)return;
+this.play.lay(l.balls,i+5,{face:true});this.target=l.target;this.task=null;this.shown=null;this.last=null;this.preset='';this.edit=false;this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Layout ${i+1}.`,'',2);
 }
 tools(){
 const small=innerWidth<620,shut=small&&this.folded!==false,s=this.play.sim,d=this.app.save.data,on=[...Array(15).keys()].map(i=>s.on(i+1)||!!(this.drags&&this.drags.id===i+1&&!this.drags.off)),t=!!this.target,key=[this.edit,on,this.preset,this.at>0,this.at<this.hist.length-1,t,this.size,this.whole,this.marks,this.sel,small,shut,d.layouts.map(l=>l?l.balls.length:-1)];
@@ -3778,7 +3806,8 @@ super(app,'tutorial');const d=app.save.data;d.last={mode:'tutorial'};app.save.wr
 this.ui.hud.append(this.bar=h('div',{class:'lesson'}));
 }
 ready(){this.open(this.n)}
-leave(){this.bar.remove();super.leave()}
+leave(){this.bar.remove();this.ui.hud.style.removeProperty('--bar');super.leave()}
+resize(){const t=this.bar.offsetHeight;if(!t||t===this.tall)return;this.tall=t;this.ui.hud.style.setProperty('--bar',t+'px');this.app.layout()}
 get q(){return LESSONS[this.n].steps[this.k]}
 get camera(){return this.view||this.set.camera}
 area(){const a=this.ui.area(),r=this.bar.getBoundingClientRect();if(r.height)a[1]=Math.max(a[1],r.bottom+6);return a}
@@ -3807,7 +3836,7 @@ later1(){const d=this.app.save.data.lessons;for(let i=1;i<=6;i++){const k=(this.
 go(){const k=this.later1();if(k>=0)this.open(k);else this.match()}
 match(){this.app.start('normal',{rival:'rookie',best:1})}
 reward(){
-const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;app.sound.play('coin');
+const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
 let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
 app.ui.results({over:'All six lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
 }
@@ -3834,7 +3863,7 @@ this.ui.set('lesson',[this.n,this.k,this.over,d,can,!!this.ghosts],()=>{
 const was=document.activeElement&&this.bar.contains(document.activeElement)?document.activeElement.dataset.k:null,b=e=>{if(!this.ui.byKeys)e.currentTarget.blur()};
 this.bar.replaceChildren();put(this.bar,[h('div',{class:'steps',role:'group','aria-label':'Lessons'},LESSONS.map((l,i)=>h('button',{type:'button',data:{k:i},class:(i===this.n?'on ':'')+(d[i]?'ok1':''),title:l.name,'aria-label':`Lesson ${i+1}: ${l.name}${d[i]?', done':''}`,'aria-current':i===this.n?'step':null,onclick:e=>{b(e);this.app.sound.play('click');this.open(i)}},d[i]&&i!==this.n?icon('check'):i+1))),
 h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
-if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}const t=this.bar.offsetHeight;if(t!==this.tall){this.tall=t;this.app.layout()}
+if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}this.resize();
 });
 const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;
 }
@@ -3947,10 +3976,10 @@ if(!quiet){this.ui.loading(text,k,thin);t=setInterval(()=>{k+=(.92-k)*.12;this.u
 try{const m=await part(name,turn);clearInterval(t);if(!quiet)this.ui.loaded();return m}catch(e){clearInterval(t);this.ui.loaded();if(!await this.ui.ask({title:'That did not load',text:'Something is missing: the connection may be gone. Your save is safe.',buttons:[['Try again',true,'main'],['Go back',false]]}))return null}
 }
 }
-enter(stage){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=stage;this.paused=false;this.layout()}
-welcome(){this.enter(new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=null;this.stage=typeof make==='function'?make():make;this.paused=false;this.layout()}
+welcome(){this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
 home(){
-this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
+this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
 if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
 this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
 }
@@ -3959,14 +3988,15 @@ modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.
 setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
 async leaveTo(where){
 if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
-if(where==='shop'||where==='locker'){const {Shop}=await Promise.resolve($('shop.js'));this.enter(new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await Promise.resolve($('book.js'));new Book(this).open()}
+if(where==='shop'||where==='locker'){const {Shop}=await Promise.resolve($('shop.js'));this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await Promise.resolve($('book.js'));new Book(this).open()}
 }
 async start(mode,o={}){
 const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
 if(!o.resume){this.data.resume=null}await this.dress(this.gear);this.ui.close();this.bits.clear();
-if(mode==='normal')this.enter(new Normal(this,o));
-else{const m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this);this.enter(new m(this,o))}
-if(this.stage.ready)this.stage.ready();this.ui.hud.inert=false;this.layout();
+let m=Normal;if(mode!=='normal'){m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this)}
+try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
+catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
+this.ui.hud.inert=false;this.layout();
 }
 async modeOf(mode){if(mode==='crazy')return (await Promise.resolve($('crazy.js'))).Crazy;if(mode==='practice')return (await Promise.resolve($('practice.js'))).Practice;if(mode==='tutorial')return (await Promise.resolve($('lessons.js'))).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
 resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}

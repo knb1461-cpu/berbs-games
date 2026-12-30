@@ -47,7 +47,7 @@ export class Title{
   // ── sign, clock and chalkboard ──
   lobby(){
     const sign=this.sign=h('div',{class:'sign'},'Open late');this.clockEl=h('div',{class:'clock',html:'<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#0b1326" stroke="#c9993f" stroke-width="5"/>'+Array.from({length:12},(_,i)=>`<path d="M0-38V-32" stroke="#f4ecd8" stroke-width="3" transform="rotate(${i*30})"/>`).join('')+'<path class="hh" d="M0 5V-22" stroke="#f4ecd8" stroke-width="5" stroke-linecap="round"/><path class="mm" d="M0 8V-32" stroke="#f4ecd8" stroke-width="3.4" stroke-linecap="round"/><path class="ss" d="M0 12V-35" stroke="#7fe3c4" stroke-width="1.6"/><circle r="3.4" fill="#c9993f"/></svg>'});
-    const board=h('div',{class:'board',role:'group','aria-label':'Chalkboard in the lobby. Today: lucky cues, hot soup, bad puns.'},BOARD.map(l=>h('div',{},[...l].map(c=>c===' '?' ':h('button',{type:'button',tabindex:'-1',onclick:e=>this.letter(c,e.currentTarget)},c)))));return h('div',{class:'lobby'},board,h('div',{css:'display:grid;gap:.6rem;justify-items:center'},this.clockEl,sign));
+    const board=h('div',{class:'board',role:'group','aria-label':'Chalkboard in the lobby. Today: lucky cues, hot soup, bad puns.'},BOARD.map(l=>h('div',{},[...l].map(c=>c===' '?h('i',{class:'sp'}):h('button',{type:'button',tabindex:'-1',onclick:e=>this.letter(c,e.currentTarget)},c)))));return h('div',{class:'lobby'},board,h('div',{css:'display:grid;gap:.6rem;justify-items:center'},this.clockEl,sign));
   }
   runClock(dt){
     if(!this.clockEl||!this.clockEl.isConnected)return;if(this.back>0){this.back-=dt;this.spun=(this.spun||0)-dt*(this.back>1?5200:5200*Math.max(0,this.back))}else if(this.spun){this.spun=Math.abs(this.spun)<20?0:this.spun*Math.exp(-2.2*dt)}

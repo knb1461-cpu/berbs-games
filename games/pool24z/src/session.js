@@ -85,6 +85,8 @@ export class Session{
     if(h.kind==='place'){this.set1=true;if(y.spotOk)this.app.sound.play('tap')}else if(h.kind==='pull')y.letGo();else if(h.kind==='orbit'&&Math.hypot(p.x-p.sx,p.y-p.sy)<6)this.tap&&this.tap(p);
   }
   drop(){if(this.reel)return;this.held=null;this.play.cancel()}
+  // Nice to have: everything also works without a wheel
+  wheel(dy){if(!this.paused)this.act('zoom',Math.exp(clamp(-dy,-120,120)*.0012))}
 
   // ── keys and buttons ──
   key(e,k){

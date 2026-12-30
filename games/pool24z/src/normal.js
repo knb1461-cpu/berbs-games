@@ -12,8 +12,8 @@ const CUES={rookie:'maple',regular:'rosewood',expert:'carbon'},NAMES={solid:'Sol
 export class Normal extends Session{
   constructor(app,{rival='regular',best=1,resume=null}={}){
     super(app,'normal');const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
-    this.match=new Match(resume?resume.match:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(resume)this.match.down=resume.match.down;app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
-    if(resume&&resume.balls&&resume.balls.length){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
+    const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
+    if(resume&&!next){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
     this.store();this.later(.2,()=>this.turn());
   }
   rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}

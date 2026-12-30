@@ -90,10 +90,11 @@ export class App{
   }
 
   // ── where to ──
-  enter(stage){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=stage;this.paused=false;this.layout()}
-  welcome(){this.enter(new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+  // make: a stage, or a function that makes one. The old stage tidies up first. Otherwise it would switch off what the new one has just set.
+  enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=null;this.stage=typeof make==='function'?make():make;this.paused=false;this.layout()}
+  welcome(){this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
   home(){
-    this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
+    this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
     if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
     this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
   }
@@ -102,14 +103,15 @@ export class App{
   setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
   async leaveTo(where){
     if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
-    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.enter(new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
+    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
   }
   async start(mode,o={}){
     const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
     if(!o.resume){this.data.resume=null}await this.dress(this.gear);this.ui.close();this.bits.clear();
-    if(mode==='normal')this.enter(new Normal(this,o));
-    else{const m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this);this.enter(new m(this,o))}
-    if(this.stage.ready)this.stage.ready();this.ui.hud.inert=false;this.layout();
+    let m=Normal;if(mode!=='normal'){m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this)}
+    try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
+    catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
+    this.ui.hud.inert=false;this.layout();
   }
   async modeOf(mode){if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
   resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}

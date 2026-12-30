@@ -7,6 +7,7 @@ import {MINT,GOLD} from './play.js';
 import {viewGoal} from './cameras.js';
 import {Session} from './session.js';
 import {PRESETS,study,spinText,diamonds,tidy,challenge} from './coach.js';
+import {layout} from './stored.js';
 import {h,icon} from './dom.js';
 import {chip} from './ui.js';
 
@@ -113,8 +114,8 @@ export class Practice extends Session{
     if(this.play.phase==='place')this.act('confirm');if(d.layouts[i])this.ui.ask({title:`Replace layout ${i+1}?`,text:'The layout that is stored there now will be gone.',buttons:[['Replace',true,'main'],['Cancel',false]]}).then(ok=>ok&&go());else go();
   }
   load(i){
-    this.folded=true;const l=this.app.save.data.layouts[i];if(!l||this.busy)return;const seen=new Set(),balls=(Array.isArray(l.balls)?l.balls:[]).filter(b=>b&&Number.isInteger(b.id)&&b.id>=0&&b.id<16&&!seen.has(b.id)&&seen.add(b.id)&&Math.abs(b.x)<=HX&&Math.abs(b.z)<=HZ);
-    this.play.lay(balls,i+5,{face:true});const t=l.target;this.target=t&&Number.isFinite(t.x+t.z+t.r)?{x:clamp(t.x,-HX,HX),z:clamp(t.z,-HZ,HZ),r:clamp(t.r,.05,.3)}:null;this.task=null;this.shown=null;this.last=null;this.preset='';this.edit=false;this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Layout ${i+1}.`,'',2);
+    this.folded=true;const l=layout(this.app.save.data.layouts[i]);if(!l||this.busy)return;
+    this.play.lay(l.balls,i+5,{face:true});this.target=l.target;this.task=null;this.shown=null;this.last=null;this.preset='';this.edit=false;this.sel=-1;this.push();this.turn();this.app.sound.play('tap');this.say(`Layout ${i+1}.`,'',2);
   }
   // In a narrow window the panel hides behind one button, because it would lie on the table
   tools(){

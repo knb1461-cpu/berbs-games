@@ -18,7 +18,9 @@ export class Lessons extends Session{
     this.ui.hud.append(this.bar=h('div',{class:'lesson'}));
   }
   ready(){this.open(this.n)}
-  leave(){this.bar.remove();super.leave()}
+  leave(){this.bar.remove();this.ui.hud.style.removeProperty('--bar');super.leave()}
+  // The bar at the top can have more than one line. The buttons below it make room.
+  resize(){const t=this.bar.offsetHeight;if(!t||t===this.tall)return;this.tall=t;this.ui.hud.style.setProperty('--bar',t+'px');this.app.layout()}
   get q(){return LESSONS[this.n].steps[this.k]}
   get camera(){return this.view||this.set.camera}
   area(){const a=this.ui.area(),r=this.bar.getBoundingClientRect();if(r.height)a[1]=Math.max(a[1],r.bottom+6);return a}
@@ -50,7 +52,7 @@ export class Lessons extends Session{
   go(){const k=this.later1();if(k>=0)this.open(k);else this.match()}
   match(){this.app.start('normal',{rival:'rookie',best:1})}
   reward(){
-    const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;app.sound.play('coin');
+    const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
     let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
     app.ui.results({over:'All six lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
   }
@@ -82,7 +84,7 @@ export class Lessons extends Session{
       const was=document.activeElement&&this.bar.contains(document.activeElement)?document.activeElement.dataset.k:null,b=e=>{if(!this.ui.byKeys)e.currentTarget.blur()};
       this.bar.replaceChildren();put(this.bar,[h('div',{class:'steps',role:'group','aria-label':'Lessons'},LESSONS.map((l,i)=>h('button',{type:'button',data:{k:i},class:(i===this.n?'on ':'')+(d[i]?'ok1':''),title:l.name,'aria-label':`Lesson ${i+1}: ${l.name}${d[i]?', done':''}`,'aria-current':i===this.n?'step':null,onclick:e=>{b(e);this.app.sound.play('click');this.open(i)}},d[i]&&i!==this.n?icon('check'):i+1))),
         h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
-      if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}const t=this.bar.offsetHeight;if(t!==this.tall){this.tall=t;this.app.layout()}
+      if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}this.resize();
     });
     const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;
   }

@@ -2,6 +2,7 @@
 // Every change keeps the save before it as a second copy. Every payout has a number and is paid once.
 import {START,ITEMS,PAY,CHALLENGES} from './data.js';
 import {random,hash,clamp} from './math.js';
+import {openGame,lastMode,layout} from './stored.js';
 
 export const KEY='pool24z.save.1',BACKUP=KEY+'.backup',VERSION=1;
 const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -13,14 +14,14 @@ export const blank=()=>({
   lessons:[0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
   stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false
 });
-const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'};
-export const item=(kind,id)=>(ITEMS[kind]||[]).find(i=>i.id===id);
+const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'},CHOICES={quality:['auto','low','mid','high'],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
+export const item=(kind,id)=>Array.isArray(ITEMS[kind])?ITEMS[kind].find(i=>i.id===id):undefined;
 
 // Takes what is usable from a stored save and fills the gaps. Anything strange becomes the normal value.
 export function repair(raw){
   const o=blank();if(!is(raw)||raw.v!==VERSION)return null;const num=(v,d,lo=0,hi=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,lo,hi):d;
   o.n=num(raw.n,0);o.coins=Math.floor(num(raw.coins,o.coins));o.earned=Math.floor(num(raw.earned,0));
-  if(is(raw.settings))for(const k in o.settings)if(typeof raw.settings[k]===typeof o.settings[k])o.settings[k]=raw.settings[k];
+  if(is(raw.settings))for(const k in o.settings){const v=raw.settings[k];if(typeof o.settings[k]==='number')o.settings[k]=num(v,o.settings[k],0,1);else if(CHOICES[k]?CHOICES[k].includes(v):typeof v==='boolean')o.settings[k]=v}
   for(const k in o.owned)if(is(raw.owned)&&Array.isArray(raw.owned[k]))for(const id of raw.owned[k])if(item(k,id)&&!o.owned[k].includes(id))o.owned[k].push(id);
   for(const k in KINDS){const g=KINDS[k];if(is(raw.gear)&&o.owned[k].includes(raw.gear[g]))o.gear[g]=raw.gear[g]}
   if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(is(s.gear)&&Object.keys(KINDS).every(k=>o.owned[k].includes(s.gear[KINDS[k]])))o.sets[i].gear=clone(s.gear)});
@@ -29,7 +30,7 @@ export function repair(raw){
   for(let i=1;i<=30;i++){if(is(raw.secrets)&&raw.secrets[i])o.secrets[i]=num(raw.secrets[i],1,1,9e15);if(is(raw.hints)&&raw.hints[i])o.hints[i]=num(raw.hints[i],1,1,2)}
   if(is(raw.daily)&&typeof raw.daily.day==='string'&&Array.isArray(raw.daily.list))o.daily={day:raw.daily.day,list:raw.daily.list.filter(c=>is(c)&&CHALLENGES.some(q=>q.id===c.id)).slice(0,3).map(c=>({id:c.id,have:num(c.have,0),got:c.got===true,seen:Array.isArray(c.seen)?c.seen.filter(s=>typeof s==='string').slice(0,20):[]}))};
   for(const k in o.best)o.best[k]=Math.floor(num(raw.best&&raw.best[k],0));if(is(raw.stats)){for(const k of ['racks','wins','crazy','china','pots'])o.stats[k]=num(raw.stats[k],0);if(is(raw.stats.won))for(const k in o.stats.won)o.stats.won[k]=num(raw.stats.won[k],0)}
-  if(is(raw.last))o.last=clone(raw.last);if(is(raw.resume))o.resume=clone(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>is(raw.layouts[i])?clone(raw.layouts[i]):null);
+  o.last=lastMode(raw.last);o.resume=openGame(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>layout(raw.layouts[i]));
   if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;
   return o;
 }

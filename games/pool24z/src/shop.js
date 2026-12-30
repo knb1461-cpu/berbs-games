@@ -80,7 +80,7 @@ export class Shop{
     const ok=await a.ui.ask({title:`Buy ${i.name}?`,text:`${fmt(i.price)} coins. You have ${fmt(s.data.coins)}, so ${fmt(s.data.coins-i.price)} are left.`,buttons:[['Buy',true,'main'],['Not now',false]]});this.busy=false;if(!ok)return;const r=s.buy(k,i.id);
     if(r==='ok'){a.sound.play('cash');a.say(`${i.name} is yours.`,'good')}else{a.sound.play('no');a.say(r==='owned'?'You already have it.':r==='poor'?'Not enough coins.':'That is not for sale.','foul')}this.draw();const e=a.ui.screen.querySelector('[data-k="b-Equip"]');if(e&&a.ui.byKeys)e.focus();
   }
-  visit(){const a=this.app;a.sound.play('click');a.enter(new Visit(a,this));a.stage.open()}
+  visit(){const a=this.app;a.sound.play('click');a.enter(()=>new Visit(a,this));a.stage.open()}
   // Back from a look around
   again(){const a=this.app;a.enter(this);this.draw()}
   // Three sets with names
