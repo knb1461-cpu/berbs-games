@@ -3,7 +3,8 @@
 // Time 0 is the moment the cue ball touches the rack. Works without a browser.
 import {R,HX,HZ,POCKETS} from '../table.js';
 import {STILL,MOVING,FALLING,POTTED} from '../physics.js';
-import {clamp,mix,ease,part,random} from '../math.js';
+import {Q,clamp,mix,ease,part,random} from '../math.js';
+import {axes} from './pose.js';
 
 export const RATE=120,DT=1/RATE;
 // Where all sixteen balls are, 120 times a second
@@ -57,8 +58,11 @@ export class Rig{
   // Something wide comes through: balls inside of the circle are shoved out of its way. at(t) → [x, z, its speed x, z]
   shove(from,to,at,r,k=1){return this.push(from,to,(s,dt,t)=>{const [x,z,ux=0,uz=0]=at(t);for(let i=0;i<16;i++)if(s.on(i)){let dx=s.x[i]-x,dz=s.z[i]-z,d=Math.hypot(dx,dz);if(d>=r+R)continue;if(d<1e-4){dx=0;dz=1;d=1}const nx=dx/d,nz=dz/d,v=(s.vx[i]-ux)*nx+(s.vz[i]-uz)*nz,want=(r+R-d)*9*k+.12;if(v<want)this.move(i,s.vx[i]+nx*(want-v),s.vz[i]+nz*(want-v))}})}
   // ── led balls ──
-  // fn(t) → [x, y, z]. spin: turns per second around the vertical axis, for a ball that stands and spins
+  // fn(t) → [x, y, z]. spin: turns per second around the vertical axis, for a ball that stands and spins.
+  // path[i].still = true: it is carried and does not roll. path[i].under = true: it rolls along something above it
   guide(i,fn,spin=null){const s=this.sim,[x,z,y]=this.where(i);s.take(i);const p=fn(this.t)||[x,y,z];this.path[i]={x:p[0],y:p[1],z:p[2],fn,spin,state:MOVING};return this}
+  // Turns a led ball until its number looks along d. up: where the top of the number points then
+  face(i,d,up,from,to){let q0=null;const q1=Q.mul(axes(d,up),Q.axis(0,1,0,Math.PI/2)),n=i*4;return this.push(from,to+DT,(s,dt,t)=>{if(!q0)q0=[...s.q.subarray(n,n+4)];const q=Q.blend(q0,q1,ease.both(part(from,to,t)));for(let j=0;j<4;j++)s.q[n+j]=q[j]})}
   // Gives a led ball back to the physics, with a speed
   free(i,vx=0,vz=0){const w=this.path[i],s=this.sim;if(!w)return this;this.path[i]=null;s.x[i]=w.x;s.y[i]=Math.max(s.r[i],w.y);s.z[i]=w.z;s.state[i]=MOVING;s.vy[i]=0;s.hole[i]=-1;this.move(i,vx,vz);return this}
   // Takes balls out of the physics gently: each one rolls out over a few centimeters and waits there for its turn. Nobody can bump
@@ -77,7 +81,7 @@ export class Rig{
     s.step();const now=this.t=s.time-this.t0;
     for(let i=0;i<16;i++){
       const w=this.path[i];if(!w||w.gone)continue;const p=w.fn(now);if(!p)continue;const dx=p[0]-w.x,dz=p[2]-w.z,r=s.r[i];w.x=p[0];w.y=p[1];w.z=p[2];
-      s.wx[i]=dz/r/dt;s.wz[i]=-dx/r/dt;s.wy[i]=w.spin?w.spin(now)*Math.PI*2:0;s.turn(i,dt);s.wx[i]=s.wy[i]=s.wz[i]=0;
+      const roll=w.still?0:w.under?-1:1;s.wx[i]=roll*dz/r/dt;s.wz[i]=-roll*dx/r/dt;s.wy[i]=w.spin?w.spin(now)*Math.PI*2:0;s.turn(i,dt);s.wx[i]=s.wy[i]=s.wz[i]=0;
     }
     for(;this.seen<s.log.length;this.seen++){const e=s.log[this.seen];this.log.push({...e,t:e.t-this.t0});if(e.type==='down'&&e.a>0)this.down.push({id:e.a,t:e.t-this.t0,k:e.b})}
     this.tape.add(s,this.path);
@@ -117,12 +121,29 @@ export function schedule(rnd,list,beats,o){
   if(o.last&&home.has(o.last.id))out.push(pick([o.last.id],lastK,o.last.time,true));
   return out;
 }
+// The way to a place: along the cloth, or with a hop that begins and ends straight up and down, so that close neighbors stay untouched
+const leap=(a,b,from,d,high)=>t=>{const u=part(from,from+d,t),e=ease.both(high?part(.1,.86,u):u);return [mix(a.x,b.x,e),R+hop(high,u),mix(a.z,b.z,e)]};
+// Brings many balls to new places, and nobody touches anybody. list: where they are now, goals: [{id, x, z}] in the order in which they
+// should go, starts: possible times, time(way): how long one needs, highs: how high it may hop. Gives a plan for carry().
+export function settle(list,goals,{starts,time,highs}){
+  const home=new Map(list.map(q=>[q.id,q])),near=(2*R*.985)**2,t0=starts[0],most=Math.max(...goals.map(g=>time(9))),N=Math.ceil((starts[starts.length-1]+most+.1-t0)/DT)+1,plan=[],todo=goals.filter(g=>home.has(g.id)).map((g,i)=>({...g,i}));
+  const trace=f=>{const a=new Float32Array(N*3);for(let n=0;n<N;n++)a.set(f(t0+n*DT),n*3);return a},stay=new Map(list.map(q=>[q.id,trace(()=>[q.x,R,q.z])]));
+  const gap=(id,a,skip,enough)=>{let low=9;for(const [i,b] of stay){if(i===id||skip&&skip.has(i))continue;for(let n=0;n<N*3;n+=3){const x=a[n]-b[n],y=a[n+1]-b[n+1],z=a[n+2]-b[n+2],d=x*x+y*y+z*z;if(d<low){low=d;if(low<enough)return low}}}return low};
+  const ways=g=>{const h=home.get(g.id),d=time(Math.hypot(h.x-g.x,h.z-g.z)),k=Math.min(Math.max(0,starts.length-4),g.i>>1),l=[];for(const high of highs)for(const from of [...starts.slice(k),...starts.slice(0,k).reverse()])l.push({from,d,high,at:leap(h,g,from,d,high)});return l};
+  const take=(g,w,a)=>{stay.set(g.id,a);plan.push({id:g.id,from:w.from,to:w.from+w.d,at:w.at,lip:true,x:g.x,z:g.z});todo.splice(todo.indexOf(g),1)};
+  while(todo.length){
+    let some=false;for(const g of [...todo])for(const w of ways(g)){const a=trace(w.at);if(gap(g.id,a,null,near)>=near){take(g,w,a);some=true;break}}if(some)continue;
+    // everybody waits for somebody else: the first one jumps late, and whoever stands on its place has to leave before it lands
+    const g=todo[0],on=new Set(todo.filter(q=>q!==g&&Math.hypot(home.get(q.id).x-g.x,home.get(q.id).z-g.z)<2.1*R).map(q=>q.id));let best=null;for(const w of ways(g).reverse()){const a=trace(w.at),d=gap(g.id,a,on,0);if(!best||d>best.d)best={d,w,a};if(d>=near)break}take(g,best.w,best.a);
+  }
+  return plan;
+}
 // The way of one more ball (usually the cue ball) to a place, while the others follow their plan: it starts at the first of the given
 // times at which it touches nobody, and hops if it has to. list: where the others wait. Gives {from, at}
-export function between(a,b,starts,d,list,plan,until){
-  const home=new Map(list.map(q=>[q.id,q])),near=(2*R)**2,go=(from,high)=>({from,at:t=>{const e=ease.both(part(from,from+d,t));return [mix(a.x,b.x,e),R+hop(high,e),mix(a.z,b.z,e)]}});
-  const clear=w=>{for(let t=starts[0];t<until;t+=1/60){const p=w.at(t);for(const g of plan){const h=home.get(g.id),q=t<g.from?[h.x,R,h.z]:t>g.to&&!g.lip?null:g.at(t);if(q&&(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2<near)return false}}return true};
-  for(const high of [0,.08,.14,.22])for(const t of starts){const w=go(t,high);if(clear(w))return w}return go(starts[starts.length-1],.3);
+export function between(a,b,starts,d,list,plan,until,highs=[0,.08,.14,.22]){
+  const home=new Map(list.map(q=>[q.id,q])),near=(2*R)**2,go=(from,high)=>({from,at:leap(a,b,from,d,high)});
+  const clear=w=>{for(let t=starts[0];t<until;t+=DT){const p=w.at(t);for(const g of plan){const h=home.get(g.id),q=t<g.from?[h.x,R,h.z]:t>g.to&&!g.lip?null:g.at(t);if(q&&(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2<near)return false}}return true};
+  for(const high of highs)for(const t of starts){const w=go(t,high);if(clear(w))return w}return go(starts[starts.length-1],highs[highs.length-1]+.08);
 }
 // Puts such a plan into action for the balls in it
 export function carry(rig,plan){

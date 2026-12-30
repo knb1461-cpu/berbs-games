@@ -5,8 +5,13 @@ import {Sim,cueSpeed,FALLING,POTTED} from '../physics.js';
 import {setTwist,clearTwist} from '../twists.js';
 import {Tape,Rig,DT} from './tape.js';
 import * as finale from './moves-finale.js';
+import * as cloth from './moves-cloth.js';
+import * as cue from './moves-cue.js';
+import * as subway from './moves-subway.js';
+import * as lift from './moves-lift.js';
+import * as wall from './moves-wall.js';
 
-export const LEADIN=.5,TRIES=4,MOVES={finale};
+export const LEADIN=.5,TRIES=4,MOVES={finale,cloth,cue,subway,lift,wall};
 const gone=s=>s===FALLING||s===POTTED;
 // The first contact of a shot, if there is one: runs a copy
 export function contact(start,cmd){

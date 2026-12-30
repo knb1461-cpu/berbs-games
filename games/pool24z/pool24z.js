@@ -115,7 +115,7 @@ def('gl.js',()=>{
 class GPU{
 constructor(canvas){
 this.canvas=canvas;this.all=new Set();this.lost=false;this.onlost=this.onback=null;this.calls=0;this.tris=0;
-const gl=this.gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'high-performance'});
+const gl=this.gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true,stencil:true,powerPreference:'high-performance'});
 if(!gl)throw new Error('no-webgl2');
 this.start();
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.onlost&&this.onlost()});
@@ -1047,11 +1047,19 @@ s*=1.-.9*vUV.y;l+=(l*.55+.06)*pow(1.-nv,2.5)*vUV.y;                      // fur 
 #endif
 o=done(a*(1.-metal)*l+F*s+a*glow,vP);o.a=uTint.a;
 }`;
-const clothVS=FRAME+`
+const clothV=o=>o+FRAME+`
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;out vec3 vP,vN,vQ;uniform mat4 uModel;
-void main(){vec4 p=uModel*vec4(aP,1);vP=p.xyz;vQ=aP;vN=mat3(uModel)*aN.xyz;
+#ifdef BONES
+uniform mat4 uBone[BONES];
+#endif
+void main(){mat4 m=uModel;
+#ifdef BONES
+m=m*uBone[int(aN.w*127.+.5)];
+#endif
+vec4 p=m*vec4(aP,1);vP=p.xyz;vQ=aP;vN=mat3(m)*aN.xyz;
 if(Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
 gl_Position=VP*vec4(vP,1);}`;
+const FOLD=40,clothVS=clothV(''),foldVS=clothV('#define BONES '+FOLD+'\n');
 const clothFS=COMMON+`
 in vec3 vP,vN,vQ;out vec4 o;uniform sampler2D uFelt;uniform float uWear;
 #ifdef SHADOW
@@ -1081,7 +1089,7 @@ void main(){vO=aP;vN=turn(iQ,aP);vec3 c=iP.xyz;if(Wave.z!=0.&&c.y>-.03){float d=
 vP=c+vN*iP.w;vI=vec4(iI.xyz,iP.w);gl_Position=VP*vec4(vP,1);}`;
 const ballFS=(o='')=>o+COMMON+`
 in vec3 vP,vN,vO;flat in vec4 vI;out vec4 o;
-uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uPal[16];uniform vec4 uBall[16];uniform float uDots;uniform vec3 uBare;
+uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uPal[16];uniform vec4 uBall[16];uniform float uDots,uPit;uniform vec3 uBare;   // uPit 1: there is a deep hole instead of a table
 #ifdef SHADOW
 ${SUN}
 #endif
@@ -1148,13 +1156,13 @@ float low=clamp(.5-n.y*.5,0.,1.),gap=clamp((vP.y)/rad*.5,0.,1.),onTable=step(-.0
 vec3 bounce=Cloth.rgb*(LampC.rgb*E+Up.rgb*.4)*low*(.25+.6*gap)*onTable,sky=around(n)*mix(1.,.35+.65*(n.y*.5+.5),onTable);
 vec3 light=(LampC.rgb*E*di*1.12+sky*.8)*near1+bounce*near1;
 float nv=max(dot(n,v),0.),fr=.045+.955*pow(1.-nv,5.);vec3 f0=mix(vec3(.045),s.a,s.metal),F=f0+(1.-f0)*pow(1.-nv,5.)*(1.-s.rough);
-vec3 m;if(r.y<0.&&onTable>.5){float t=vP.y/-r.y;vec3 h=vP+r*t;float on=step(abs(h.x),HX+.05)*step(abs(h.z),HZ+.05);m=mix(env(r,s.rough),Cloth.rgb*(LampC.rgb*lampE(h,vec3(0,1,0))+Up.rgb*.4)*smoothstep(0.,rad*1.3,t+rad*.25),on);}else m=env(r,s.rough);
+vec3 m;if(r.y<0.&&onTable>.5){float t=vP.y/-r.y;vec3 h=vP+r*t;float on=step(abs(h.x),HX+.05)*step(abs(h.z),HZ+.05);m=mix(env(r,s.rough),Cloth.rgb*(1.-uPit*.97)*(LampC.rgb*lampE(h,vec3(0,1,0))+Up.rgb*.4)*smoothstep(0.,rad*1.3,t+rad*.25),on);}else m=env(r,s.rough);
 if(hit>=0){vec3 h=vP+r*hitT,hn=normalize(h-uBall[hit].xyz);m=mix(m,uPal[hit]*(LampC.rgb*E*max(0.,hn.y*.6+.4)+.02)+LampC.rgb*lampSeen(h,reflect(r,hn),.03)*2.5,.92);}
 float spec=lampSeen(vP,r,s.rough*s.rough*1.6+.0015)*(1.-.0*nv)*near1;
 vec3 c=s.a*(1.-s.metal)*light+F*(m*mix(1.,near1,.6)+LampC.rgb*spec*(s.metal>.1?4.2:9.))*mix(.4,1.,s.coat);
 if(s.soft>0.)c+=s.a*LampC.rgb*E*(.22*pow(1.-nv,2.)+.18*max(0.,-dl))*s.soft;
 if(s.metal>.1)c+=LampC.rgb*lampSeen(vP,r,.0015)*.35;
-c+=s.glow*mix(1.,.6,onTable);c*=mix(1.,.16,smoothstep(-.02,-.11,vP.y)*(1.-inside));c=mix(c,c*.55,inside);
+c+=s.glow*mix(1.,.6,onTable);c*=mix(1.,.16,smoothstep(-.02,-.11,vP.y)*(1.-inside)*(1.-uPit))*mix(1.,exp(min(0.,vP.y)*1.1),uPit);c=mix(c,c*.55,inside);
 o=done(c,vP);o.a=alpha;if(alpha<1.){o.rgb=mix(uBare,o.rgb,.45);o.a=mix(alpha*.55,min(1.,alpha*1.6),pow(1.-nv,2.));}
 }`;
 const cueVS=FRAME+`
@@ -1220,7 +1228,7 @@ float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(has
 ${body}
 void main(){vec3 v=normalize(Eye.xyz-vP);vec4 c=pane(vUV,vP,v);if(Down.w>.5&&c.a<.5)discard;o=done(c.rgb/max(c.a,.001),vP);o=vec4(o.rgb*c.a,c.a);}`;
 const depthFS=`void main(){}`;
-return {FRAME,ballFS,ballVS,clothFS,clothVS,cueFS,cueVS,depthFS,flatFS,flatVS,kitFS,kitVS,paneFS,skyFS,skyVS,spriteFS,spriteVS}});
+return {FOLD,FRAME,ballFS,ballVS,clothFS,clothVS,cueFS,cueVS,depthFS,flatFS,flatVS,foldVS,kitFS,kitVS,paneFS,skyFS,skyVS,spriteFS,spriteVS}});
 def('view.js',()=>{
 const {GPU,Program,Shape,Texture,Target}=$('gl.js');
 const {Mesh,hex,LAYOUT}=$('mesh.js');
@@ -1271,7 +1279,7 @@ add(x,y,z,size,r,g,b,a,kind=0,turn=0,flip=0,wide=1){if(this.n>=this.max)return;c
 class View{
 constructor(el){
 const gpu=this.gpu=new GPU(el),gl=gpu.gl;this.el=el;this.time=0;this.frame=new Float32Array(68);this.vp=new Float32Array(16);this.back=new Float32Array(16);this.v=new Float32Array(16);this.p=new Float32Array(16);
-this.eye=[0,1,2];this.shift=[0,0];this.level='mid';this.wave=[0,0,0,0];this.glow=new Float32Array(16).fill(1);this.tint=[1,1,1,1];this.one=M4.one();this.lampSwing=[0,0];this.lampOn=1;this.flash=0;this.w=this.h=1;this.cloth=[.02,.2,.08];
+this.eye=[0,1,2];this.shift=[0,0];this.level='mid';this.wave=[0,0,0,0];this.glow=new Float32Array(16).fill(1);this.tint=[1,1,1,1];this.one=M4.one();this.lampSwing=[0,0,0,0,0,0];this.lampOn=1;this.flash=0;this.w=this.h=1;this.cloth=[.02,.2,.08];
 this.ubo={gpu,make:()=>{this.ub=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferData(gl.UNIFORM_BUFFER,272,gl.DYNAMIC_DRAW)},free(){}};gpu.keep(this.ubo);
 this.programs={};this.flats=new Flats(gpu);this.sprites=new Sprites(gpu,QUALITY.high.particles+260);
 this.felt=new Texture(gpu,{w:256,h:256,repeat:true,source:felt()});this.noise=new Texture(gpu,{kind:'3d',w:32,h:32,d:32,repeat:true,source:noise3()});this.nums=new Texture(gpu,{w:1024,h:1024,source:numbers()});
@@ -1308,10 +1316,10 @@ this.params=new Float32Array(16);this.glow.fill(1);const x=room.look&&room.look.
 }
 repaint(){if(this.room?.sign)this.room.sign.put(this.room.signCanvas)}
 look(){return this.room?.def.look||{}}
-fill(vp,eye,photo=false){
-const f=this.frame,L=this.look(),l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
+fill(vp,eye,photo=false,L=this.look()){
+const f=this.frame,l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
 const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],kl=Math.hypot(...key.d)||1;
-set(16,...eye,this.time);set(20,this.lampSwing[0],LAMP.y+(this.lampSwing[2]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62);set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
+set(16,...eye,this.time);set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62);set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
 set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
 const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
 }
@@ -1353,11 +1361,11 @@ draw(scene,area=null){
 const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
 const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
 this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-this.collect(scene);
+this.collect(scene);if(scene.first)scene.first(this);
 if(!scene.bare)this.drawTable(scene,o);
 this.drawBalls(scene);this.drawCues(scene);
-const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&this.eye[1]<LAMP.y+.12+lift;   // lift: a lamp that swings far also rises
-if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y+lift,this.lampSwing[1],Q.euler(this.lampSwing[1]*.7,0,-this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
+const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&(scene.lampSeen||this.eye[1]<LAMP.y+.12+lift);   // lift: a lamp that swings far also rises
+if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y+lift,this.lampSwing[1],Q.euler(-this.lampSwing[1]*.7,0,this.lampSwing[5]||this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
 if(scene.solid)scene.solid(this);
 if(!scene.alone)this.drawRoom(this.eye,this.vp,false);
 g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
@@ -1368,7 +1376,7 @@ this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top'
 g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
 }
 drawTable(scene,o){
-const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25))}
+const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25))}
 if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
 g.blend('darken');this.drawFlats('dark');g.blend('off');
 }
@@ -1383,18 +1391,18 @@ if(s)for(let i=0;i<16;i++){
 const st=s.state[i];if(st===OFF)continue;let x,y,z,tray=0;const r=s.r[i];
 if(st===POTTED){const k=scene.tray?scene.tray(i):null;if(!k)continue;[x,y,z]=k;tray=1}else{scene.at(i,at);[x,y,z]=at}
 const o=n++*12,q=i*4;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=r;d[o+4]=s.q[q];d[o+5]=s.q[q+1];d[o+6]=s.q[q+2];d[o+7]=s.q[q+3];d[o+8]=i;d[o+9]=1;d[o+10]=tray;d[o+11]=0;
-if(!tray){bp[q]=x;bp[q+1]=y;bp[q+2]=z;bp[q+3]=st===FALLING?0:r;if(st!==FALLING&&y<.6&&!scene.bare){const h=clamp((y-r)/.25,0,1);f.shadow(x,z,r,.86*(1-h),h);const dx=(x-clamp(x,-.5,.5))*.07,dz=z*.09;f.shadow(x+dx*(1+h*4),z+dz*(1+h*4),r*(1.15+h*2),.42*(1-h*.6),h)}}
+if(!tray){bp[q]=x;bp[q+1]=y;bp[q+2]=z;bp[q+3]=st===FALLING?0:r;if(st!==FALLING&&y<.6&&!scene.bare&&!scene.noShade){const h=clamp((y-r)/.25,0,1);f.shadow(x,z,r,.86*(1-h),h);const dx=(x-clamp(x,-.5,.5))*.07,dz=z*.09;f.shadow(x+dx*(1+h*4),z+dz*(1+h*4),r*(1.15+h*2),.42*(1-h*.6),h)}}
 }
 if(scene.more)n=scene.more(d,n);                                     // balls that are not part of the game: title, shop, shows
 this.ballCount=n;f.stamp=(f.stamp||0)+1;
 }
-drawBalls(){
+drawBalls(scene){
 if(!this.ballCount)return;const lv=this.level,sh=this.balls[lv],mirror=(this.detail>0?'#define MIRROR\n':'')+this.shade();sh.fillEach(this.ballData,this.ballCount*12);
-this.program('ball'+mirror,S.ballVS,S.ballFS(mirror)).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:this.set,uPal:this.pal,uBall:this.ballPos,uDots:this.dots||0,uBare:[1,1,1],...(this.shade()?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});sh.draw(sh.count,0,this.ballCount);
+this.program('ball'+mirror,S.ballVS,S.ballFS(mirror)).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:this.set,uPal:this.pal,uBall:this.ballPos,uDots:this.dots||0,uPit:scene.noShade?1:0,uBare:[1,1,1],...(this.shade()?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});sh.draw(sh.count,0,this.ballCount);
 }
 drawGhost(gh){
 const d=this.gd||(this.gd=new Float32Array(12)),lv=this.level,sh=this.balls[lv];d.set([gh.x,gh.y??gh.r??R,gh.z,gh.r||R,...(gh.q||[0,0,0,1]),gh.id||0,gh.a??.5,0,0]);sh.fillEach(d,12);this.gpu.blend('mix');
-this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:this.noBalls||(this.noBalls=new Float32Array(64)),uDots:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
+this.program('ball',S.ballVS,S.ballFS('')).use({uEnv:this.env,uNum:this.nums,uNoise:this.noise,uSet:0,uPal:this.pal,uBall:this.noBalls||(this.noBalls=new Float32Array(64)),uDots:0,uPit:0,uBare:gh.color||[1,1,1]});sh.draw(sh.count,0,1);
 }
 drawCues(scene){
 if(!scene.cues||!scene.cues.length)return;const shape=this.cueMesh||(this.cueMesh=new Shape(this.gpu,cueShape(24))),p=this.program('cue',S.cueVS,S.cueFS),m=this.cm||(this.cm=new Float32Array(16));

@@ -25,21 +25,24 @@ const word=(g,t,x,y,size,color,{font=FONT,align='center',most=1e4}={})=>{g.font=
 
 // ── the honest scoreboard behind the table ──
 export const BOARD={x:.2,y:.47,z:-1.12,w:.92,h:.4};
-const boardMesh=make(m=>{
+const panelMesh=make(m=>{
   const {w,h}=BOARD,brass=()=>m.use('#c9993f',{r:.3,m:.9}),wood=()=>m.use('#3a2114',{r:.45,t:'wood'});
   m.use('#ffffff',{r:.75,t:'sign'});m.quad([-w/2,-h/2,.012],[w/2,-h/2,.012],[w/2,h/2,.012],[-w/2,h/2,.012],{uv:[0,0,1,1],cut:9});m.quad([w/2,-h/2,-.012],[-w/2,-h/2,-.012],[-w/2,h/2,-.012],[w/2,h/2,-.012],{uv:[0,0,1,1],cut:9});
   wood();m.box(0,h/2,0,w+.06,.032,.05,{bevel:.006});m.box(0,-h/2-.032,0,w+.06,.032,.05,{bevel:.006});for(const s of [-1,1])m.box(s*(w/2+.015),-h/2,0,.03,h,.05,{bevel:.006});
   brass();for(const s of [-1,1])for(const t of [-1,1])m.in(()=>m.lathe([[.012,0],[.012,.004],[.007,.008],[0,.009]],{sides:12}),s*(w/2+.015),t*(h/2+.016),.025,Math.PI/2);
-  const low=FLOOR-BOARD.y;for(const s of [-1,1]){wood();m.box(s*(w/2-.07),low+.03,-.03,.036,-low-h/2-.05,.036,{bevel:.004});m.box(s*(w/2-.07),low,-.03,.05,.034,.36,{bevel:.008})}m.rod([-(w/2-.07),low+.3,-.03],[w/2-.07,low+.3,-.03],.011,.011,{sides:8});
 });
-export function board(v,paper,{text,sub='DOWN FOR GOOD',hole=0,midnight=false,q=null,x=BOARD.x,y=BOARD.y,z=BOARD.z}){
+const standMesh=make(m=>{const {w,h}=BOARD,wood=()=>m.use('#3a2114',{r:.45,t:'wood'}),low=FLOOR-BOARD.y;for(const s of [-1,1]){wood();m.box(s*(w/2-.07),low+.03,-.03,.036,-low-h/2-.05,.036,{bevel:.004});m.box(s*(w/2-.07),low,-.03,.05,.034,.36,{bevel:.008})}m.rod([-(w/2-.07),low+.3,-.03],[w/2-.07,low+.3,-.03],.011,.011,{sides:8});
+});
+// The same board between two posts, so that it can turn over
+const pivotMesh=make(m=>{const {w}=BOARD,low=FLOOR-BOARD.y,X=w/2+.056;for(const s of [-1,1]){m.use('#3a2114',{r:.45,t:'wood'});m.box(s*X,low+.03,0,.034,-low+.02,.04,{bevel:.004});m.box(s*X,low,0,.05,.034,.36,{bevel:.008});m.use('#c9993f',{r:.3,m:.9});m.rod([s*(w/2+.02),0,0],[s*(X+.026),0,0],.011,.011,{sides:12})}m.rod([-X,low+.3,0],[X,low+.3,0],.011,.011,{sides:8})});
+export function board(v,paper,{text,sub='DOWN FOR GOOD',tall=.15,hole=0,midnight=false,q=null,pivot=false,x=BOARD.x,y=BOARD.y,z=BOARD.z,base=null}){
   const tex=paper.draw([text,sub,hole.toFixed(2),midnight].join(),(g,w,h)=>{
     const back=midnight?'#0a1730':'#1d2b26',ink=midnight?'#5fe0d0':'#f4ecd8',warm=midnight?'#8fd8ff':'#f0c878';g.fillStyle=back;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.03)';for(let i=0;i<60;i++)g.fillRect((i*137)%w,(i*53)%h,60,2);
     const [a,b]=text.split('/');for(const [t,x0] of [[a.padStart(2,' '),w*.27],[b.padStart(2,' '),w*.73]])for(const k of [0,1]){const cx=x0+(k-.5)*w*.175;g.fillStyle='#0b0f12';g.beginPath();g.roundRect(cx-w*.08,h*.1,w*.16,h*.62,14);g.fill();g.fillStyle='rgba(255,255,255,.055)';g.fillRect(cx-w*.08,h*.1,w*.16,h*.31);word(g,t[k],cx,h*.425,h*.62,ink);g.fillStyle='rgba(0,0,0,.75)';g.fillRect(cx-w*.08,h*.405,w*.16,3)}
-    word(g,'/',w*.5,h*.41,h*.5,warm);word(g,sub,w*.5,h*.86,h*.15,warm);
+    word(g,'/',w*.5,h*.41,h*.5,warm);word(g,sub,w*.5,h*.86,h*tall,warm);
     if(hole>0){g.globalCompositeOperation='destination-out';g.beginPath();const rnd=random(5);for(let i=0;i<=26;i++){const t=i/26*TAU,r=h*.33*hole*(i%2?1.14+rnd()*.3:.78+rnd()*.15),px=w*.5+Math.cos(t)*r,py=h*.45+Math.sin(t)*r;i?g.lineTo(px,py):g.moveTo(px,py)}g.fill();g.globalCompositeOperation='source-over'}
   });
-  put(v,'show board',boardMesh,matrix(x,y,z,q||[0,0,0,1]),{uSign:tex},v.shade());
+  put(v,'show board',panelMesh,matrix(x,y,z,q||[0,0,0,1]),{uSign:tex},v.shade());put(v,pivot?'show pivot':'show stand',pivot?pivotMesh:standMesh,base?matrix(...base):matrix(x,y,z),null,v.shade());
 }
 
 // ── the scorecard on its stick ──
@@ -74,9 +77,9 @@ export function ramp(v,k,u){
 // ── the giant ball ──
 const NUMBER=Q.mul(Q.axis(0,1,0,-Math.PI/2),Q.axis(1,0,0,Math.PI/2));   // the 8 looks down at the table
 // Balls with their own size, in the finish the player wears. list: [{x, y, z, r, q, id}]
-export function balls(v,list,mirror=true){
+export function balls(v,list,mirror=true,pit=0){
   const n=list.length;if(!n)return;const d=v.big||(v.big=new Float32Array(16*12)),sh=v.balls.high;list.forEach((b,i)=>d.set([b.x,b.y,b.z,b.r,...(b.q||NUMBER),b.id,1,0,0],i*12));sh.fillEach(d,n*12);
-  const o=(mirror&&v.detail>0?'#define MIRROR\n':'')+v.shade();v.gpu.blend('off');v.program('ball'+o,S.ballVS,S.ballFS(o)).use({uEnv:v.env,uNum:v.nums,uNoise:v.noise,uSet:v.set,uPal:v.pal,uBall:v.ballPos,uDots:0,uBare:[1,1,1],...(v.shade()?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});sh.draw(sh.count,0,n);
+  const o=(mirror&&v.detail>0?'#define MIRROR\n':'')+v.shade();v.gpu.blend('off');v.program('ball'+o,S.ballVS,S.ballFS(o)).use({uEnv:v.env,uNum:v.nums,uNoise:v.noise,uSet:v.set,uPal:v.pal,uBall:v.ballPos,uDots:0,uPit:pit,uBare:[1,1,1],...(v.shade()?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});sh.draw(sh.count,0,n);
 }
 export {NUMBER};
 
@@ -138,6 +141,20 @@ export function shaft(v,x,z,open,inside=null){
   gl.colorMask(false,false,false,false);gl.disable(gl.CULL_FACE);put(v,'show lid',lidMesh,matrix(x,y,z,undefined,HOLE*k,1,HOLE*k));gl.colorMask(true,true,true,true);gl.enable(gl.CULL_FACE);
   put(v,'show rim '+h.kind+h.color,rimMesh(h.kind,h.color),matrix(x,y,z,undefined,k,1,k));
 }
+// A hole in the table, as deep as you like. inside() draws what is down there; it is only seen through the opening. Then the opening
+// is closed with nothing but depth, so that whatever is drawn later stays out of it. Has to come before the table.
+export function hole(v,hx,hz,y,inside,x=0,z=0){
+  const gl=v.gpu.gl,lid=deep=>{gl.colorMask(false,false,false,false);gl.depthMask(deep);gl.disable(gl.CULL_FACE);put(v,'show seal',make(m=>{m.use('#000000');m.quad([-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1],{cut:9})}),matrix(x,y,z,undefined,hx,1,hz));gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.colorMask(true,true,true,true)};
+  gl.clear(gl.STENCIL_BUFFER_BIT);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.ALWAYS,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);lid(false);gl.stencilFunc(gl.EQUAL,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);inside();gl.disable(gl.STENCIL_TEST);lid(true);
+}
+// The same table a second time, upside down, with its cloth at height y. It is drawn in its own world, with its own lamp, so it looks as
+// good as the first one. o: {sim, at, tray} balls in the places of that world, extra() draws whatever else belongs to it
+const FLIP=[0,0,1,0],VP2=new Float32Array(16),M3=new Float32Array(16),HANG=[0,0,0,0];
+export const flipped=(q,out)=>{const r=Q.mul([0,0,-1,0],q);out[0]=r[0];out[1]=r[1];out[2]=r[2];out[3]=r[3];return out};
+export function second(v,x,y,z,o={}){
+  const f=v.flats,e=v.eye,keep=f.lists.dark,swing=v.lampSwing,on=v.lampOn,flap=v.flap;M4.mul(v.vp,M4.set(M3,x,y,z,FLIP,1,1,1),VP2);f.lists.dark=[];v.lampSwing=HANG;v.lampOn=o.light??1;v.flap=0;const L=v.look();v.fill(VP2,[x-e[0],y-e[1],e[2]-z],false,{...L,up:L.down,down:(L.up||[.2,.2,.24]).map(c=>c*1.5),key:{d:[.25,-1,.35],c:[.34,.29,.22]}});
+  if(o.sim)v.collect(o);v.drawTable({wear:1,live:true},v.room);if(o.sim)v.drawBalls({});if(o.extra)o.extra();f.lists.dark=keep;v.lampSwing=swing;v.lampOn=on;v.flap=flap;v.fill(v.vp,v.eye);
+}
 // Something round that throws a shadow from high up
 export function disc(v,kit,x,y,z,r){kit('').with({uModel:matrix(x,y,z,undefined,r,1,r,M2)});const gl=v.gpu.gl;gl.disable(gl.CULL_FACE);v.mesh('show lid',lidMesh).draw();gl.enable(gl.CULL_FACE)}
 
@@ -146,6 +163,9 @@ const oneCushion=i=>()=>{const m=new Mesh();m.use('#ffffff');cushion(m,i);return
 export const bare=v=>v.mesh('show bed',onlyBed);
 export const bedded=v=>v.mesh('show cloth',()=>clothMesh());
 export function cloth(v,shape,m,o={}){const sh=v.shade(),c=v.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:v.env,uFelt:v.felt,uModel:m,uWear:1,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{}),...o});shape.draw()}
+// The cloth of the table as something that flies: every strip of it hangs on its own bone
+export const FOLD=S.FOLD,LINKS='#define BONES '+FOLD+'\n';               // LINKS: the same for solid things that bend
+export function folded(v,build,bones){const sh=v.shade();v.program('fold'+sh,S.foldVS,sh+S.clothFS).use({uEnv:v.env,uFelt:v.felt,uModel:v.one,uBone:bones,uWear:1,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});v.mesh('show fold',build).draw()}
 // up(i) → [how high, how far tilted]
 export function cushions(v,up){
   for(let i=0;i<6;i++){const [y,a]=up(i),r=RAILS[i],q=Q.axis(r.tx,0,r.tz,a),mx=r.px+r.tx*r.l/2-r.nx*.05,mz=r.pz+r.tz*r.l/2-r.nz*.05,c=Q.spin(q,[mx,0,mz]);cloth(v,v.mesh('show cushion'+i,oneCushion(i)),matrix(mx-c[0],y-c[1],mz-c[2],q))}

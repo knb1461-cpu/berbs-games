@@ -28,10 +28,11 @@ export class Act{
   pose(){}                                                               // where tiger and skeleton are
   cast(){}                                                               // draws what throws a shadow, besides the guests
   flats(){}                                                              // marks on the cloth
+  first(){}                                                              // what is behind and below everything else
   solid(v,t){this.sign(t)}                                               // solid things
   glass(){}                                                              // see-through things
   change(){}                                                             // parts of the table that move
-  lamp(){return [0,0,0]}                                                 // x, z, how much higher
+  lamp(){return [0,0,0]}                                                 // x, z, how much higher, and how much higher its light seems to be than that
   light(){return 1}
   wave(){return null}
   flap(t){return this.m.back!==undefined?smooth(this.m.back-.16,this.m.back,t)*(1-smooth(this.m.back+.5,this.m.back+.75,t)):0}

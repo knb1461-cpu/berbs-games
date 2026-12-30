@@ -12,12 +12,17 @@ import {Guests} from './guests.js';
 import {Show,mark} from './show.js';
 import {Act} from './act.js';
 import {Finale} from './finale.js';
+import {ClothPull} from './cloth.js';
+import {BigCue} from './bigcue.js';
+import {Subway} from './subway.js';
+import {Lift} from './lift.js';
+import {Wall} from './wall.js';
 import {make,takeNow,LEADIN} from './take.js';
 import {ChinaRun} from './score.js';
 import {liveBar,clearBar,pointsCard,threeBreaks,ShowReel} from './screen.js';
 
 // The scenes, and the moments of each that are drawn once before the first show, so that nothing has to be prepared in the middle of it
-const SCENES={intro:Act,finale:Finale},LOOK={finale:[-.2,1,1.25,1.5,2.5,4.3,5.3,7.4]};
+const SCENES={intro:Act,finale:Finale,cloth:ClothPull,cue:BigCue,subway:Subway,lift:Lift,wall:Wall},LOOK={finale:[-.2,1,1.25,1.5,2.5,4.3,5.3,7.4],cloth:[1.5,3.15,3.6,7.05],cue:[1.8,2.98,6.3],subway:[1.9,2.5,4.6],lift:[2.0,2.7,4.4],wall:[1.6,3.0,4.2,6.1]};
 export class China extends Session{
   // Everybody who plays a part is made before the first break. That takes a moment, so there is a bar.
   static async prepare(app){

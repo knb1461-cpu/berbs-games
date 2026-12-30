@@ -24,6 +24,8 @@ export function posture(b,plan,t){
     const front=i<2,side=i%2?1:-1,n=LEG[i],f=foot(plan.feet[i],t,body,(plan.high||.15)*(front?1:.85)),P=mul(f.p,k),[r0,r1,r2,r3]=[J[n],J[n+1],J[n+2],J[n+3]];S[i]=f;let tilt=0,mu=0;
     if(f.down>=0){tilt=-.95*smooth(.62,1,f.down);mu=mix(-.12,-.85,smooth(.45,1,f.down))+(f.down<.2?.25*(1-f.down/.2):0)}
     else{const u=f.air;tilt=mix(mix(-.95,-1.25,smooth(0,.3,u)),mix(.3,0,smooth(.86,1,u)),smooth(.35,.8,u));mu=mix(mix(-.85,.55,smooth(0,.45,u)),.13,smooth(.6,1,u));if(!f.next&&f.last){tilt=-1.1;mu=-.7}else if(!f.next&&!f.last){tilt=front?-.25:-1;mu=-.6}}
+    // a step can say itself how the paw is turned
+    const here=plan.feet[i][Math.max(0,f.k)],then=f.down<0&&plan.feet[i][f.k+1];if(f.down>=0){if(here.tilt!==undefined){tilt=here.tilt;mu=-.12}}else if(then&&then.tilt!==undefined){const u=f.air;tilt=mix(here.tilt??tilt,then.tilt,here.tilt===undefined?smooth(.5,1,u):u);if(here.tilt!==undefined)mu=-.12}
     const qp=turns(flat,pitch(tilt)),toe=[front?TOE.front[0]:TOE.hind[0],TOE.front[1],r3[2]];
     if(front){
       const load=f.down>=0?Math.sin(Math.PI*clamp(f.down*1.15,0,1)):0,inv=[-qc[0],-qc[1],-qc[2],qc[3]],rel=Q.spin(inv,sub(P,b.on(2,r1))),a=clamp(rel[0]*1.25+.05,-.55,.62),B=add(b.on(2,r0),Q.spin(qc,[a*.03,load*.034-Math.max(0,-rel[1]-.42)*.12,0])),qb=turns(qc,pitch(a));b.put(n,qb,B);

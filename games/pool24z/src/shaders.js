@@ -150,11 +150,20 @@ void main(){
 }`;
 
 // The cloth, on the slate and on the cushions
-export const clothVS=FRAME+`
+const clothV=o=>o+FRAME+`
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;out vec3 vP,vN,vQ;uniform mat4 uModel;
-void main(){vec4 p=uModel*vec4(aP,1);vP=p.xyz;vQ=aP;vN=mat3(uModel)*aN.xyz;
+#ifdef BONES
+uniform mat4 uBone[BONES];
+#endif
+void main(){mat4 m=uModel;
+#ifdef BONES
+  m=m*uBone[int(aN.w*127.+.5)];
+#endif
+  vec4 p=m*vec4(aP,1);vP=p.xyz;vQ=aP;vN=mat3(m)*aN.xyz;
   if(Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
   gl_Position=VP*vec4(vP,1);}`;
+// FOLD: a cloth that flies through the air, a chain of so many strips
+export const FOLD=40,clothVS=clothV(''),foldVS=clothV('#define BONES '+FOLD+'\n');
 export const clothFS=COMMON+`
 in vec3 vP,vN,vQ;out vec4 o;uniform sampler2D uFelt;uniform float uWear;
 #ifdef SHADOW
@@ -186,7 +195,7 @@ void main(){vO=aP;vN=turn(iQ,aP);vec3 c=iP.xyz;if(Wave.z!=0.&&c.y>-.03){float d=
   vP=c+vN*iP.w;vI=vec4(iI.xyz,iP.w);gl_Position=VP*vec4(vP,1);}`;
 export const ballFS=(o='')=>o+COMMON+`
 in vec3 vP,vN,vO;flat in vec4 vI;out vec4 o;
-uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uPal[16];uniform vec4 uBall[16];uniform float uDots;uniform vec3 uBare;
+uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uPal[16];uniform vec4 uBall[16];uniform float uDots,uPit;uniform vec3 uBare;   // uPit 1: there is a deep hole instead of a table
 #ifdef SHADOW
 ${SUN}
 #endif
@@ -255,13 +264,13 @@ void main(){
   vec3 bounce=Cloth.rgb*(LampC.rgb*E+Up.rgb*.4)*low*(.25+.6*gap)*onTable,sky=around(n)*mix(1.,.35+.65*(n.y*.5+.5),onTable);
   vec3 light=(LampC.rgb*E*di*1.12+sky*.8)*near1+bounce*near1;
   float nv=max(dot(n,v),0.),fr=.045+.955*pow(1.-nv,5.);vec3 f0=mix(vec3(.045),s.a,s.metal),F=f0+(1.-f0)*pow(1.-nv,5.)*(1.-s.rough);
-  vec3 m;if(r.y<0.&&onTable>.5){float t=vP.y/-r.y;vec3 h=vP+r*t;float on=step(abs(h.x),HX+.05)*step(abs(h.z),HZ+.05);m=mix(env(r,s.rough),Cloth.rgb*(LampC.rgb*lampE(h,vec3(0,1,0))+Up.rgb*.4)*smoothstep(0.,rad*1.3,t+rad*.25),on);}else m=env(r,s.rough);
+  vec3 m;if(r.y<0.&&onTable>.5){float t=vP.y/-r.y;vec3 h=vP+r*t;float on=step(abs(h.x),HX+.05)*step(abs(h.z),HZ+.05);m=mix(env(r,s.rough),Cloth.rgb*(1.-uPit*.97)*(LampC.rgb*lampE(h,vec3(0,1,0))+Up.rgb*.4)*smoothstep(0.,rad*1.3,t+rad*.25),on);}else m=env(r,s.rough);
   if(hit>=0){vec3 h=vP+r*hitT,hn=normalize(h-uBall[hit].xyz);m=mix(m,uPal[hit]*(LampC.rgb*E*max(0.,hn.y*.6+.4)+.02)+LampC.rgb*lampSeen(h,reflect(r,hn),.03)*2.5,.92);}
   float spec=lampSeen(vP,r,s.rough*s.rough*1.6+.0015)*(1.-.0*nv)*near1;
   vec3 c=s.a*(1.-s.metal)*light+F*(m*mix(1.,near1,.6)+LampC.rgb*spec*(s.metal>.1?4.2:9.))*mix(.4,1.,s.coat);
   if(s.soft>0.)c+=s.a*LampC.rgb*E*(.22*pow(1.-nv,2.)+.18*max(0.,-dl))*s.soft;
   if(s.metal>.1)c+=LampC.rgb*lampSeen(vP,r,.0015)*.35;
-  c+=s.glow*mix(1.,.6,onTable);c*=mix(1.,.16,smoothstep(-.02,-.11,vP.y)*(1.-inside));c=mix(c,c*.55,inside);
+  c+=s.glow*mix(1.,.6,onTable);c*=mix(1.,.16,smoothstep(-.02,-.11,vP.y)*(1.-inside)*(1.-uPit))*mix(1.,exp(min(0.,vP.y)*1.1),uPit);c=mix(c,c*.55,inside);
   o=done(c,vP);o.a=alpha;if(alpha<1.){o.rgb=mix(uBare,o.rgb,.45);o.a=mix(alpha*.55,min(1.,alpha*1.6),pow(1.-nv,2.));}
 }`;
 
