@@ -1,7 +1,7 @@
 // The signature break in pictures: shadow, giant ball, tiger, skeleton, ramps, one finger, one scorecard.
 // The movements of the balls are in moves-finale.js, the steps of the guests in cast-finale.js, the clock in finale-times.js.
 import {Act,cam,ride,level,facing,felt} from './act.js';
-import {Q,TAU,random,clamp,mix,ease,part,smooth} from '../math.js';
+import {Q,TAU,random,clamp,mix,ease,part,smooth,add,sub,mul,unit} from '../math.js';
 import {R,POCKETS,RAILS} from '../table.js';
 import {RAIL_TOP} from '../model.js';
 import {T,GIANT,CHALK,shoeAt,lampAt,giantAt,giantTurn} from './finale-times.js';
@@ -81,9 +81,13 @@ export class Finale extends Act{
   }
   glass(v,t){
     if(t<T.crack&&t>1){const y=giantAt(t);if(y<2.4)v.sprites.add(GIANT.x,y,.0,GIANT.r*2.1,.1,.28,.27,.35*smooth(2.4,1.4,y),1)}
+    // a small warm light in the reflection. Somebody is at home.
+    if(this.show.view==='low'&&t>1&&t<T.hit+.005){const c=[GIANT.x,giantAt(t),0],n=unit(sub(v.eye,c)),p=add(c,mul(n,GIANT.r+.004)),k=.75+.25*Math.sin(v.time*11)*Math.sin(v.time*5.3);v.sprites.add(...p,.055,1,.72,.36,.5*k,1);v.sprites.add(...p,.016,1,.9,.66,.85*k,1)}
     if(t>T.hit&&t<T.hit+.5){const u=(t-T.hit)/.5;v.sprites.add(GIANT.x,.05,0,.3+1.5*ease.out(u),.7,.78,.74,.5*(1-u),3)}
   }
   // ── cameras ──
+  // Down at the cloth it looks up when the giant ball comes
+  low(t){const k=smooth(.9,1.03,t)*(1-smooth(T.hit,1.5,t));return cam([mix(-.2,-.3,k),.1,.35],[.66,mix(.36,giantAt(t)*.94,k),0],mix(.95,1.05,k))}
   shots(){
     const d=this.dir,m=this.m,k=POCKETS[m.pocket],s=k.z>0?1:-1,l=this.lip,run=t=>{const g=this.g.cat;return g&&g.spot?g.spot[0]*d:0};
     return [
@@ -123,8 +127,8 @@ export class Finale extends Act{
   // Things you can tap while the replay stands still
   targets(t){
     const l=[],s=this.shoe(t);if(s&&t>T.slip+.04&&t<T.nudge){const c=shoeAt(t,this.dir);l.push({id:'shoe',x:c[0],y:c[1],z:c[2],r:.07})}
-    for(const p of this.paws)if(p.y>.02&&t>=p.t&&t<=p.to)l.push({id:'paw',x:p.x,y:p.y,z:p.z,r:.07});
-    if(t>1.12&&t<T.hit+.005){const y=giantAt(t);l.push({id:'giant',x:GIANT.x,y,z:0,r:GIANT.r})}return l;
+    l.push(...this.trail(this.paws,t,6));
+    if(t>1&&t<T.hit+.005){const y=giantAt(t);l.push({id:'giant',x:GIANT.x,y,z:0,r:GIANT.r})}return l;
   }
   free(){this.pieces&&this.pieces.free();this.pieces=null}
 }

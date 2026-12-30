@@ -6,14 +6,14 @@ import {palette} from './view.js';
 import {clamp} from './math.js';
 
 const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
-export const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},fmt(n)));
+export const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},typeof n==='string'?n:fmt(n)));
 export const button=(text,act,o={})=>h('button',{type:'button',...o,class:'btn '+(o.class||''),onclick:act},o.icon?icon(o.icon):null,h('span',{},text));
 export const chip=(id,o={})=>h('i',{class:'chip'+(id>8?' stripe':'')+(o.off?' off':'')+(o.on?' on':''),css:`--c:${palette('classic')[id]}`},id?h('b',{},id):null);
 
 export class UI{
   constructor(app,root){
-    this.app=app;this.root=root;this.hudKey={};this.back=null;this.onkey=null;
-    root.append(this.hud=h('div',{id:'hud',hidden:true}),this.screen=h('div',{id:'screen',hidden:true}),this.modal=h('div',{id:'modal',hidden:true}),this.film=h('div',{id:'film',hidden:true}),this.extra=h('div',{id:'extra'}),
+    this.app=app;this.root=root;this.hudKey={};this.back=null;this.onkey=null;this.flash=null;
+    root.append(this.hud=h('div',{id:'hud',hidden:true}),this.screen=h('div',{id:'screen',hidden:true}),this.film=h('div',{id:'film',hidden:true}),this.modal=h('div',{id:'modal',hidden:true}),this.extra=h('div',{id:'extra'}),
       h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}),this.words=h('div',{id:'words','aria-hidden':'true'}));
     this.buildHud();addEventListener('pointerdown',()=>{this.byKeys=false;root.classList.remove('keys')},true);addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')){this.byKeys=true;root.classList.add('keys')}},true);
   }
@@ -60,10 +60,12 @@ export class UI{
         h('nav',{'aria-label':'Main menu'},
           h('button',{type:'button',class:'item big',data:{id:'play'},autofocus:true,onclick:()=>{this.sound.play('click');o.play()},onpointerenter:()=>this.app.point&&this.app.point('play'),onfocus:()=>this.app.point&&this.app.point('play')},icon('play'),h('span',{},'Play')),
           o.again?item('again',o.again.text,'replay',o.again.act,o.again.note):null,item('locker','Locker','locker',o.locker),item('shop','Shop','shop',o.shop),item('challenges','Challenges','star',o.challenges,waiting?waiting+' ready':null),item('secrets','Secrets','book',o.secrets,this.app.save.found+'/30'),item('settings','Settings','gear',o.settings))),
-      h('div',{class:'corner'},coins(s.coins),s.stats&&this.app.save.found>=10?h('span',{class:'badge',title:'10 secrets found'},icon('star')):null),o.lobby||null,
+      h('div',{class:'corner'},coins(s.coins),this.badge()),o.lobby||null,
       h('footer',{},h('b',{class:'beta'},'Beta'),h('button',{type:'button',class:'plain',onclick:()=>this.news()},`${GAME.version} · Build ${GAME.build}`),this.app.save.works?null:h('span',{class:'warn'},this.app.save.newer?'This browser holds a save from a newer version. Nothing will be changed in it.':'This browser does not let games save. Your progress lasts until you close the page.'))
     ],{cls:o.cls||'',focus:this.byKeys});
   }
+  // The brass badge for ten secrets
+  badge(){return this.app.save.found>=10?h('span',{class:'badge',role:'img',title:'10 secrets found','aria-label':'Brass badge: ten secrets found'},icon('star')):null}
   news(){this.ask({title:'What is new',cls:'wide',body:h('div',{class:'news'},CHANGES.map(c=>[h('h3',{},`${c.version} · ${c.date}`),h('ul',{},c.list.map(t=>h('li',{},t)))]))})}
   welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in six short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},'The tutorial pays 200 coins and a cue. You can start it any time.')),{back:o.play})}
   // ── the modes ──
@@ -99,7 +101,7 @@ export class UI{
       h('section',{class:'panel'},h('h3',{},'Your save'),h('p',{class:'small'},s.works?'Your coins and things are stored in this browser. Copy the save to move it to another computer.':'This browser does not store anything. Copy your save before you close the page.'),h('div',{class:'row'},button('Copy save',()=>this.copySave()),button('Load a save',()=>this.loadSave())),this.app.save.found>=20?choice('board','Scoreboard',[['classic','Classic'],['midnight','Midnight']]):null))],{back:o.back});
   }
   controls(){
-    const rows=[['Move the pointer','Aim'],['Press, pull back, let go','Shoot. A click without pulling does nothing.'],['A / D','Turn the aim a little. With Shift: a tiny bit'],['W / S','Power for the Shoot button'],['Hold Space, let go','Charge and shoot'],['Enter','Shoot with the power on the bar'],['Arrow keys','Move the tip on the cue ball (spin)'],['X','Tip back to the middle'],['P','Keep the spin after the shot'],['C','Next camera'],['Q / E','Turn the camera'],['+ / −','Zoom'],['Tab','Next pocket for the 8'],['R','Practice: back to before the shot'],['Escape','Cancel a drawn shot, or pause'],['F','Full screen'],['M','Sound on or off']];
+    const rows=[['Move the pointer','Aim'],['Press, pull back, let go','Shoot. A click without pulling does nothing.'],['A / D','Turn the aim a little. With Shift: a tiny bit'],['W / S','Power for the Shoot button'],['Hold Space, let go','Charge and shoot'],['Enter','Shoot with the power on the bar'],['Arrow keys','Move the tip on the cue ball (spin)'],['X','Tip back to the middle'],['P','Keep the spin after the shot'],['C','Next camera'],['Q / E','Turn the camera'],['+ / −','Zoom'],['Tab','Next pocket for the 8'],['R','Practice and Tutorial: back to before the shot'],['B','Practice: move balls, or shoot again'],['T','Practice: a circle for the cue ball'],['Ctrl + Z / Y','Practice: undo and redo'],['Delete','Practice: take the chosen ball away'],['H','Tutorial: show me'],['Escape','Cancel a drawn shot, or pause'],['F','Full screen'],['M','Sound on or off']];
     this.ask({title:'Controls',cls:'wide',body:h('table',{class:'keys'},rows.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b))))});
   }
   copySave(){const t=this.app.save.export(),area=h('textarea',{readonly:true,rows:5,'aria-label':'Your save'});area.value=t;const p=this.ask({title:'Copy save',text:'This text is your whole save. Keep it somewhere, or paste it on another computer.',body:h('div',{class:'copy'},area,button('Copy',async e=>{const b=e.currentTarget.lastChild;area.select();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent=document.execCommand&&document.execCommand('copy')?'Copied':'Press Ctrl+C'}})),buttons:[['Done',true,'main']]});area.select();return p}
@@ -139,7 +141,7 @@ export class UI{
   play(s){
     if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
     const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.facts?h('dl',{class:'facts'},c.facts.map(([k,v,b])=>h('div',{},h('dt',{},k),h('dd',{class:b?'hit':''},b?chip(b):null,b&&!v?`Ball ${b}`:v)))):null,c.dots?h('div',{class:'dots'},c.dots.map(d=>h('u',{class:d}))):null])});
-    card(0,s.left);card(1,s.mid);card(2,s.right);
+    card(0,s.left);card(1,this.flash||s.mid);card(2,s.right);
     this.set('view',[s.view,s.replay,s.pin,s.hide],()=>{for(const k in this.views){this.views[k].classList.toggle('on',s.view===k);this.views[k].setAttribute('aria-pressed',String(s.view===k))}this.replayB.hidden=!s.replay;this.pinB.classList.toggle('on',!!s.pin);this.pinB.setAttribute('aria-pressed',String(!!s.pin));const no=s.hide||[];this.hud.querySelector('.spinbox').hidden=no.includes('spin');this.hud.querySelector('.rcol').hidden=no.includes('power');this.hud.querySelector('.lcol').hidden=no.includes('views')});
     const p=Math.round((s.live??s.power)*100);if(p!==this.shown||this.pulling!==s.pulling){this.shown=p;this.pulling=s.pulling;const t=p/100;this.fill.style.strokeDasharray=`${p} 200`;this.knob.setAttribute('cx',(1-t)**2*56+2*t*(1-t)*6+t*t*56);this.knob.setAttribute('cy',250-240*t);this.pct.textContent=p+'%';this.power.setAttribute('aria-valuenow',p);this.power.classList.toggle('hot',!!s.pulling)}this.lastPower=s.power;
     this.dot.setAttribute('cx',(s.side*52).toFixed(1));this.dot.setAttribute('cy',(-s.up*52).toFixed(1));this.set('tip',[Math.round(s.side*20),Math.round(s.up*20)],()=>this.spin.setAttribute('aria-valuetext',s.side||s.up?`${s.up>0?'top':'bottom'} ${Math.abs(Math.round(s.up*200))}%, ${s.side>0?'right':'left'} ${Math.abs(Math.round(s.side*200))}%`:'middle'));

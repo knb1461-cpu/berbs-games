@@ -35,7 +35,7 @@ export class Shop{
       h('aside',{class:'shelf'},h('div',{class:'tabs',role:'tablist','aria-label':'Shelves'},TABS.map(([id,t])=>tab(id,t)),this.mine?tab('sets','Sets'):null),this.tab==='sets'?this.sets():[h('div',{class:'goods scroll '+this.tab,role:'tabpanel'},this.goods().map(i=>this.tile(i)),this.tab==='cloth'?h('div',{class:'tray'+(this.rolled?' open':'')},h('div',{html:this.rolled?roller():''}),h('span',{},this.rolled?'Six coats. No break.':'')):null),this.about()]),
       h('div',{class:'under'},this.tools(),this.mix())],{back:()=>a.leaveTo('home'),focus:false});
     const title=ui.screen.querySelector('header h2');title.replaceChildren(h('div',{class:'seg'},[['shop','Shop'],['locker','Locker']].map(([w,t])=>h('button',{type:'button',data:{k:'w-'+w},class:this.where===w?'on':'','aria-pressed':String(this.where===w),onclick:go(w)},t))));
-    const box=ui.screen.querySelector('.goods');if(box)box.scrollTop=top;const f=was&&ui.screen.querySelector(`[data-k="${was}"]`)||(ui.byKeys?ui.screen.querySelector('[data-k^="i-"].at,[data-k^="t-"].on'):null);if(f)f.focus({preventScroll:!fresh});a.layout();
+    const box=ui.screen.querySelector('.goods');if(box)box.scrollTop=top;if(this.rolled&&!this.slid){this.slid=true;const t=ui.screen.querySelector('.tray');t.classList.remove('open');void t.offsetWidth;t.classList.add('open');setTimeout(()=>t.isConnected&&t.scrollIntoView({block:'nearest'}),720)}const f=was&&ui.screen.querySelector(`[data-k="${was}"]`)||(ui.byKeys?ui.screen.querySelector('[data-k^="i-"].at,[data-k^="t-"].on'):null);if(f)f.focus({preventScroll:!fresh});a.layout();
   }
   shelf(id){if(this.tab===id)return;this.tab=id;this.close='all';this.tilt=this.turn=this.yaw=this.pitch=0;this.zoom=1;this.level=null;this.app.sound.play('move');this.draw(true)}
   state(k,i){const s=this.app.save;return s.data.gear[SPOT[k]]===i.id?'on':s.owns(k,i.id)?'own':i.price===undefined?'earn':'sale'}
@@ -72,7 +72,7 @@ export class Shop{
   }
   async show(fresh=false){this.draw(fresh);const a=this.app,want={...this.try};const ok=await a.dress(want,{thin:true});if(!ok&&a.stage===this&&this.try.room===want.room){this.try.room=a.worn.room;this.draw()}}
   pick(i){
-    const k=this.tab;this.app.sound.play('click');this.try[SPOT[k]]=i.id;if(k==='cloth'){this.seen.add(i.id);if(this.seen.size===6&&!this.rolled){this.rolled=true;this.app.sound.play('creak');this.app.found(5,{from:this.app.ui.screen.querySelector('.tray')})}}this.show();
+    const k=this.tab;this.app.sound.play('click');this.try[SPOT[k]]=i.id;if(k==='cloth'){this.seen.add(i.id);if(this.seen.size===6&&!this.rolled){this.rolled=true;this.app.sound.play('creak');this.app.found(5,{wait:.9})}}this.show();
   }
   equip(){const a=this.app,k=this.tab;if(a.save.equip(k,this.try[SPOT[k]])){a.sound.play('good');a.say(`${item(k,this.try[SPOT[k]]).name}: equipped.`,'good',2);this.draw()}}
   async buy(){
@@ -96,7 +96,7 @@ export class Shop{
     for(const [i,x,z] of list){const dx=(x-s.x[i])*k,dz=(z-s.z[i])*k,l=Math.hypot(dx,dz);if(l>1e-5){s.x[i]+=dx;s.z[i]+=dz;const q=Q.mul(Q.axis(dz,0,-dx,l/R),[...s.q.subarray(i*4,i*4+4)]);s.q.set(q,i*4);this.away=1}else if(this.tab==='balls'){const w=Q.mul(Q.axis(0,1,0,this.t*.5+i*1.1),this.base[i]);s.q.set(Q.blend([...s.q.subarray(i*4,i*4+4)],w,Math.min(1,k*1.4)),i*4)}}
     this.app.play.tick.sync();this.poseCue(dt);if(!this.held&&this.app.cam.motion)this.yaw+=dt*(this.tab==='rooms'?.07:0);
     // Secret 04: a cue that stands upright for two seconds
-    const straight=this.tab==='cues'&&this.mine&&Math.abs(Q.spin(this.pose.q,[1,0,0])[1])>Math.cos(deg(5));this.straight=straight?this.straight+dt:0;if(this.straight>2&&!this.level){this.level={t:0};this.app.sound.play('bubbles')}if(this.level){this.level.t+=dt;if(this.level.t>1.5&&!this.level.done){this.level.done=true;this.app.sound.play('ding');this.app.found(4)}if(!straight&&this.level.t>2.5)this.level=null}
+    const straight=this.tab==='cues'&&this.mine&&Math.abs(Q.spin(this.pose.q,[1,0,0])[1])>Math.cos(deg(5));this.straight=straight?this.straight+dt:0;if(this.straight>2&&!this.level){this.level={t:0};this.app.sound.play('bubbles')}if(this.level){this.level.t+=dt;if(this.level.t>1.5&&!this.level.done){this.level.done=true;this.app.sound.play('ding');this.app.found(4,{wait:.9})}if(!straight&&this.level.t>2.5)this.level=null}
   }
   poseCue(dt){
     const p=this.pose,on=this.tab==='cues',a=Math.abs(Math.sin(this.tilt)),k=1-Math.exp(-6*dt);this.roll=(this.roll||0)+(on&&this.close!=='tip'&&this.app.cam.motion?dt*.55:0);const near=this.close!=='all',m=on?[0,mix(.34,.2,a),mix(.5,1.02,a)]:this.tab==='balls'?[.06,.0112,-.3]:[-.25,.0112,-.5];

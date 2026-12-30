@@ -313,6 +313,14 @@ void main(){
   a*=vC.a;if(a<.004)discard;o=vec4(c,a);
 }`;
 
+// Ink and paint on the cloth: a sheet whose see-through part stays see-through, in one color, in the light of the lamp
+export const inkVS=FRAME+`
+layout(location=0)in vec2 aP;out vec2 vU;out vec3 vP;uniform vec4 uAt;uniform vec3 uBig;
+void main(){vec2 q=aP*uBig.xy;vU=aP*.5+.5;vP=vec3(uAt.x+q.x*uAt.z-q.y*uAt.w,uBig.z,uAt.y+q.x*uAt.w+q.y*uAt.z);gl_Position=VP*vec4(vP,1);}`;
+export const inkFS=COMMON+`
+in vec2 vU;in vec3 vP;out vec4 o;uniform sampler2D uInk;uniform vec4 uColor;
+void main(){vec3 up=vec3(0,1,0);o=done(uColor.rgb*(LampC.rgb*lampE(vP,up)*.95+around(up)*.9),vP);o.a=texture(uInk,vU).a*uColor.a;}`;
+
 // Little pictures that always face you: chalk dust, sparks, glow, confetti
 export const spriteVS=FRAME+`
 layout(location=0)in vec2 aP;layout(location=1)in vec4 iP;layout(location=2)in vec4 iC;layout(location=3)in vec4 iS;out vec2 vU;out vec4 vC;flat out float vT;uniform vec3 uRight,uTop;

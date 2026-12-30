@@ -45,11 +45,14 @@ export class Act{
   shots(){return [[-99,felt]]}                                           // [[from when, t => cam(…)], …]
   tall(){return this.shots()}                                            // the same for the upright highlight
   calm(){return cam([.75,1.72,2.75],[0,-.02,-.06],.66)}                  // the one quiet camera for people who want less motion
+  low(){return cam([-.2,.1,.35],[.66,.36,0],.95)}                        // the camera down at the cloth, for replays
   shot(t,tall=false){const l=tall?this.tall():this.shots();let f=l[0];for(const s of l)if(s[0]<=t)f=s;return f?f[1](t):this.calm()}
   get cues(){return []}                                                  // [[time, sound => …], …]
   get music(){return []}                                                 // [[time, true, false or 'room'], …]
   get cuts(){return [[0,this.take.to]]}                                  // the parts that make up the highlight
   targets(){return []}                                                   // things you can tap in a replay: {id, x, y, z, r}
+  // The prints of a tiger: all of them up to now. While one of its paws is on a cushion they are worth a closer look.
+  trail(list,t,end=99){if(t>end)return [];const on=list.some(p=>p.y>.02&&t>=p.t&&t<=p.to);return list.filter(p=>t>=p.t).map(p=>({id:on?'paw':'print',x:p.x,y:p.y,z:p.z,r:.07}))}
   // The honest scoreboard: how many balls are really down
   sign(t,o={}){this.show.sign(count(this.take,t),{x:BOARD.x*this.dir,...o})}
   free(){}

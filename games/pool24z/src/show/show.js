@@ -11,7 +11,6 @@ import {Camera,viewGoal} from '../cameras.js';
 import {h} from '../dom.js';
 import * as S from '../shaders.js';
 import {tiger,skeleton,SOFT} from './guests.js';
-import {cam} from './act.js';
 import {Paper,BOARD,PARTED,LINKS,board} from './things.js';
 
 const NONE=[0,0,0,0],MOON=[95,224,208],GOLD=[255,196,60],WHITE=[255,255,255];
@@ -65,7 +64,7 @@ export class Show{
   camera(t){
     const v=this.app.view,a=this.act,s=this.app.data.settings,walls=v.look().walls;let c;
     if(this.view==='top'){const l=this.lens;l.motion=false;l.size(v.w,v.h,[0,0,0,90]);l.sx=l.sy=0;l.jump(viewGoal(l,'top',{x:0,z:0}));l.step(0);const o=l.out(null);return {...o,near:.03,far:900}}
-    if(this.view==='low')c=cam([-.2,.1,.35],[.66,.36,0],.95);else c=s.motion||this.tall?a.shot(t,this.tall):a.calm(t);
+    if(this.view==='low')c=a.low(t);else c=s.motion||this.tall?a.shot(t,this.tall):a.calm(t);
     // a room can be smaller than the shot: then the camera comes closer and sees wider
     if(walls){let k=1;for(let i=0;i<3;i++){const d=c.eye[i]-c.at[i],lo=walls[0][i],hi=walls[1][i],e=c.eye[i];if(i===1&&e<hi)continue;if(e<lo&&d<0)k=Math.min(k,(lo-c.at[i])/d);else if(e>hi&&d>0)k=Math.min(k,(hi-c.at[i])/d)}if(k<1&&k>.2){c={...c,eye:c.eye.map((e,i)=>c.at[i]+(e-c.at[i])*k),fov:Math.min(1.5,2*Math.atan(Math.tan(c.fov/2)/k))}}}
     // narrow windows see at least as much from left to right as a 4:3 picture
@@ -74,7 +73,7 @@ export class Show{
     return c;
   }
   // The scoreboard behind the table. n: balls that are down
-  sign(n,o={}){const s=this.app;board(s.view,this.paper.board,{x:BOARD.x,text:n+'/15',midnight:s.data.settings.board==='midnight'&&s.save.found>=20,...o})}
+  sign(n,o={}){if(this.plain)return;const s=this.app;board(s.view,this.paper.board,{x:BOARD.x,text:n+'/15',midnight:s.data.settings.board==='midnight'&&s.save.found>=20,...o})}
   cue(t){const q=this.take.shot;if(!q)return [];const u=t+this.take.facts.t0,c=q.cmd;return u>.25?[]:[cuePose(q.cue,q.x,q.r,q.z,c.angle,c.side,c.up,q.steep,u<0?strokeGap(u,c.power):-Math.min(.05,u*.6),{alpha:clamp(1-u*5,0,1)})]}
   // The twist that is on for a while: how it looked at this moment
   twist(t){
@@ -82,22 +81,23 @@ export class Show{
     if(f.id==='train')f.train=-TRAIN.end+Math.max(0,f.t-TRAIN.start)*TRAIN.speed;return smooth(w.from,w.from+.16,t)*(1-smooth(w.to,w.to+.3,t));
   }
   words(t){const w=this.take.twist;return this.act.words(t)||(w&&t>w.from+.02&&t<w.from+.95?twist(w.id).name:'')}
-  scene(){
+  // own: a camera from somewhere else, for a look at this moment. Then there are no words over the picture.
+  scene(own=null){
     const v=this.app.view,t=this.t,a=this.act,k=this.take,s=this.stand.seek(k.tape,t),g=this.g,p=a.lamp(t);
     g.hide();a.pose(t);v.lampSwing[0]=p[0];v.lampSwing[1]=p[1];v.lampSwing[2]=p[2];v.lampSwing[3]=p[3]||0;v.lampSwing[4]=p[4]||0;v.lampSwing[5]=p[5]||0;v.lampOn=a.light(t);v.wave=a.wave(t)||NONE;v.flap=a.flap(t);
-    const f=this.frame,c=this.camera(t);if(f)v.camera(c,f.w,f.h);else v.camera(c);
+    const f=own?null:this.frame,c=own||this.camera(t);if(f)v.camera(c,f.w,f.h);else v.camera(c);
     if(a.shades(t)){v.shadow=g.shadow;const [x,z]=a.sun(t);g.shadow.paint(kit=>{g.cast(kit);a.cast(kit,t)},x,z)}else g.shadow.on=false;
     const w=this.twist(t),down=k.down.filter(d=>d.t<=t&&s.state[d.id]===POTTED).sort((x,y)=>x.t-y.t),o={sim:s,at:(i,q)=>s.at(i,q),cues:this.cue(t),tray:i=>inTray(s,down,i,t)};
     if(w)this.look.flats(v,this.fx,v.time,w);a.flats(v,t);a.change(o,t);
     // where it should have touched, and where it did
     if(k.goal&&t<.5){mark(v,k.goal,1-smooth(.04,.4,t));if(t>0)v.flats.ring(k.facts.x,k.facts.z,R-.001,.0022,WHITE,.9*(1-smooth(.15,.5,t)))}
     o.first=()=>a.first(v,t);o.solid=()=>{if(w)this.look.solids(v,this.fx,v.time,w);g.draw(v);a.solid(v,t)};o.glass=()=>{a.glass(v,t);a.burst.paint(v.sprites,t)};if(f)o.frame=[Math.round(f.x*f.k),Math.round((v.h-f.y-f.h)*f.k),Math.round(f.w*f.k),Math.round(f.h*f.k)];
-    const b=f||{x:0,y:0,w:v.w,h:v.h},put=(e,y)=>{e.style.transform=`translate(${(b.x+b.w/2).toFixed(0)}px,${(b.y+b.h*y).toFixed(0)}px) translate(-50%,-50%)`},text=this.app.data.settings.captions?this.words(t):'';if(text!==this.was){this.was=text;this.word.textContent=text;this.word.classList.toggle('on',!!text)}if(text)put(this.word,.8);if(this.tag.textContent)put(this.tag,.045);
-    return o;
+    if(!own)this.tell(this.words(t));return o;
   }
+  tell(text){const v=this.app.view,b=this.frame||{x:0,y:0,w:v.w,h:v.h},put=(e,y)=>{e.style.transform=`translate(${(b.x+b.w/2).toFixed(0)}px,${(b.y+b.h*y).toFixed(0)}px) translate(-50%,-50%)`};if(!this.app.data.settings.captions)text='';if(text!==this.was){this.was=text;this.word.textContent=text;this.word.classList.toggle('on',!!text)}if(text)put(this.word,.8);if(this.tag.textContent)put(this.tag,.045)}
   // All programs of the graphics card a show needs. They are translated on the side while the guests are being made.
   early(){
-    const v=this.app.view,sh='#define SHADOW\n',ball=(v.detail>0?'#define MIRROR\n':'')+sh,l=[v.program('cue',S.cueVS,S.cueFS),v.program('cloth'+sh,S.clothVS,sh+S.clothFS),v.program('fold'+sh,S.foldVS,sh+S.clothFS),v.program('ball'+ball,S.ballVS,S.ballFS(ball))];
+    const v=this.app.view,sh='#define SHADOW\n',ball=(v.detail>0?'#define MIRROR\n':'')+sh,l=[v.program('cue',S.cueVS,S.cueFS),v.program('cloth'+sh,S.clothVS,sh+S.clothFS),v.program('fold'+sh,S.foldVS,sh+S.clothFS),v.program('fold',S.foldVS,S.clothFS),v.program('ball'+ball,S.ballVS,S.ballFS(ball))];
     for(const k of [sh,PARTED,LINKS+sh,tiger.COAT,skeleton.VARIANT])l.push(v.program('kit'+k,S.kitVS(k),S.kitFS(k)));for(const k of ['',PARTED,LINKS,SOFT,skeleton.VARIANT])l.push(v.program('depth'+k,S.kitVS(k),S.depthFS));return l;
   }
   // Draws a few moments very small, so that everything is ready on the graphics card before the show

@@ -83,5 +83,6 @@ export class Wall extends Act{
       ...this.take.down.filter(d=>d.t>T.sweep&&d.t<T.look).map((d,i)=>[d.t,q=>q.play('plop',{n:i})]),s(T.push+.02,'tap',{k:.5}),s(T.push+.38,'tap',{k:.5}),s(T.push+.7,'tap',{k:.5}),s(T.off+.26,'plop',{k:1.1,say:'Plop'}),s(T.back,'creak',{k:.8}),s(T.flat,'boom',{k:.9,say:'The floor is a floor again'}),s(T.flat+.3,'ding',{k:.8})];
   }
   get music(){return [[0,false],[1.37,true],[T.last+.05,false],[T.flat+.35,'room']]}
-  targets(t){return this.steps.filter(p=>p.y>.02&&t>=p.t&&t<=p.to).map(p=>({id:'paw',x:p.x,y:p.y,z:p.z,r:.07}))}
+  get paws(){return this.steps}
+  targets(t){return this.trail(this.steps,t)}
 }

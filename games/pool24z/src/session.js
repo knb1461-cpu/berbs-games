@@ -20,7 +20,7 @@ export class Session{
   decorate(){}
   dressScene(o){return o}
   cards(){return {}}
-  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.play.until=null;this.app.hearer=null;this.ui.foot.hidden=false;this.ui.numbers([]);this.ui.labels([])}
+  leave(){this.reel&&this.reel.close();this.play.phase='off';this.play.alpha=0;this.play.sim.fx=null;this.play.until=null;this.app.hearer=null;this.ui.foot.hidden=false;this.ui.sideBox.replaceChildren();this.ui.hudKey={};this.ui.numbers([]);this.ui.labels([])}
   // Something that happens a moment later. Waits while the game is paused.
   later(t,fn){this.queue.push({t,fn})}
   say(text,tone,time){this.said=text;this.ui.say(text,tone,time)}

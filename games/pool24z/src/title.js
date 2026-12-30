@@ -54,13 +54,22 @@ export class Title{
     const d=new Date(),s=(d.getHours()%12)*3600+d.getMinutes()*60+d.getSeconds()+(this.spun||0),set=(c,a)=>{const e=this.clockEl.querySelector(c);e.setAttribute('transform',`rotate(${(a*360).toFixed(1)})`)};set('.hh',s/43200%1);set('.mm',s/3600%1);set('.ss',s/60%1);
   }
   moon(e){
-    if(e.detail&&!(e.target.closest&&e.target.closest('.moon')))return;const b=e.currentTarget;b.classList.add('tap');setTimeout(()=>b.classList.remove('tap'),130);this.app.sound.play('bell',{f:660+this.taps*70,k:.4});if(++this.taps>=8){this.taps=0;this.nightShift();this.app.found(1)}
+    const b=e.currentTarget;b.classList.add('tap');setTimeout(()=>b.classList.remove('tap'),130);this.app.sound.play('bell',{f:660+this.taps*70,k:.4});if(++this.taps>=8){this.taps=0;this.nightShift();this.app.found(1)}
   }
   nightShift(){this.back=6;const s=this.sign;if(!s)return;s.classList.add('flip');setTimeout(()=>{s.innerHTML='Open till<br>yesterday';s.classList.remove('flip')},340);setTimeout(()=>{if(s.isConnected){s.classList.add('flip');setTimeout(()=>{s.textContent='Open late';s.classList.remove('flip')},340)}},9000)}
   letter(c,el){this.app.sound.play('tap');el.classList.add('on');this.spell(c.toLowerCase());setTimeout(()=>el.classList.remove('on'),900)}
-  spell(k){this.letters=(this.letters+k).slice(-5);if(this.letters.toUpperCase()===WORD){this.letters='';this.app.sound.play('print');this.app.found(3);return true}return false}
+  spell(k){this.letters=(this.letters+k).slice(-5);if(this.letters.toUpperCase()===WORD){this.letters='';this.receipt();this.app.found(3,{wait:1.7});return true}return false}
+  // Secret 03: the chalkboard has a printer
+  receipt(){
+    const box=this.app.ui.screen.querySelector('.lobby'),s=this.app.sound;s.play('print');setTimeout(()=>s.play('print'),520);setTimeout(()=>s.play('print'),1040);if(!box)return;for(const e of box.querySelectorAll('.receipt'))e.remove();const row=(a,b)=>h('p',{},h('span',{},a),h('b',{},b));
+    const r=h('div',{class:'receipt',role:'img','aria-label':'A receipt: one cube of chalk, free. Chalk handling, 400 percent.'},h('div',{},h('h4',{},'Pool Hall 24'),row('1 cube of chalk','FREE'),row('Chalk handling, 400%','0.00'),row('Total','0.00'),h('small',{},'Not valid for real chalk.'),h('i',{})));box.append(r);setTimeout(()=>{r.classList.add('torn');s.play('rip',{k:.4})},9000);setTimeout(()=>r.remove(),9900);
+  }
   typed(k){return k.length===1&&/[a-z]/.test(k)&&this.app.ui.name==='home'?(this.spell(k),false):false}
   // Secret 06: somebody is behind the padlock
-  lock(e){const b=e.currentTarget;b.classList.remove('knock');void b.offsetWidth;b.classList.add('knock');this.app.sound.play('knock');this.locks=(this.locks||0)+1;if(this.locks>=3){this.locks=0;this.app.found(6,{from:b})}}
+  lock(e){const b=e.currentTarget;b.classList.remove('knock');void b.offsetWidth;b.classList.add('knock');this.app.sound.play('knock');this.locks=(this.locks||0)+1;if(this.locks>=3){this.locks=0;this.peek(b);this.app.found(6,{wait:2.5})}}
+  peek(b){
+    const tile=b.closest('.tile'),s=this.app.sound;for(const t of [220,640,1060])setTimeout(()=>s.play('knock'),t);setTimeout(()=>s.play('paper',{say:'A note slides out'}),1500);if(!tile)return;for(const e of tile.querySelectorAll('.peek'))e.remove();
+    const p=h('div',{class:'peek','aria-hidden':'true'},h('span',{class:'note'},'still buffering.'),h('i',{class:'c1'}),h('i',{class:'c2'}));tile.append(p);tile.scrollIntoView({block:'nearest'});setTimeout(()=>p.remove(),11000);
+  }
 }
 export {TAU,R,HEAD,FOOT};

@@ -98,8 +98,8 @@ export class View{
   look(){return this.room?.def.look||{}}
   fill(vp,eye,photo=false,L=this.look()){
     const f=this.frame,l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
-    const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],kl=Math.hypot(...key.d)||1;
-    set(16,...eye,this.time);set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62);set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
+    const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],H=L.hang,kl=Math.hypot(...key.d)||1;
+    set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
     set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
     const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
   }
@@ -132,12 +132,22 @@ export class View{
   // Something movable that belongs to no room: built once, drawn anywhere. key: its name
   thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
   build(fn){const m=new Mesh();fn(m);return m}
+  // Ink on the cloth: what is painted in the sheet, in one color. hw, hh: half its size; turn: the direction it is read in
+  ink(sheet,x,z,hw,hh,turn,color,alpha=1){
+    if(alpha<.01)return;const g=this.gpu,gl=g.gl;this.square||(this.square=new Shape(g,{layout:[[0,2,'float']],data:new Float32Array([-1,-1,1,-1,-1,1,1,1]),mode:'strip'}));g.blend('mix');gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);
+    this.program('ink',S.inkVS,S.inkFS).use({uInk:sheet,uAt:[x,z,Math.cos(turn),Math.sin(turn)],uBig:[hw,hh,.0011],uColor:[...color.map(lin),alpha]});this.square.draw();gl.disable(gl.POLYGON_OFFSET_FILL);gl.enable(gl.CULL_FACE);g.blend('off');
+  }
+  // Which way a word has to be turned so that you can read it from here
+  get reading(){return Math.atan2(this.v[8],this.v[0])}
+  // What only some moments need. Made while nobody waits for it.
+  early(){this.program('ink',S.inkVS,S.inkFS)}
   // Soft light around a bulb. It stands a little closer to the camera, so the wall behind the bulb does not cut it.
   halo(x,y,z,r,c,a=1){const e=this.eye,dx=e[0]-x,dy=e[1]-y,dz=e[2]-z,l=Math.hypot(dx,dy,dz)||1,k=Math.min(r*.6,l*.3)/l;this.sprites.add(x+dx*k,y+dy*k,z+dz*k,r,c[0],c[1],c[2],a,1)}
   drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
 
   // A small picture of a few things in front of a plain color, for the shelves of the Shop. Call it before the real picture is drawn.
-  photo(w,h,cam,scene){w=Math.min(w,this.el.width);h=Math.min(h,this.el.height);this.flats.clear();this.sprites.n=0;this.camera(cam,w,h);this.draw({bare:true,noLamp:true,alone:true,...scene},[0,0,w,h]);const c=canvas(w,h);c.getContext('2d').drawImage(this.el,0,this.el.height-h,w,h,0,0,w,h);return c}
+  // scene.keep: the marks on the cloth are already there
+  photo(w,h,cam,scene){const k=Math.min(1,this.el.width/w,this.el.height/h);w=Math.round(w*k);h=Math.round(h*k);if(!scene.keep){this.flats.clear();this.sprites.n=0}this.camera(cam,w,h);this.draw({bare:true,noLamp:true,alone:true,...scene},[0,0,w,h]);const c=canvas(w,h);c.getContext('2d').drawImage(this.el,0,this.el.height-h,w,h,0,0,w,h);return c}
 
   // ── one picture ──
   camera(cam,w=this.w,h=this.h){

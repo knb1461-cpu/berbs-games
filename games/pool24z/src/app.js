@@ -11,6 +11,7 @@ import {Hands} from './input.js';
 import {Play} from './play.js';
 import {Title} from './title.js';
 import {Normal} from './normal.js';
+import {Secrets} from './secrets.js';
 import {part,bytes} from './parts.js';
 import {h,logo} from './dom.js';
 import * as bay from './rooms/bay.js';
@@ -29,12 +30,12 @@ export class App{
     try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
     if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
     this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
-    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.pickQuality();this.settings();
+    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.pickQuality();this.settings();
     addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
     addEventListener('storage',e=>{if(e.key&&e.key.startsWith('pool24z.save'))this.save.refresh()});addEventListener('pointerdown',()=>this.sound.unlock(),true);
     this.ui.loading('Switching on the lamp',.55);await this.dress(this.gear);this.layout();this.ui.loading('Ready',1);
     this.last=performance.now();this.loop=t=>{this.frame(t);if(!this.stop)requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop);
-    if(!this.data.welcomed)this.welcome();else this.home();this.ui.loaded();return true;
+    if(!this.data.welcomed)this.welcome();else this.home();this.ui.loaded();setTimeout(()=>this.view.gpu.lost||this.view.early(),1500);return true;
   }
   noPicture(e){
     this.stop=true;this.ui.loaded();const lost=e&&e.message==='context-lost';this.ui.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(72)}),h('h2',{},'No 3D picture'),h('p',{},lost?'The graphics card stopped answering. Your save is safe.':'pool24z needs WebGL 2, and this browser does not offer it right now.'),h('ul',{class:'small'},['Update the browser, then try again.','In the browser settings, switch on “graphics acceleration” and restart the browser.','Close other tabs with games or videos.'].map(t=>h('li',{},t))),h('div',{class:'row end'},button('Try again',()=>location.reload(),{class:'main'}))));
@@ -89,7 +90,7 @@ export class App{
   }
 
   // ── where to ──
-  enter(stage){if(this.stage&&this.stage.leave)this.stage.leave();this.stage=stage;this.paused=false;this.layout()}
+  enter(stage){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=stage;this.paused=false;this.layout()}
   welcome(){this.enter(new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
   home(){
     this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;

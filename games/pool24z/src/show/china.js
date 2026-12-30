@@ -20,6 +20,7 @@ import {Wall} from './wall.js';
 import {make,takeNow,LEADIN} from './take.js';
 import {ChinaRun} from './score.js';
 import {liveBar,clearBar,pointsCard,threeBreaks,ShowReel} from './screen.js';
+import {equipment,catScan} from './jokes.js';
 
 // The scenes, and the moments of each that are drawn once before the first show, so that nothing has to be prepared in the middle of it
 const SCENES={intro:Act,finale:Finale,cloth:ClothPull,cue:BigCue,subway:Subway,lift:Lift,wall:Wall},LOOK={finale:[-.2,1,1.25,1.5,2.5,4.3,5.3,7.4],cloth:[1.5,3.15,3.6,7.05],cue:[1.8,2.98,6.3],subway:[1.9,2.5,4.6],lift:[2.0,2.7,4.4],wall:[1.6,3.0,4.2,6.1]};
@@ -53,7 +54,7 @@ export class China extends Session{
   // Called for everything the physics write down. The first entry of a shot is the hit of the cue.
   event(e){if(e.type==='cue'&&this.step==='aim')this.struck()}
   struck(){
-    const y=this.play,f=y.film,r=this.run;this.mine=false;this.step='roll';this.say('');const work=make(f.start,f.cmd,{...r.scene(),goal:r.target,cue:f.cue,steep:f.steep}),first=work.next();
+    const y=this.play,f=this.film=y.film,r=this.run;this.mine=false;this.step='roll';this.say('');const work=make(f.start,f.cmd,{...r.scene(),goal:r.target,cue:f.cue,steep:f.steep}),first=work.next();
     if(first.done){this.later(1.5,()=>this.missed());return}              // it will never touch the rack
     this.work=work;this.take=first.value;const at=this.take.facts.t0-LEADIN-1e-9;if(y.sim.time>=at)this.begin();else y.until=s=>{if(s.time<at)return false;this.begin();return true};
   }
@@ -71,7 +72,7 @@ export class China extends Session{
   skip(){if(this.step!=='show')return;if(this.work)this.build(1e6);const w=this.show;w.seek(w.to);w.playing=false;this.ui.caps.replaceChildren();this.app.sound.play('whoosh',{k:.5});this.finished()}
   // The show is over, played or skipped: here the break is booked, exactly once
   finished(){
-    if(this.step!=='show')return;this.step='after';const f=this.take.facts;clearBar(this.app);this.app.sound.rolling(null);this.show.tune('room');this.points=this.book({hit:true,x:f.x,z:f.z,pots:f.pots,scratch:f.scratch});this.takes.push({take:this.take,points:this.points,round:this.run.round});this.card();
+    if(this.step!=='show')return;this.step='after';const f=this.take.facts;clearBar(this.app);this.app.sound.rolling(null);this.show.tune('room');this.points=this.book({hit:true,x:f.x,z:f.z,pots:f.pots,scratch:f.scratch});this.takes.push({take:this.take,points:this.points,round:this.run.round,film:this.film});this.card();
   }
   missed(){
     if(this.step!=='roll')return;this.step='miss';const b=this.app.bits,q=this.app.view.spot(FOOT-.05,.12,0);this.book({hit:false});b.chalk(FOOT-R*1.6,.035,0,9,.55,[.62,.76,.9,.6]);this.app.sound.play('paper');this.ui.pop('THE TABLE IS FINE.',q[0],q[1],'fine');this.app.sound.say('A tiny puff of chalk');this.later(2.7,()=>this.next());
@@ -107,6 +108,16 @@ export class China extends Session{
   closeReel(){
     if(!this.reel)return;this.reel.close();this.reel=null;if(this.was){this.show.open(this.was,{from:this.was.to});this.show.playing=false}else this.show.close();
     this.ui.foot.hidden=this.step!=='aim';if(this.reopen){if(this.done)this.results();else this.card()}this.app.layout();
+  }
+
+  // Something in a replay that stands still was tapped. Three secrets begin here; from elsewhere there is only a friendly word.
+  async touched(q,reel){
+    const app=this.app,w=this.show,say=t=>app.ui.say(t,'',3.4);
+    if(q.id==='shoe'){app.sound.play('squeak');const done=equipment(app,w,w.act.man.loose);app.found(28);await done}
+    else if(q.id==='giant'){if(reel.view==='low'){app.found(30);reel.enter()}else say('It is very shiny. The camera Low could look right into it.')}
+    else if(reel.view!=='top')say('Nice prints. From above you could read them.');
+    else if(q.id==='print')say('No paw is on a cushion right now.');
+    else{app.sound.play('camera');const done=catScan(app,w,w.act.paws.filter(p=>p.t<=w.t));app.found(29);await done}
   }
 
   // ── picture and hands ──

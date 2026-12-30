@@ -65,7 +65,7 @@ export function shoe(m,right=false){
   const out=(k,y)=>{const p=[];for(let i=0;i<28;i++){const a=i/28*TAU,c=Math.cos(a),s=Math.sin(a),x=.026+c*.079*(c<0?.86:1),w=(.0305+.0035*Math.cos(a*2+.5)-.004*smooth(.3,-.6,c))*k;p.push([x,s*w+.0035*smooth(-.2,.9,c)])}return p};
   m.use('#fbfaf5',{r:.62});m.slab(out(1.1),0,.0145,.004,{bottom:true});m.use('#ff4f2b',{r:.6});m.slab(out(1.11),.0048,.0072,.0005);
   const lumps=[{c:[.064,.02,.002],r:[.041,.0205,.0285],k:.02},{c:[.012,.03,0],r:[.046,.0285,.0265],k:.024},{c:[-.022,.036,0],r:[.0255,.0325,.0245],k:.02},{a:[-.016,.05,0],b:[-.018,.069,0],ra:.0245,rb:.0255,k:.016},{c:[-.012,.082,0],r:[.0205,.03,.0185],k:.006,cut:true}];for(const l of lumps)l.bone=0;
-  const c=new Clay(lumps),g=c.skin([[-.07,.004,-.045],[.125,.1,.045]],.0062);let r=g.next();while(!r.done)r=g.next();const {pos,nor,tri,count}=r.value,at=m.count;
+  const c=new Clay(lumps),g=c.skin([[-.07,.0102,-.045],[.125,.1,.045]],.0062);let r=g.next();while(!r.done)r=g.next();const {pos,nor,tri,count}=r.value,at=m.count;
   for(let i=0;i<count;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],n=[nor[i*3],nor[i*3+1],nor[i*3+2]],o=c.open(x,y,z,n),toe=x>.084,heel=x<-.036&&y<.045,collar=y>.0665,in1=Math.hypot(x+.012,(y-.082)*.7,z)<.0225;m.use(in1?'#1b2730':collar?'#16222c':toe||heel?'#f7f4ea':'#27c9b4',{r:.72});const k=mix(.6,1,o);m.now.c=m.now.c.map(v=>v*k);m.vert(x,Math.max(.012,y),z,...n)}
   for(let i=0;i<tri.length;i+=3)m.face(at+tri[i],at+tri[i+1],at+tri[i+2]);
   // a stripe on each side, a tongue, laces with a bow
