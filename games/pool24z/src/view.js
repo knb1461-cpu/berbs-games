@@ -1,6 +1,6 @@
 // Draws one picture: the room, the table, the balls, the cue and everything on the cloth. It only looks at positions.
 import {GPU,Program,Shape,Texture,Target} from './gl.js';
-import {Mesh,hex} from './mesh.js';
+import {Mesh,hex,LAYOUT} from './mesh.js';
 import {M4,Q,clamp,mix} from './math.js';
 import {R,HX,HZ} from './table.js';
 import {QUALITY} from './data.js';
@@ -9,6 +9,7 @@ import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,FLAP,EZ} from './mo
 import {layer,LAYER_NAMES,LAYER_SIZE,felt,noise3,numbers,cueSheets,CUE_SIZE,canvas} from './paint.js';
 import * as S from './shaders.js';
 
+const NONE=[0,0,0,0],NONE3=[0,0,0];
 const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
 export const linear=c=>hex(c).map(lin);
 // Solid colors of the balls for each set. 0 is the cue ball.
@@ -82,15 +83,15 @@ export class View{
   // ── the room ──
   setRoom(room,light={}){
     const old=this.room;if(old)for(const s of old.shapes)this.gpu.drop(s);if(old&&old.sign)this.gpu.drop(old.sign);if(old)for(const p of old.own)this.gpu.drop(p);
-    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},make=(fn,l)=>{const m=new Mesh();fn(m);return keep(new Shape(g,m.pack(l)))};
+    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,make=(fn,l)=>{const m=new Mesh();fn(m);return keep(new Shape(g,m.pack(fits(m,l))))};
     const o=this.room={def:room,shapes,own,baked:!!light.room,tableBaked:!!light.table};
     o.main=make(m=>room.build(m),light.room);o.top=room.top?make(m=>room.top(m),light.top):null;
-    const t=tableMesh(room.style);o.table=keep(new Shape(g,t.pack(light.table)));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
+    const t=tableMesh(room.style);if(light.table&&!fits(t,light.table))console.warn('The light of the room '+room.id+' is out of date: run bake.cjs');o.table=keep(new Shape(g,t.pack(fits(t,light.table))));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
     o.props={};for(const k in room.props||{})o.props[k]=make(room.props[k]);
     if(room.signs){const c=canvas(room.signSize||1024);room.signs(c.getContext('2d'),c.width,c);o.sign=new Texture(g,{w:c.width,h:c.height,source:c});o.signCanvas=c}
     o.sky=new Program(g,'sky '+room.id,S.skyVS,S.skyFS(room.sky||'vec3 sky(vec3 d){return vec3(.01);}'));own.push(o.sky);
     o.panes=(room.panes||[]).map(p=>{const pr=new Program(g,'pane '+room.id,S.kitVS(),S.paneFS(p.glsl));own.push(pr);return {...p,program:pr,shape:make(p.build)}});
-    this.params=new Float32Array(16);this.glow.fill(1);this.capture();return o;
+    this.params=new Float32Array(16);this.glow.fill(1);const x=room.look&&room.look.fx;this.fx=x?x.v:null;this.fxColor=x?x.c:null;this.capture();return o;
   }
   // Lets a room or a show repaint a part of its signs
   repaint(){if(this.room?.sign)this.room.sign.put(this.room.signCanvas)}
@@ -110,7 +111,7 @@ export class View{
     this.envTarget.end();keep.mip();this.env=keep;this.wave=w;
   }
   kit(variant=''){
-    const p=this.program('kit'+variant,S.kitVS(variant),S.kitFS(variant));return p.use({uEnv:this.env,uTex:this.layers,uSign:this.room?.sign||this.white,uGlow:this.glow,uModel:this.one,uOwn:0,uTint:this.tint,uBright:1,uWaved:0,...(this.shadow&&variant.includes('SHADOW')?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});
+    const p=this.program('kit'+variant,S.kitVS(variant),S.kitFS(variant));return p.use({uEnv:this.env,uTex:this.layers,uSign:this.room?.sign||this.white,uGlow:this.glow,uModel:this.one,uOwn:0,uTint:this.tint,uBright:1,uWaved:0,uSway:NONE,uFx:this.fx||NONE,uFxC:this.fxColor||NONE3,...(this.shadow&&variant.includes('SHADOW')?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});
   }
   drawRoom(eye,vp,photo){
     const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});o.main.draw();if(o.top&&(photo||eye[1]<1.75))o.top.draw();
@@ -120,10 +121,19 @@ export class View{
     if(photo&&o.panes.length)this.drawPanes(eye);
   }
   // A movable thing of the room: name, place, turn, size
-  prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1})}
+  prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1,uSway:NONE})}
+  // A strip of paper or cloth along points; half: half of its width as a direction. Made anew for every picture.
+  ribbon(name,pts,half,{color='#f4ecd8',uv=null,glow=0}={}){
+    const n=pts.length;let r=(this.strips||(this.strips={}))[name];if(!r||r.n!==n){const idx=[];for(let i=0;i<n-1;i++){const a=i*2;idx.push(a,a+1,a+3,a,a+3,a+2)}const buf=new ArrayBuffer(n*2*36);r=this.strips[name]={n,f:new Float32Array(buf),b:new Int8Array(buf),u:new Uint8Array(buf),s:new Shape(this.gpu,{layout:LAYOUT,index:new Uint16Array(idx),room:n*72,moving:true})}}
+    const c=hex(color);for(let i=0;i<n;i++){const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],m=[half[1]*t[2]-half[2]*t[1],half[2]*t[0]-half[0]*t[2],half[0]*t[1]-half[1]*t[0]],l=Math.hypot(...m)||1;
+      for(let k=0;k<2;k++){const v=i*2+k,g=k?1:-1,q=v*9,o=v*36;r.f[q]=p[0]+half[0]*g;r.f[q+1]=p[1]+half[1]*g;r.f[q+2]=p[2]+half[2]*g;for(let j=0;j<3;j++){r.b[o+12+j]=m[j]/l*127;r.u[o+16+j]=c[j]}r.u[o+19]=glow/4*255;r.u[o+20]=200;r.u[o+21]=0;r.u[o+22]=uv?255:0;r.u[o+23]=0;r.f[q+6]=uv?mix(uv[0],uv[2],k):0;r.f[q+7]=uv?mix(uv[3],uv[1],i/(n-1)):0}}
+    r.s.fill(r.f,n*18);const k=this.kitNow.use(),gl=this.gpu.gl;k.with({uModel:this.one,uOwn:1});gl.disable(gl.CULL_FACE);r.s.draw();gl.enable(gl.CULL_FACE);
+  }
   // Something movable that belongs to no room: built once, drawn anywhere. key: its name
   thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
   build(fn){const m=new Mesh();fn(m);return m}
+  // Soft light around a bulb. It stands a little closer to the camera, so the wall behind the bulb does not cut it.
+  halo(x,y,z,r,c,a=1){const e=this.eye,dx=e[0]-x,dy=e[1]-y,dz=e[2]-z,l=Math.hypot(dx,dy,dz)||1,k=Math.min(r*.6,l*.3)/l;this.sprites.add(x+dx*k,y+dy*k,z+dz*k,r,c[0],c[1],c[2],a,1)}
   drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
 
   // A small picture of a few things in front of a plain color, for the shelves of the Shop. Call it before the real picture is drawn.
@@ -153,7 +163,7 @@ export class View{
     g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
     if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
     if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
-    if(scene.glass)scene.glass(this);
+    if(scene.glass)scene.glass(this);if(!scene.alone&&o.def.halos)for(const h of o.def.halos)this.halo(...h);
     this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
   }

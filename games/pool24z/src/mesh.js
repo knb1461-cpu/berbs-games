@@ -20,12 +20,12 @@ export class Mesh{
   turn(x,y,z){this.q=Q.mul(this.q,Q.euler(x,y,z));return this}
   scale(x,y=x,z=x){this.s=[this.s[0]*x,this.s[1]*y,this.s[2]*z];return this}
   in(fn,x=0,y=0,z=0,rx=0,ry=0,rz=0){this.stack.push([this.q,this.t,this.s,this.now]);this.now={...this.now};if(x||y||z)this.move(x,y,z);if(rx||ry||rz)this.turn(rx,ry,rz);fn(this);[this.q,this.t,this.s,this.now]=this.stack.pop();return this}
-  // What the next parts are made of. c color, t surface, r roughness, m metal, g glow (0 to 4), f glow group, w size of the surface pattern, b bone
-  use(c,o={}){const n=this.now={...this.now,g:0,m:0,r:.7,t:0,w:1,f:0,...o,c:hex(c)};if(typeof n.t==='string')n.t=layerOf(n.t);return this}
+  // What the next parts are made of. c color, t surface, r roughness, m metal, g glow (0 to 4), f glow group, w size of the surface pattern, b bone. thin: throws no shadow when the light is worked out, for paint on a wall
+  use(c,o={}){const n=this.now={...this.now,g:0,m:0,r:.7,t:0,w:1,f:0,thin:0,...o,c:hex(c)};if(typeof n.t==='string')n.t=layerOf(n.t);return this}
   vert(x,y,z,nx,ny,nz,u=0,v=0){
     const s=this.s,p=Q.spin(this.q,[x*s[0],y*s[1],z*s[2]]),n=unit(Q.spin(this.q,[nx/s[0],ny/s[1],nz/s[2]])),o=this.now,k=o.t===SIGN?1:1/(LAYERS[NAMES[o.t]]*o.w);
     this.pos.push(p[0]+this.t[0],p[1]+this.t[1],p[2]+this.t[2]);this.nor.push(n[0],n[1],n[2]);this.col.push(o.c[0],o.c[1],o.c[2],clamp(o.g/4*255,0,255));
-    this.mat.push(clamp(o.r,0,1)*255,clamp(o.m,0,1)*255,o.t,o.f);this.uv.push(u*k,v*k);if(this.bones)this.bones.push(o.b);return this.count-1;
+    this.mat.push(clamp(o.r,0,1)*255,clamp(o.m,0,1)*255,o.t,o.f);this.uv.push(u*k,v*k);if(this.bones)this.bones.push(o.b);if(o.thin)(this.thin||(this.thin=new Set())).add(this.count-1);return this.count-1;
   }
   face(a,b,c){const flip=this.s[0]*this.s[1]*this.s[2]<0;if(flip)this.tri.push(a,c,b);else this.tri.push(a,b,c)}
   // A flat four-sided piece, corners counterclockwise seen from the front. uv: a place on the sign sheet [u0,v0,u1,v1], or meters.

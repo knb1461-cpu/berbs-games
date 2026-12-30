@@ -1,5 +1,5 @@
 // Looking around in a room, free for every room: turn, come closer, touch things. A room lists what can be touched as spots:
-// {id, name, at: [x,y,z] or a function of the state of the room, r: size, cam: where to stand, poke(state, app)}.
+// {id, name, at: [x,y,z] or a function of the state of the room, r: size, cam: where to stand (or a function), poke(state, app)}.
 import {clamp,deg,wrap} from './math.js';
 import {h,icon} from './dom.js';
 import {item} from './save.js';
@@ -15,9 +15,14 @@ export class Visit{
   leave(){this.app.canvas.style.cursor='';this.app.ui.labels([])}
   open(){
     const a=this.app,r=a.room,name=item('rooms',r.id).name;a.ui.show('shop visit',[a.ui.head(name,()=>this.back(),h('span',{})),
-      h('aside',{class:'shelf looks'},h('h3',{},'Things to look at'),h('div',{class:'goods scroll'},(r.spots||[]).map(s=>h('button',{type:'button',class:'look',data:{k:s.id},onclick:()=>this.go(s),onpointerenter:()=>{this.over=s},onpointerleave:()=>{this.over=null},onfocus:()=>{this.over=s},onblur:()=>{this.over=null}},s.name)),(r.spots||[]).length?null:h('p',{class:'small'},'Nothing to touch here yet.')),
+      h('aside',{class:'shelf looks'},h('h3',{},'Things to look at'),h('div',{class:'goods scroll'},this.list(r.spots||[]),(r.spots||[]).length?null:h('p',{class:'small'},'Nothing to touch here yet.')),
         h('div',{class:'row'},[['minus','Further away',1.2],['plus','Closer',1/1.2]].map(([ic,t,k])=>h('button',{type:'button',class:'round small','aria-label':t,title:t,onclick:()=>{this.near(k)}},icon(ic))),h('button',{type:'button',class:'btn',onclick:()=>{this.whole();a.sound.play('move')}},'Whole room'))),
       h('div',{class:'under'},h('p',{class:'mixing'},'Drag to look around. Click things.'))],{back:()=>this.back(),cls:'visit'});
+  }
+  // One button for each spot. Spots of a group, such as the keys of a machine, share a row.
+  list(spots){
+    const out=[],one=(s,cls)=>h('button',{type:'button',class:cls,'aria-label':s.name,data:{k:s.id},onclick:()=>this.go(s),onpointerenter:()=>{this.over=s},onpointerleave:()=>{this.over=null},onfocus:()=>{this.over=s},onblur:()=>{this.over=null}},s.short||s.name);let row=null,g=null;
+    for(const s of spots)if(s.group){if(s.group!==g){g=s.group;out.push(h('p',{class:'small keys'},g),row=h('div',{class:'pad'}))}row.append(one(s,'key'))}else{g=null;out.push(one(s,'look'))}return out;
   }
   back(){this.shop.again()}
   whole(){this.t=[0,.22,0];this.dist=2.5;this.pitch=.13}
@@ -27,7 +32,7 @@ export class Visit{
     const a=this.app,p=place(s,a.room.s);if(p){const q=a.view.spot(...p),[l,t,r,b]=this.area(),seen=q[2]>.1&&q[0]>l+20&&q[0]<innerWidth-r-20&&q[1]>t+20&&q[1]<innerHeight-b-20;if(!seen||s.cam)this.face(p,s)}
     this.idle=0;s.poke(a.room.s,a);
   }
-  face(p,s){this.fast=1.2;if(s.cam){Object.assign(this,{yaw:s.cam.yaw,pitch:s.cam.pitch,dist:s.cam.dist,t:[...s.cam.t]});return}this.t=[p[0]*.3,clamp(p[1]*.5,.1,1),p[2]*.3];this.yaw=Math.atan2(-p[0],-p[2]);this.pitch=clamp(.14-(p[1]-.5)*.12,-.05,.5);this.dist=2.3}
+  face(p,s){this.fast=1.2;const c=typeof s.cam==='function'?s.cam(this.app.room.s):s.cam;if(c){Object.assign(this,{yaw:c.yaw,pitch:c.pitch,dist:c.dist,t:[...c.t]});return}this.t=[p[0]*.3,clamp(p[1]*.5,.1,1),p[2]*.3];this.yaw=Math.atan2(-p[0],-p[2]);this.pitch=clamp(.14-(p[1]-.5)*.12,-.05,.5);this.dist=2.3}
   area(){return this.shop.area.call({app:this.app,tab:'rooms'})}
   update(dt){
     this.idle+=dt;this.fast=Math.max(0,this.fast-dt);const k=this.app.hands.held,n=(k.has('d')||k.has('e')?1:0)-(k.has('a')||k.has('q')?1:0),m=(k.has('w')?1:0)-(k.has('s')?1:0);if(n||m){this.yaw=wrap(this.yaw+n*dt*1.3);this.pitch=clamp(this.pitch+m*dt*.8,-.2,1.2);this.idle=0}

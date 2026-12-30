@@ -147,3 +147,5 @@ p.over{font:400 1.05rem/1 var(--head);letter-spacing:.1em;color:var(--mint);marg
 @media (max-height:560px){html{font-size:12px}.home .item{font-size:1.4rem;padding-top:.25rem;padding-bottom:.25rem}.home .item.big{font-size:2.1rem}.power{height:40vh}.lobby .board{display:none}}
 @media (max-width:520px){.chips{display:none}.home .left{width:100%}.corner{font-size:1.1rem}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+
+.keys{margin:6px 2px 2px}.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}.pad .key{height:38px;border-radius:9px;background:#14203c;color:var(--paper,#f4ecd8);border:1px solid #2c3d66;font-weight:700}.pad .key:hover{border-color:var(--mint,#7fe3c4)}

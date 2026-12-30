@@ -16,7 +16,7 @@ export class Normal extends Session{
     if(resume&&resume.balls&&resume.balls.length){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
     this.store();this.later(.2,()=>this.turn());
   }
-  rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s)}
+  rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}
   store(){const s=this.app.save;s.data.resume={mode:'normal',match:this.match.save(),balls:this.play.balls()};s.write()}
   turn(){
     const m=this.match,y=this.play;this.locked=false;this.rested=null;this.still=null;this.set1=false;

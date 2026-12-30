@@ -53,7 +53,7 @@ vec3 waved(vec3 p){                                                     // the s
 // Rooms, table, props: everything made with mesh.js. BONES: characters. MANY: the same shape several times.
 export const kitVS=(o='')=>o+FRAME+`
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aM;layout(location=4)in vec2 aUV;layout(location=5)in vec4 aL;
-out vec3 vP,vN,vL;out vec4 vC;out vec2 vUV;flat out vec4 vM;uniform mat4 uModel;uniform float uWaved;
+out vec3 vP,vN,vL;out vec4 vC;out vec2 vUV;flat out vec4 vM;uniform mat4 uModel;uniform float uWaved;uniform vec4 uSway;   // things that bend: how far, the height that stays still, speed, how different neighbors are
 #ifdef BONES
 uniform mat4 uBone[BONES];
 #endif
@@ -74,7 +74,8 @@ void main(){
 #ifdef MANY
   m=m*transpose(mat4(iA,iB,iC,vec4(0,0,0,1)));
 #endif
-  vec4 p=m*vec4(aP,1);vP=p.xyz;if(uWaved>0.&&Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=uWaved*Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
+  vec4 p=m*vec4(aP,1);vP=p.xyz;if(uSway.x!=0.){float h=abs(vP.y-uSway.y),a=Eye.w*uSway.z+(vP.x*1.7+vP.z*2.3)*uSway.w;h=h*h/(1.+h)*uSway.x;vP+=vec3(sin(a)+.35*sin(a*2.3+h*3.),0,.6*cos(a*.83))*h;}
+  if(uWaved>0.&&Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=uWaved*Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
   vN=mat3(m)*aN.xyz;vC=aC;vM=vec4(aM.xy/255.,aM.zw);vUV=aUV;vL=aL.rgb*aL.rgb*4.;
 #ifdef MANY
   vC.rgb*=iTint.rgb;vC.a*=iTint.a;
@@ -83,10 +84,16 @@ void main(){
 }`;
 export const kitFS=(o='')=>o+COMMON+`
 in vec3 vP,vN,vL;in vec4 vC;in vec2 vUV;flat in vec4 vM;out vec4 o;
-uniform sampler2DArray uTex;uniform sampler2D uSign;uniform float uGlow[16];uniform float uOwn;uniform vec4 uTint;uniform float uBright;
+uniform sampler2DArray uTex;uniform sampler2D uSign;uniform float uGlow[16];uniform float uOwn;uniform vec4 uTint;uniform float uBright;uniform vec4 uFx;uniform vec3 uFxC;
 #ifdef SHADOW
 uniform sampler2DShadow uShadow;uniform mat4 uSun;
 #endif
+// Light that moves over the walls. uFx.x: 1 water, 2 windows of a train at the place uFx.y; uFx.w: how strong
+float web(vec2 p,float t){vec2 q=p+.4*vec2(sin(p.y*1.7+t),sin(p.x*1.9-t*.8))+.2*vec2(sin(p.y*4.1-t*1.3),cos(p.x*3.7+t*1.1));return pow(max(0.,1.-.62*abs(sin(q.x*1.9)+sin(q.y*2.1)+sin((q.x-q.y)*1.4+t*.5))),5.);}
+vec3 moving(vec3 p,vec3 n){
+  if(uFx.x<1.5){vec2 q=vec2(p.x+p.y*.55,p.z+p.y*.8)*uFx.z;float t=Eye.w*uFx.y;return uFxC*uFx.w*(web(q*1.6,t)+.6*web(q*2.7+4.,-t*1.2))*(.45+.55*max(0.,n.y+.4));}
+  float x=(p.x-uFx.y)*uFx.z,b=smoothstep(.32,.12,abs(fract(x)-.5));return uFxC*uFx.w*b*exp(-max(0.,p.z+2.9)*.42)*max(0.,.35-n.z*.8)*smoothstep(1.7,.2,abs(p.y-.2));
+}
 void main(){
   vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(Eye.xyz-vP),a=lin(vC.rgb)*uTint.rgb;float rough=vM.x,metal=vM.y,glow=vC.a*4.*uGlow[int(vM.w+.5)];
   if(vM.z>254.){vec4 s=texture(uSign,vUV);a*=lin(s.rgb);if(s.a<.35)discard;}
@@ -96,6 +103,7 @@ void main(){
     vec4 q=uSun*vec4(vP+n*.012,1);q.xyz=q.xyz/q.w*.5+.5;if(q.z<1.)e*=.25+.75*texture(uShadow,q.xyz-vec3(0,0,.002));
 #endif
     l=around(n)+LampC.rgb*e*.9;}
+  if(uFx.x>0.)l+=moving(vP,n);
   vec3 f0=mix(vec3(.04),a,metal),r=reflect(-v,n);float nv=max(dot(n,v),0.);vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
   vec3 r2=r;if(rough<.6){vec3 k=(mix(BoxA.xyz,BoxB.xyz,step(0.,r))-vP)/r;r2=vP+r*max(min(min(k.x,k.y),k.z),0.)-vec3(0,.3,0);}
   float seen=clamp(lum(l)*1.5+.08,.1,1.);vec3 s=env(r2,rough)*seen+LampC.rgb*lampE(vP,n)*metal*(.25+rough*.8)+LampC.rgb*lampSeen(vP,r,rough*rough*.8+.004)*5.*step(-.9,vP.y+max(0.,abs(vP.x)-1.6)*3.+max(0.,abs(vP.z)-.95)*3.);
