@@ -7,7 +7,7 @@
 | `table-tennis/` | Table Tennis 0.1 beta. [Its own guide](table-tennis/README.md) | Inside the page, started by `src/js/play.js` |
 | `username/` | Roll a Username 0.2 beta. [Its own guide](username/README.md) | Inside the page, started by `src/js/play.js` |
 | `mini/` | The ten mini games 2.0 beta. [Their own guide](mini/README.md) | Inside the page, started by `src/js/play.js` |
-| `pool24z/` | pool24z 0.1 beta, a 3D pool game. [Its own guide](pool24z/README.md) | A page of its own, `games/pool24z/`. Not in the menu yet |
+| `pool24z/` | pool24z 0.1 beta, a 3D pool game. [Its own guide](pool24z/README.md) | A page of its own, `games/pool24z/`. The menu opens it in a frame |
 | `shared/people.js` | The duck, the pig and the other characters, so that games can draw them on a canvas | Used by the games inside the page |
 
 `sf-wheelie/` in the main folder holds SF Wheelie Life's changelog, checks and crew server. It stays where it is because its commands and links use that place.
@@ -28,7 +28,7 @@ All progress is in the browser's `localStorage`. These names must never change:
 | `berbs.games.fewestTurns.memory` | Match Mix record on the small field |
 | `berbs.games.nameCollection`, `berbs.games.equippedName` | Roll a Username |
 | `berbs.games.favorites`, `.sounds`, `.recent`, `.profile`, `.setting.*`, `.hiddenNews`, `.readNews`, `.seenUpdate` | The launcher |
-| `pool24z.save.1`, `pool24z.save.1.backup` | pool24z. Not part of the website's backups and cloud saves yet. The game has its own **Copy save** in its settings |
+| `pool24z.save.1`, `pool24z.save.1.backup` | pool24z |
 | `berbs.account.*` | Who is signed in, notes for the cloud, and the guest's saves while somebody is signed in. Never part of a backup |
 
 SF Wheelie Life also keeps music files in an IndexedDB database called `sf-wheelie-audio`. Backups and the cloud don't include it.
@@ -41,7 +41,7 @@ Every game follows these rules, so saves survive updates, and backups and cloud 
 2. **JSON with a version.** Store an object with a `version` number, for example `{"version":1,"money":0}`. When the shape changes, read the old version, fill in what is new, and write the new one. Never delete a save that can't be read. Copy it to a `.backup` key first.
 3. **Save when the page goes away.** Save on `pagehide` and when the page becomes hidden, not only on a timer. The launcher sends `pagehide` to a game's frame and waits 250 ms before it removes the frame.
 4. **One tab.** The launcher holds a lock called `berbs.games.play.<game>` while a game runs, so a game never has to handle a second copy of itself. Nothing replaces the save of an open game either, not even the cloud.
-5. **Backups.** Anything under `berbs.games.` is included by itself. A key with another name has to be added to `SAVE_KEYS` or `SAVE_PREFIXES` in `src/js/logic.js`.
+5. **Backups.** Anything under `berbs.games.` is included automatically. A key with another name has to be added to `SAVE_KEYS` or `SAVE_PREFIXES` in `src/js/logic.js`.
 
 Games inside the page use two helpers from `src/js/core.js`. Both add the `berbs.games.` prefix and never throw, even when the browser blocks saving:
 
@@ -101,7 +101,21 @@ Money, prizes or scores that players share with each other need more than this, 
 6. Want its record in the cloud? Add its id to `MINIS`, `BEST`, `TOP` (the highest score that can really happen) and `MEDALS` in `src/shared/rules.js`.
 7. Build, check, test.
 
+## Add a game with a page of its own
+
+A big game with many files doesn't have to travel inside `index.html`. pool24z is the example.
+
+1. Put it into `games/<game>/` with an `index.html` that works by itself, also with a double click. All paths have to be relative.
+2. Its entry in `src/data/games.json` gets `"launch": { "type": "page", "route": "<game>", "page": "games/<game>/index.html", "label": "0.1 beta" }`. The menu opens that page in the same frame as the other big games, with the build number behind the address, so nobody plays old files.
+3. The game says hello when it starts: `if (parent !== window) parent.postMessage({ berb: 'hello' }, '*')`. Until then the frame is invisible. If the page has loaded and no hello comes within 1.5 seconds, the player gets a box with **Try again**.
+4. Opened by its own address, the game takes the lock `berbs.games.play.<game>` itself. `sayHello` in `pool24z/src/main.js` does both.
+5. Title, version, status and build have to be the same in the game's `src/data.js` and in `games.json`. `tools/check.cjs` compares them.
+
+Is the name written in small letters, like pool24z? Add `"exact": true` to its entry. The pixel font only has capitals, so `tools/small-letters.cjs` draws the small ones. So far there are `l`, `o`, `p` and `z`.
+
 ## Put a new version of a big game in
+
+This is for SF Wheelie Life and Drift RNG. pool24z is made from its own sources, see [its guide](pool24z/README.md#change-something).
 
 1. Replace its `game.html`.
 2. Run `node tools/check.cjs`. It fails and shows the new fingerprint. Put that in `GAME_FILES` at the top of `tools/check.cjs`.

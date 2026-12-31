@@ -14,12 +14,12 @@ Before every upload, run `node tools/check.cjs`. If it says a check failed, don'
 2. Open the `berbs-games` folder on your computer. Drag the folders `src`, `backend` and `docs` onto the page and press **Commit changes**.
 3. Do it again with everything else in the folder, but without `games`. If you see a folder called `.git`, leave that one out too.
 4. On github.com, open the folder `games`, then **Add file** and **Upload files** again. Drag everything from your own `games` folder onto the page, but without `pool24z`.
-5. On github.com, open `games` and then `pool24z`. Upload the folder `src` from your own `games/pool24z` there, and after that everything else in `games/pool24z`.
+5. On github.com, open `games` and then `pool24z`. Upload the folder `src` from your own `games/pool24z` there, and after that everything else in `games/pool24z`, but without `SOLUTIONS.md`. That list would give the secrets away.
 6. Wait a minute or two and reload the site with Ctrl+F5.
 
 It takes five rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are more than 300.
 
-In a hurry? `index.html` and `admin.html` are the complete site. Upload the rest soon after, because the next update is built from it.
+In a hurry? `index.html`, `admin.html` and the folder `games/pool24z` are the complete site. Upload the rest soon after, because the next update is built from it.
 
 **Look before you drag.** Dragging takes everything in the folder. Your key file, recovery codes and downloaded saves must never be in it.
 
@@ -29,7 +29,7 @@ In a hurry? `index.html` and `admin.html` are the complete site. Upload the rest
 
 This way the page people use stays untouched, and you can test with your own real saves, for example on a Chromebook.
 
-1. Make a folder called `beta` on your computer and copy the new `index.html` and `admin.html` into it.
+1. Make a folder called `beta` on your computer and copy the new `index.html` and `admin.html` into it. To try pool24z there too, copy its folder as well, so that it becomes `beta/games/pool24z`.
 2. Upload that folder the same way, then open the site's address with `beta/` at the end.
 
 Both pages share the same saves, because they have the same web address. That is what makes it a real test. If a server is connected, accounts you make there are real ones too.

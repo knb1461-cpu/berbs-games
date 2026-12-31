@@ -145,7 +145,7 @@ Looked up in December 2026: [prices](https://supabase.com/pricing), [limits](htt
 | Limit | What it means here |
 | --- | --- |
 | 500,000 function calls a month | An open game saves every 45 seconds at most. That makes more than 5,000 hours of play a month |
-| 500 MB database | Roughly 3,000 players who play both big games a lot, with saves as big as today |
+| 500 MB database | Roughly 3,000 players who play SF Wheelie Life and Drift RNG a lot, with saves as big as today |
 | 50,000 players and 5 GB of traffic a month | You will most likely reach one of the other two first |
 
 - **Over a limit:** Supabase sends an email. After a while it can stop answering until the next month. The games keep working, saves wait on the players' computers.

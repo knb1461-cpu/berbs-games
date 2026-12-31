@@ -96,11 +96,17 @@ Meters. `x` along the table (−1.27 to 1.27), `z` across (−0.635 to 0.635, po
 
 ## The save
 
-`localStorage`, key `pool24z.save.1`, and the last good one in `pool24z.save.1.backup`. Nothing else on the website is read or written.
+`localStorage`, key `pool24z.save.1`, and the last good one in `pool24z.save.1.backup`. No other game's save is read or written.
 
 - `repair()` in `save.js` turns anything into a valid save. A save of a newer version is left alone.
 - Coins are paid by the number of the rack or run, once.
 - A new field: add it to the empty save and to `repair()`. If old saves need changing, raise `VERSION` and convert there.
+
+## On the website
+
+- The menu opens `index.html` in a frame. The game says hello with `postMessage`, and only then the website shows the frame. `sayHello` in `main.js` does it.
+- A running game has the lock `berbs.games.play.pool24z`. In the frame the website holds it, by its own address the game does. So nobody loads a backup underneath a running game.
+- The website reads the save for backups, cloud saves and achievements, in `src/shared/rules.js`. If the shape of the save changes, look there too.
 
 ## Building
 
@@ -109,7 +115,7 @@ Meters. `x` along the table (−1.27 to 1.27), `z` across (−0.635 to 0.635, po
 | `node games/pool24z/build.cjs` | Makes `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and `parts/*.js` from `src/` | every change in `src/` |
 | `node games/pool24z/bake.cjs bay garage …` | Works out the light of a room | a room or lamp changed |
 | `node games/pool24z/pictures.cjs` | Takes the small pictures of the rooms for the Shop (needs Chrome) | a room looks different |
-| `node games/pool24z/font.cjs` | Draws the letters `src/pool24z.ttf`. Build afterwards | a letter changed |
+| `node games/pool24z/font.cjs` | Draws the letters `src/pool24z.ttf`, with the help of `tools/ttf.cjs`. Build afterwards | a letter changed |
 
 `build.cjs` is small and expects simple modules: `export const`, `export function`, `export class`, imports with names on one line, no circles, and no use of the page while loading. Rooms and China Mode become files of their own and are fetched when they are needed.
 

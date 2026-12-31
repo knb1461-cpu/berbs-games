@@ -35,7 +35,7 @@ Browsers send a request again by themselves when a connection breaks. So every a
 
 1. Each kind of save (a "slot") counts its versions. An upload names the version it was made from.
 2. If that is still the newest one, the new save goes in. The database checks this in the same step, so two computers can never both win.
-3. If not, the answer is `conflict` with the newest save. The page puts small things such as records and favorites together. For the two big games the player picks.
+3. If not, the answer is `conflict` with the newest save. The page puts small things such as records and favorites together. For a big game the player picks.
 4. A save that gets replaced becomes an older version. The five newest stay, and one for each of the five days before.
 5. A save from a newer version of a game is never replaced by an older page.
 6. Achievements come from the save itself. A save with numbers that contradict each other is kept, but it earns nothing.

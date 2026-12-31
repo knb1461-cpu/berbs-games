@@ -36,6 +36,20 @@ The tests really click, type and drag. They build their own copy of the game wit
 
 Also tested: no WebGL 2, a graphics card that stops, blocked or broken storage, 20,000 damaged saves, a room that doesn't load, a hidden tab, two tabs at once, reduced motion, and that no other website is ever asked for anything.
 
+## On the website
+
+The game is in the menu of Berb's Games too. Two more groups test that: 12 tests for the menu and its tabs, and 6 with two computers and one account. The groups for saves, backups and double clicks look at pool24z as well. All of them pass in Chrome.
+
+| What | Result |
+| --- | --- |
+| Play opens the game in its own tab, Home closes it, and the next start finds the coins | Pass |
+| A second tab is held back. "Play here instead" moves the game over, and nothing is lost | Pass |
+| The game's files don't arrive, or somebody copied only the main `index.html` | A box says what is missing, with "Try again" |
+| The main `index.html` opened with a double click | Starts and saves. Full screen was blocked there at first. That is fixed |
+| The website's backup | The save is in it. While the game runs, no backup can be loaded |
+| Cloud saves, with a pretend account server | Coins arrive while the game is still open. If two computers played, the player picks a save, and the other one is kept |
+| Under repair | No Play button, and the direct link doesn't start it |
+
 ## Speed
 
 More than 60 pictures a second is not possible on this screen. A picture counts as slow if it took longer than 34 milliseconds, so that at least one was skipped.
@@ -72,5 +86,6 @@ The plan names the library Three.js. pool24z has a small 3D engine of its own in
 | --- | --- |
 | `node tests/run.cjs pool-physics pool-rules pool-twists pool-lessons pool-china pool-secrets pool-save pool-rooms` | The eight groups without a browser |
 | `node tests/run.cjs pool-hunt pool-match pool-hands pool-shop pool-learn pool-modes pool-windows pool-screens pool-safe` | The nine groups in Chrome |
+| `node tests/run.cjs pool-site cloud-pool` | The game in the menu, and two computers with one account |
 
 With `FULL=1` in the environment they print every single test with its numbers.

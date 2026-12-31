@@ -19,9 +19,10 @@ It needs a current browser with WebGL 2, such as Chrome or Edge. It needs no acc
 | --- | --- |
 | On this computer | Double-click `index.html` in this folder |
 | On this computer, with the whole website | `node tools/serve.cjs` in the main folder, then open http://localhost:8080/games/pool24z/ |
-| Online | The folder is ready for any place that hands out files, such as GitHub Pages. It works from any subfolder, because all paths are relative |
+| In the menu of Berb's Games | Press **Play** on its card. The website opens this page in a frame |
+| Online, by itself | Any place that hands out files will do, such as GitHub Pages. It works from any subfolder, because all paths are relative |
 
-The game itself is `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and the folder `parts/`. Everything else here is the workshop, and players never load it.
+The game itself is `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and the folder `parts/`. `cover.svg` is its picture in the menu of the website. Everything else here is the workshop, and players never load it.
 
 ## Controls
 
@@ -56,7 +57,9 @@ The mouse alone is enough, one finger on a trackpad too, and so is the keyboard.
 
 ## The save
 
-Coins, items, secrets and the match you are in stay in this browser, on this computer. **Settings → Copy save** gives you a text, and **Load a save** takes it on another computer. There is no cloud save, and nothing personal is stored.
+Coins, items, secrets and the match you are in stay in this browser, on this computer. **Settings → Copy save** gives you a text, and **Load a save** takes it on another computer. Nothing personal is stored.
+
+On the website, **Download backup** in its settings includes this save too. Cloud saves know the game as well, but they are off until the owner switches accounts on.
 
 The keys are `pool24z.save.1` and `pool24z.save.1.backup`. The game never touches the saves of other games on the same website.
 
@@ -65,12 +68,14 @@ The keys are `pool24z.save.1` and `pool24z.save.1.backup`. The game never touche
 1. Names, prices, coins, texts and how the balls behave are in [src/data.js](src/data.js). The title of the game is there too.
 2. `node games/pool24z/build.cjs` puts the game together again. Never change `pool24z.js` or `parts/` by hand, because the next build would undo it.
 3. Give it a new `build` number and a line in `CHANGES`. Both are at the top of the same file.
-4. Test it:
+4. For the website, put the same number into `src/data/games.json` in the main folder, add an entry to `src/data/updates.json` and run `node tools/build.cjs`. `node tools/check.cjs` tells you if something was forgotten.
+5. Test it:
 
 | Command | What it does | Time |
 | --- | --- | --- |
 | `node tests/run.cjs pool-physics pool-rules pool-twists pool-lessons pool-china pool-secrets pool-save pool-rooms` | The game without pictures: balls, rules, points, shows, saves, cameras | About two minutes |
 | `node tests/run.cjs pool-hunt pool-match pool-hands pool-shop pool-learn pool-modes pool-windows pool-screens pool-safe` | The whole game in an invisible Chrome, with real clicks and keys | About 15 minutes |
+| `node tests/run.cjs pool-site cloud-pool` | The game in the menu of the website, and two computers with one account | About two minutes |
 
 The commands need [Node.js](https://nodejs.org) 22 or newer. Playing doesn't.
 
