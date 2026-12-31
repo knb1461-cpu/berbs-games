@@ -1,5 +1,5 @@
 'use strict';
-// Draws the headline font of pool24z and writes it to pool24z.ttf: node games/pool24z/font.cjs
+// Draws the headline font of pool24z and writes it to src/pool24z.ttf: node games/pool24z/font.cjs
 // Every letter is made of strokes with round corners and of straight-sided pieces. Small letters look like capitals.
 const fs=require('node:fs'),path=require('node:path');
 const H=700;let V=54,U=47;                                     // letter height, half a stem, half a bar
@@ -123,4 +123,4 @@ const tags=Object.keys(tables).sort(),pad=b=>{const o=b.slice();while(o.length%4
 const n=tags.length,e=Math.floor(Math.log2(n)),dir=[...u32(0x10000),...u16(n),...u16(16*2**e),...u16(e),...u16(16*(n-2**e))],body=[];let at=12+n*16;
 for(const t of tags){const b=pad(tables[t]);dir.push(...[...t].map(c=>c.charCodeAt(0)),...u32(sum(b)),...u32(at),...u32(tables[t].length));at+=b.length;body.push(b)}
 const file=Buffer.from([...dir,...body.flat()]),check=(0xB1B0AFBA-sum([...file]))>>>0,headAt=12+n*16+tags.slice(0,tags.indexOf('head')).reduce((s,t)=>s+pad(tables[t]).length,0);file.writeUInt32BE(check,headAt+8);
-const out=path.join(__dirname,'pool24z.ttf');fs.writeFileSync(out,file);console.log(out,file.length+' bytes',list.length+' glyphs',chars.length+' characters');
+const out=path.join(__dirname,'src','pool24z.ttf');fs.writeFileSync(out,file);console.log(out,file.length+' bytes',list.length+' glyphs',chars.length+' characters');

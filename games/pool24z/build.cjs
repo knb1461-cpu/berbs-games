@@ -32,7 +32,8 @@ async function build({test=false,out=HERE,write=true}={}){
   const body=[];for(const f of core)body.push(await wrap(f));
   files['pool24z.js']=`/* ${GAME.title} ${GAME.version} ${GAME.stage}, build ${GAME.build}. Made from games/pool24z/src by build.cjs: change the files there. */\n(()=>{'use strict';\nconst BUILD='${stamp}';\n${BASE}${body.join('')}${test?`globalThis.INSIDE={get:$};\n`:''}const app=$('main.js').begin();${test?'globalThis.INSIDE.app=app;':''}\n})();\n`;
   for(const p of PARTS()){const list=order(p,new Set(core)),b=[];for(const f of list)b.push(await wrap(f));files['parts/'+path.posix.basename(p)]=`POOL24Z.add('${p.replace(/\.js$/,'')}',(def,$)=>{'use strict';\n${b.join('')}});\n`}
-  files['pool24z.css']=fs.readFileSync(path.join(SRC,'style.css'),'utf8').replace(/\r\n/g,'\n');files['icon.svg']=favicon()+'\n';
+  // The font travels inside of the style sheet, because browsers block font files when the page was opened with a double click.
+  files['pool24z.css']=read('style.css').replace('url(pool24z.ttf)',`url(data:font/ttf;base64,${fs.readFileSync(path.join(SRC,'pool24z.ttf')).toString('base64')})`);files['icon.svg']=favicon()+'\n';
   files['index.html']=`<!doctype html>
 <html lang="en">
 <head>
@@ -42,7 +43,6 @@ async function build({test=false,out=HERE,write=true}={}){
 <meta name="description" content="${GAME.title}: a 3D pool game for Chromebook and Windows PC. Eight-ball against the computer, a score attack with eight twists, China Mode, practice and lessons.">
 <meta name="theme-color" content="#0b1326">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="pool24z.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="pool24z.css?b=${stamp}">
 </head>
 <body>
