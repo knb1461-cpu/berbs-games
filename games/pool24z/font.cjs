@@ -1,7 +1,7 @@
 'use strict';
 // Draws the headline font of pool24z and writes it to src/pool24z.ttf: node games/pool24z/font.cjs
 // Every letter is made of strokes with round corners and of straight-sided pieces. Small letters look like capitals.
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),ttf=require('../../tools/ttf.cjs');
 const H=700;let V=54,U=47;                                     // letter height, half a stem, half a bar
 const glyphs={};
 const def=(chars,width,...parts)=>{const contours=parts.flat().filter(p=>p&&p.length);for(const c of chars)glyphs[c]={width,contours}};
@@ -89,38 +89,5 @@ def(' \u00a0',120);def('$',326,stroke([[R-10,494],[R-10,T-40],[L-6,T-40],[L-6,M+
 def('Áá',356,poly(20,0,128,0,228,700,122,700),poly(336,0,228,0,128,700,234,700),box(90,140,266,226),poly(150,740,220,740,280,860,190,860));
 function star(x,y,a,b){const p=[];for(let i=0;i<10;i++){const r=i%2?b:a,t=Math.PI/2+i*Math.PI/5;p.push(P(x+Math.cos(t)*r,y+Math.sin(t)*r))}return [turnRight(p)]}
 
-// The file format: tables of big-endian numbers.
-const chars=Object.keys(glyphs).sort((a,b)=>a.codePointAt(0)-b.codePointAt(0)),list=[{width:320,contours:[...box(40,0,280,700),box(100,60,220,640)[0].slice().reverse()].map(c=>c)}],index={};
-const seen=new Map();for(const c of chars){const g=glyphs[c];if(!seen.has(g)){seen.set(g,list.length);list.push(g)}index[c.codePointAt(0)]=seen.get(g)}
-const u16=v=>[v>>8&255,v&255],i16=v=>u16(v<0?v+65536:v),u32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255];
-const bounds=g=>{const p=g.contours.flat();return p.length?[Math.min(...p.map(q=>q.x)),Math.min(...p.map(q=>q.y)),Math.max(...p.map(q=>q.x)),Math.max(...p.map(q=>q.y))]:[0,0,0,0]};
-const glyf=[],loca=[0];let points=0,contours=0;
-for(const g of list){
-  if(g.contours.length){
-    const b=bounds(g),o=[...i16(g.contours.length),...b.flatMap(i16)];let n=-1;for(const c of g.contours){n+=c.length;o.push(...u16(n))}o.push(0,0);
-    const p=g.contours.flat();points=Math.max(points,p.length);contours=Math.max(contours,g.contours.length);
-    for(const q of p)o.push(q.on?1:0);let x=0,y=0;for(const q of p){o.push(...i16(q.x-x));x=q.x}for(const q of p){o.push(...i16(q.y-y));y=q.y}
-    while(o.length%4)o.push(0);glyf.push(...o);
-  }
-  loca.push(glyf.length);
-}
-const all=list.map(bounds),minX=Math.min(...all.map(b=>b[0])),minY=Math.min(...all.map(b=>b[1])),maxX=Math.max(...all.map(b=>b[2])),maxY=Math.max(...all.map(b=>b[3])),widest=Math.max(...list.map(g=>g.width));
-const codes=Object.keys(index).map(Number).sort((a,b)=>a-b),segs=[];for(const c of codes){const s=segs[segs.length-1];if(s&&s.end===c-1&&index[c]-c===s.d)s.end=c;else segs.push({start:c,end:c,d:index[c]-c})}segs.push({start:65535,end:65535,d:1});
-const sc=segs.length,pow=2**Math.floor(Math.log2(sc)),sub=[...u16(4),...u16(16+sc*8),...u16(0),...u16(sc*2),...u16(pow*2),...u16(Math.log2(pow)),...u16((sc-pow)*2),...segs.flatMap(s=>u16(s.end)),0,0,...segs.flatMap(s=>u16(s.start)),...segs.flatMap(s=>i16(((s.d%65536)+65536)%65536>32767?((s.d%65536)+65536)%65536-65536:((s.d%65536)+65536)%65536)),...segs.flatMap(()=>u16(0))];
-const names=[[0,'Made for pool24z'],[1,'Pool24'],[2,'Regular'],[3,'pool24z headline font 1'],[4,'Pool24'],[5,'Version 1.0'],[6,'Pool24-Regular']],recs=[],text=[];
-for(const [id,s] of names){const b=[...s].flatMap(c=>u16(c.charCodeAt(0)));recs.push(...u16(3),...u16(1),...u16(0x409),...u16(id),...u16(b.length),...u16(text.length));text.push(...b)}
-const up=780,down=-160;
-const tables={
-  'OS/2':[...u16(4),...i16(Math.round(list.reduce((s,g)=>s+g.width,0)/list.length)),...u16(700),...u16(3),...u16(0),...[650,600,0,75,650,600,0,350,50,300].flatMap(i16),...i16(0),...[2,0,8,6,0,0,0,0,0,0],...u32(1),...u32(0),...u32(0),...u32(0),80,79,79,76,...u16(64),...u16(codes[0]),...u16(Math.min(65535,codes[codes.length-1])),...i16(up),...i16(down),...i16(0),...u16(up+80),...u16(-down+20),...u32(1),...u32(0),...i16(500),...i16(700),...u16(0),...u16(32),...u16(1)],
-  cmap:[...u16(0),...u16(1),...u16(3),...u16(1),...u32(12),...sub],glyf,
-  head:[...u32(0x10000),...u32(0x10000),...u32(0),...u32(0x5F0F3CF5),...u16(3),...u16(1000),...new Array(8).fill(0),...new Array(8).fill(0),...i16(minX),...i16(minY),...i16(maxX),...i16(maxY),...u16(0),...u16(8),...i16(2),...i16(1),...i16(0)],
-  hhea:[...u32(0x10000),...i16(up),...i16(down),...i16(0),...u16(widest),...i16(minX),...i16(0),...i16(maxX),...i16(1),...i16(0),...i16(0),...new Array(8).fill(0),...i16(0),...u16(list.length)],
-  hmtx:list.flatMap((g,i)=>[...u16(g.width),...i16(all[i][0])]),loca:loca.flatMap(u32),
-  maxp:[...u32(0x10000),...u16(list.length),...u16(points),...u16(contours),...u16(0),...u16(0),...u16(2),...new Array(16).fill(0)],
-  name:[...u16(0),...u16(names.length),...u16(6+names.length*12),...recs,...text],post:[...u32(0x30000),...u32(0),...i16(-100),...i16(50),...u32(0),...new Array(16).fill(0)]
-};
-const tags=Object.keys(tables).sort(),pad=b=>{const o=b.slice();while(o.length%4)o.push(0);return o},sum=b=>{let s=0;for(let i=0;i<b.length;i+=4)s=(s+((b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3])>>>0))>>>0;return s};
-const n=tags.length,e=Math.floor(Math.log2(n)),dir=[...u32(0x10000),...u16(n),...u16(16*2**e),...u16(e),...u16(16*(n-2**e))],body=[];let at=12+n*16;
-for(const t of tags){const b=pad(tables[t]);dir.push(...[...t].map(c=>c.charCodeAt(0)),...u32(sum(b)),...u32(at),...u32(tables[t].length));at+=b.length;body.push(b)}
-const file=Buffer.from([...dir,...body.flat()]),check=(0xB1B0AFBA-sum([...file]))>>>0,headAt=12+n*16+tags.slice(0,tags.indexOf('head')).reduce((s,t)=>s+pad(tables[t]).length,0);file.writeUInt32BE(check,headAt+8);
-const out=path.join(__dirname,'src','pool24z.ttf');fs.writeFileSync(out,file);console.log(out,file.length+' bytes',list.length+' glyphs',chars.length+' characters');
+const {file,pictures,signs}=ttf({family:'Pool24',about:'Made for pool24z',full:'pool24z headline font 1',maker:'POOL',glyphs,missing:{width:320,contours:[...box(40,0,280,700),box(100,60,220,640)[0].slice().reverse()]},up:780,down:-160,win:[860,180],weight:700,wide:3});
+const out=path.join(__dirname,'src','pool24z.ttf');fs.writeFileSync(out,file);console.log(out,file.length+' bytes',pictures+' glyphs',signs+' characters');

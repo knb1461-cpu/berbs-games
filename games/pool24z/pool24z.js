@@ -4079,7 +4079,13 @@ if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&thi
 return {App}});
 def('main.js',()=>{
 const {App}=$('app.js');
+function sayHello(){
+if(parent!==window){parent.postMessage({berb:'hello',game:'pool24z'},'*');return}
+const turn=()=>navigator.locks&&navigator.locks.request('berbs.games.play.pool24z',()=>new Promise(go=>addEventListener('pagehide',go,{once:true}))).catch(()=>{});
+turn();addEventListener('pageshow',e=>{if(e.persisted)turn()});
+}
 function begin(o={}){
+sayHello();
 const app=new App(document.getElementById('table'),document.getElementById('ui'),o);app.boot().catch(e=>{console.error(e);app.noPicture(e)});return app;
 }
 return {begin}});
