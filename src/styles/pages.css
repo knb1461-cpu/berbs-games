@@ -81,7 +81,8 @@ html[data-motion=off] .spot-dots button[aria-current=true] i::before{width:100%}
 .page-top.mint .wordmark span:last-child{color:var(--mint);text-shadow:0 .055em #38cddb,0 .105em #178ec7,0 .15em #4331b4,.052em .15em #cb41ed}
 .page-top.pink .wordmark span:last-child{color:#ff9ed9;text-shadow:0 .055em #ff5fb0,0 .105em #d42f86,0 .15em #8c1f86,.052em .15em #5d2cf0}
 .pills{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:26px}
-.pill{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px;border-radius:12px;border:2px solid var(--rim);background:var(--glass);font-weight:700;text-decoration:none;transition:background-color .16s,border-color .16s,transform .16s}
+/* "relative" keeps the hidden words for screen readers inside. On a phone this row scrolls, and they made the page as wide as the row. */
+.pill{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px;border-radius:12px;border:2px solid var(--rim);background:var(--glass);font-weight:700;text-decoration:none;transition:background-color .16s,border-color .16s,transform .16s}
 .pill small{color:var(--dim);font-size:.82em}
 .pill[aria-current=true]{color:#20052f;background:var(--yellow);border-color:#fff4a0;box-shadow:0 3px #d97518}
 .pill[aria-current=true] small{color:#5c3a12}

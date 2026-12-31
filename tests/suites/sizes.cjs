@@ -18,4 +18,7 @@ const LOOK=`(()=>{const W=innerWidth,out=[],seen=e=>{const s=getComputedStyle(e)
       t.same(p.problems,[],'errors');if(bad.length)throw Error(bad.slice(0,14).join('\n'));
       if(await p.eval("document.querySelector('#moreKnob').getBoundingClientRect().width>0")){await p.click('#moreKnob');await sleep(120);await p.eval("document.querySelector('#sheet').getAnimations().forEach(a=>a.finish());1");await p.shot(w+'-sheet');t.same(await p.eval("[document.querySelector('#sheet').open,document.querySelectorAll('#sheetMenu a').length]"),[true,6],'More menu');await p.click('#sheetMenu a[href="#/profile"]');await sleep(150);t.same(await p.eval("[document.querySelector('#sheet').open,location.hash]"),[false,'#/profile'])}});
     await p.close()}}));
+  await t('unread news in the scrolling row of tabs do not make the page wider',async()=>{
+    for(const w of [320,360,390]){const p=await b.open('about:blank');await p.size(w,640,true);await p.go(BASE+'?u'+w+'#/home');await p.eval("localStorage.removeItem('berbs.games.readNews');1");await p.go(BASE+'?v'+w+'#/whats-new');await p.until("!!document.querySelector('.pills .unread')");await sleep(250);t.same(await p.eval('document.documentElement.scrollWidth'),w,'at '+w);await p.close()}
+  });
 }finally{const bad=t.done();await b.close();process.exitCode=bad?1:0}})();
