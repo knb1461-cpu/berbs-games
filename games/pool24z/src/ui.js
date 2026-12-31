@@ -163,9 +163,9 @@ export class UI{
   // How high a message is and where the card of a secret ends: captions keep clear of both. They move away at once, but never back under
   // somebody's eyes.
   place(){const l=this.line,on=l.classList.contains('on'),s=this.root.style,c=this.root.querySelector('.secret');if(on||!this.caps.childElementCount)s.setProperty('--msg',on?l.offsetHeight+6+'px':'0px');if(c)s.setProperty('--below',c.offsetTop+c.offsetHeight+8+'px');else s.removeProperty('--below')}
-  // A few words that rise from a place on the table
-  pop(text,x,y,tone=''){const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
-  caption(text){if(!this.app.save.data.settings.captions)return;this.place();const e=h('span',{},text);this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
+  // A few words that rise from a place on the table, below the cards at the top
+  pop(text,x,y,tone=''){const [l,t,r]=this.area();x=Math.max(l+24,Math.min(innerWidth-r-24,x));y=Math.max(t+44,y);const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
+  caption(text){if(!this.app.save.data.settings.captions)return;this.place();const was=this.caps.lastElementChild,e=h('span',{},text);if(was&&was.textContent===text)was.remove();this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
   // Little numbers beside the balls, if somebody wants to see them all the time
   numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
   // Small words beside places on the table. list: [{text, x, y, cls, from, to}]. from, to: the whole word stays between them

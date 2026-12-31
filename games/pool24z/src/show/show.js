@@ -95,7 +95,9 @@ export class Show{
     o.first=()=>a.first(v,t);o.solid=()=>{if(w)this.look.solids(v,this.fx,v.time,w);g.draw(v);a.solid(v,t)};o.glass=()=>{a.glass(v,t);a.burst.paint(v.sprites,t)};if(f)o.frame=[Math.round(f.x*f.k),Math.round((v.h-f.y-f.h)*f.k),Math.round(f.w*f.k),Math.round(f.h*f.k)];
     if(!own)this.tell(this.words(t));return o;
   }
-  tell(text){const v=this.app.view,b=this.frame||{x:0,y:0,w:v.w,h:v.h},put=(e,y)=>{e.style.transform=`translate(${(b.x+b.w/2).toFixed(0)}px,${(b.y+b.h*y).toFixed(0)}px) translate(-50%,-50%)`};if(!this.app.data.settings.captions)text='';if(text!==this.was){this.was=text;this.word.textContent=text;this.word.classList.toggle('on',!!text)}if(text)put(this.word,.8);if(this.tag.textContent)put(this.tag,.045)}
+  tell(text){const v=this.app.view,b=this.frame||{x:0,y:0,w:v.w,h:v.h},put=(e,y)=>{e.style.transform=`translate(${(b.x+b.w/2).toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`},size=v.w+'x'+v.h;if(!this.app.data.settings.captions)text='';
+    if(text!==this.was||size!==this.size){this.was=text;this.size=size;this.word.textContent=text;this.word.classList.toggle('on',!!text);const bar=this.app.ui.film.querySelector('.reel');this.room=bar?bar.getBoundingClientRect().top-20:1e9}   // above the bar of the replay
+    if(text)put(this.word,Math.min(b.y+b.h*.8,this.room));if(this.tag.textContent)put(this.tag,b.y+b.h*.045);const low=this.tag.textContent?Math.round(b.y+b.h*.045)+14:0;if(low!==this.low){this.low=low;this.app.ui.root.style.setProperty('--tag',low+'px')}}
   // All programs of the graphics card a show needs. They are translated on the side while the guests are being made.
   early(){
     const v=this.app.view,sh='#define SHADOW\n',ball=(v.detail>0?'#define MIRROR\n':'')+sh,l=[v.program('cue',S.cueVS,S.cueFS),v.program('cloth'+sh,S.clothVS,sh+S.clothFS),v.program('fold'+sh,S.foldVS,sh+S.clothFS),v.program('fold',S.foldVS,S.clothFS),v.program('ball'+ball,S.ballVS,S.ballFS(ball))];
@@ -104,6 +106,6 @@ export class Show{
   // Draws a few moments very small, so that everything is ready on the graphics card before the show
   *warm(take,times){const v=this.app.view;this.open(take);this.playing=false;for(const t of times){this.seek(t);v.flats.clear();v.sprites.n=0;v.draw(this.scene(),[0,0,64,36]);yield}this.close()}
   // Gives everything on the table back to normal play
-  close(){const v=this.app.view;v.lampSwing.fill(0);v.lampOn=1;v.wave=NONE;v.flap=0;v.shadow=null;this.g.shadow.on=false;this.g.hide();this.playing=this.on=false;this.word.remove();this.tag.remove();this.was='';this.word.textContent='';this.word.classList.remove('on');this.app.ui.root.classList.remove('film24')}
+  close(){const v=this.app.view;v.lampSwing.fill(0);v.lampOn=1;v.wave=NONE;v.flap=0;v.shadow=null;this.g.shadow.on=false;this.g.hide();this.playing=this.on=false;this.word.remove();this.tag.remove();this.was='';this.word.textContent='';this.word.classList.remove('on');this.app.ui.root.classList.remove('film24');this.app.ui.root.style.removeProperty('--tag');this.low=0}
   free(){for(const k in this.acts)this.acts[k].free();this.acts={};this.paper.board.free();this.paper.card.free()}
 }
