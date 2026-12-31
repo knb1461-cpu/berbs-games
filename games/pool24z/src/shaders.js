@@ -37,6 +37,8 @@ float lampSeen(vec3 p,vec3 r,float s){
   float d=length(max(q,0.))+min(max(q.x,q.y),0.)-LampB.z,w=.012+s*t,a=LampB.x*LampB.y*4.;
   return smoothstep(w,-w,d)*a/(a+w*w*3.)*Lamp.w;
 }
+// The floor and what stands on it see the lamp only past the table. 0: the table is in the way.
+float past(vec3 p,vec3 r){if(p.y>-.3||r.y<.02)return 1.;vec2 b=vec2(1.42,.78),q=abs(p.xz+r.xz*(.04-p.y)/r.y)-b,u=abs(p.xz-r.xz*(p.y+.2)/r.y)-b;return smoothstep(-.04,.04,min(max(q.x,q.y),max(u.x,u.y)));}
 vec3 around(vec3 n){return mix(Down.rgb,Up.rgb,n.y*.5+.5)+KeyC.rgb*max(dot(n,KeyD.xyz),0.);}
 vec4 done(vec3 c,vec3 p){
   float f=1.-exp(-Fog.a*max(0.,distance(p,Eye.xyz)-1.5));c=mix(c,Fog.rgb,f);
@@ -142,7 +144,7 @@ void main(){
   if(uFx.x>0.)l+=moving(vP,n);
   vec3 f0=mix(vec3(.04),a,metal),r=reflect(-v,n);float nv=max(dot(n,v),0.);vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
   vec3 r2=r;if(rough<.6){vec3 k=(mix(BoxA.xyz,BoxB.xyz,step(0.,r))-vP)/r;r2=vP+r*max(min(min(k.x,k.y),k.z),0.)-vec3(0,.3,0);}
-  float seen=clamp(lum(l)*1.5+.08,.1,1.);vec3 s=env(r2,rough)*seen+LampC.rgb*lampE(vP,n)*metal*(.25+rough*.8)+LampC.rgb*lampSeen(vP,r,rough*rough*.8+.004)*5.*step(-.9,vP.y+max(0.,abs(vP.x)-1.6)*3.+max(0.,abs(vP.z)-.95)*3.);
+  float seen=clamp(lum(l)*1.5+.08,.1,1.);vec3 s=env(r2,rough)*seen+LampC.rgb*lampE(vP,n)*metal*(.25+rough*.8)+LampC.rgb*lampSeen(vP,r,rough*rough*.8+.004)*5.*past(vP,r);
 #ifdef COAT
   s*=1.-.9*vUV.y;l+=(l*.55+.06)*pow(1.-nv,2.5)*vUV.y;                      // fur catches the light at its edge and does not mirror
 #endif
@@ -324,11 +326,11 @@ export const inkFS=COMMON+`
 in vec2 vU;in vec3 vP;out vec4 o;uniform sampler2D uInk;uniform vec4 uColor;
 void main(){vec3 up=vec3(0,1,0);o=done(uColor.rgb*(LampC.rgb*lampE(vP,up)*.95+around(up)*.9),vP);o.a=texture(uInk,vU).a*uColor.a;}`;
 
-// Little pictures that always face you: chalk dust, sparks, glow, confetti
+// Little pictures that always face you: chalk dust, sparks, glow, confetti. Only a ring can also lie flat, like a wave of dust.
 export const spriteVS=FRAME+`
 layout(location=0)in vec2 aP;layout(location=1)in vec4 iP;layout(location=2)in vec4 iC;layout(location=3)in vec4 iS;out vec2 vU;out vec4 vC;flat out float vT;uniform vec3 uRight,uTop;
 void main(){vU=aP;vC=iC;vT=iS.x;float c=cos(iS.y),s=sin(iS.y);vec2 q=vec2(aP.x*c-aP.y*s,aP.x*s+aP.y*c)*iP.w;vec3 p=iP.xyz;
-  if(iS.x>1.5&&iS.x<2.5){float f=cos(iS.z);p+=uRight*(aP.x*c-aP.y*f*s)*iP.w+uTop*(aP.x*s+aP.y*f*c)*iP.w*.62;}else p+=uRight*q.x*iS.w+uTop*q.y;gl_Position=VP*vec4(p,1);if(iS.x>.5&&iS.x<1.5)gl_Position.z-=.0006*gl_Position.w;}`;
+  if(iS.x>1.5&&iS.x<2.5){float f=cos(iS.z);p+=uRight*(aP.x*c-aP.y*f*s)*iP.w+uTop*(aP.x*s+aP.y*f*c)*iP.w*.62;}else if(iS.x>2.5&&iS.z>.5)p.xz+=q;else p+=uRight*q.x*iS.w+uTop*q.y;gl_Position=VP*vec4(p,1);if(iS.x>.5&&iS.x<1.5)gl_Position.z-=.0006*gl_Position.w;}`;
 export const spriteFS=`
 in vec2 vU;in vec4 vC;flat in float vT;out vec4 o;
 void main(){float d=length(vU);vec3 c=vC.rgb;float a;

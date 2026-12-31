@@ -1,5 +1,6 @@
 'use strict';
-// pool24z: every size of window. The whole table and all six pocket mouths in the view from above, and nothing on top of a shot.
+// pool24z: every size of window. The whole table and all six pocket mouths in the view from above, nothing on top of a shot, and no two
+// messages on top of each other. pool-rooms.cjs works out what the furniture hides; here the real picture is looked at.
 const {table,rich,suite,sleep}=require('../pool24z.cjs');
 
 (async()=>{
@@ -36,5 +37,40 @@ const {table,rich,suite,sleep}=require('../pool24z.cjs');
       const bad=[];for(const mode of ['normal','practice','crazy','china','tutorial']){await g.size(1366,768);await g.mode(mode,mode==='tutorial'?{lesson:5}:{});await g.hold();if(mode==='crazy'){await g.fast(.1);await g.press('.tw',20)}await g.fast(1.2);for(const [w,h] of SIZES){await g.size(w,h);await g.fast(.1);if(mode==='practice'&&w<620){const l=await g.look();bad.push(...l.bad.map(t=>`${mode} folded ${w}x${h}: ${t}`));await g.press('[data-k="fold"]',20);await g.fast(.05)}const l=await g.look();bad.push(...l.bad.map(t=>`${mode} ${w}x${h}: ${t}`));if(mode==='practice'&&w<620)await g.press('[data-k="fold"]',20)}}return none(bad)});
     await T('no errors in the console, shots',()=>T.same(g.p.problems,[]));
   };
-  await Promise.all([tables(a),shots(b)]);await sleep(1);await Promise.all([a.close(),b.close()]);process.exitCode=T.done()?1:0;
+  // Small windows and words that lie on top of each other, or leave the window. Only the coins in the Shop belong above the list.
+  const over=g=>g.get(`(()=>{const l=[...document.querySelectorAll('#line.on,#caps span,.secret,.shelf,#words span,.top .card,.top .mid,.shop header h2,.shop header .right')].filter(e=>e.getClientRects().length&&e.textContent.trim()).map(e=>[(e.id||e.className||e.parentElement.id||e.tagName)+' "'+e.textContent.trim().slice(0,18)+'"',e.getBoundingClientRect(),e]),o=[];
+    l.forEach(([n,a,e],i)=>{if(a.left<-1||a.right>innerWidth+1||a.top<-1||a.bottom>innerHeight+1)o.push(n+' leaves the window');for(const [m,b,f] of l.slice(i+1)){if(e.contains(f)||f.contains(e)||e.matches('.right')&&f.matches('.shelf'))continue;const w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(w>1&&h>1)o.push(n+' and '+m)}});return o})()`);
+  const talk=g=>g.run("A.ui.say('That jukebox has been on the same record since the flood.','',60);A.ui.caption('rain on the windows');A.ui.caption('a glass is put down')"),FOUR=[[1366,768],[1024,600],[700,520],[420,820]];
+  const visit=async(g,room)=>{await g.size(1366,768);await g.start(rich({settings:{quality:'low'}}));await g.press('[data-id="shop"]',60);await g.until("S.where==='shop'&&A.ui.loadBox.hidden");await sleep(200);await g.press('[data-k="t-rooms"]',150);await g.press(`[data-k="i-${room}"]`,100);await g.until(`A.ui.loadBox.hidden&&A.worn.room==='${room}'`);await sleep(300);await g.press('[data-k="b-Look"]',300)};
+  const words=async g=>{
+    await T('lamps, pipes and columns fade while they are in the way, come back, never cover the cloth, and are all there when somebody looks around the room',async()=>{
+      const bad=[];let gone=0,looks=0;for(const room of ['bay','garage','train','shanghai','reef']){
+        await g.size(1366,768);await g.start(rich({gear:{room},settings:{quality:'low',camera:'wide',captions:false}}));await g.mode('normal');await g.hold();await g.fast(.5);const n=await g.get('A.view.room.loose.length');if(!n)bad.push(room+' has nothing that can fade');
+        for(let i=0;i<10;i++){
+          // one and a half seconds to walk there. How many pictures show something half faded, and is it right in the end?
+          const o=await g.get(`(()=>{S.yaw=${(i*Math.PI/5).toFixed(3)};S.pitch=${[-.3,.05][i%2]};const v=A.view,l=v.room.loose,{blocks}=INSIDE.get('cameras.js');let half=0;for(let k=0;k<90;k++){A.advance(1/60);if(l.some(p=>p.see>0&&p.see<1))half++}
+            const wrong=l.filter(p=>p.see!==(blocks(p,v.eye,v.cam.at,p.see<.5?.12:0)?0:1)).length,gl=v.gpu.gl,spots=[];for(let a=-4;a<=4;a++)for(let b=-2;b<=2;b++)spots.push(v.spot(a*.29,.004,b*.27));
+            const colors=()=>{v.flats.clear();v.sprites.n=0;v.draw(S.scene(0));return spots.map(([x,y])=>{const c=new Uint8Array(4),k=v.el.width/v.w;gl.readPixels(Math.round(x*k),Math.round(v.el.height-y*k),1,1,gl.RGBA,gl.UNSIGNED_BYTE,c);return [...c]})},one=colors(),was=l.map(p=>p.see),gone=was.filter(s=>!s).length;v.room.loose=[];for(const p of l)p.see=0;const two=colors();v.room.loose=l;l.forEach((p,k)=>{p.see=was[k]});
+            return {half,wrong,gone,covered:one.filter((c,k)=>c.some((q,j)=>Math.abs(q-two[k][j])>8)).length}})()`);
+          looks++;gone+=o.gone;if(o.wrong)bad.push(`${room} look ${i}: ${o.wrong} parts are wrong`);if(o.covered)bad.push(`${room} look ${i}: something covers ${o.covered} of 45 points of the cloth`);if(o.half>45)bad.push(`${room} look ${i}: fading for ${o.half} pictures`);
+        }
+        await visit(g,room);await g.hold();await g.fast(1.5);const there=await g.get('A.view.room.loose.filter(p=>p.see===1).length');if(there!==n)bad.push(`${room}: only ${there} of ${n} are there for a look around`);
+      }if(!gone)bad.push('nothing ever had to fade');return none(bad,`${looks} looks, ${gone} times something made way`)});
+    await T('messages, captions, the card of a secret, name tags and lists keep out of each other\'s way in a room, in the Shop and in a show',async()=>{
+      const bad=[],check=async t=>bad.push(...(await over(g)).map(o=>t+': '+o));let n=0;await visit(g,'train');const things=await g.get("document.querySelectorAll('.look').length");T.ok(things>3,'nothing to look at');
+      for(const [w,h] of FOUR){await g.size(w,h);for(let i=0;i<things;i++){await g.press({sel:'.look',at:i},250);await talk(g);await sleep(200);await check(`room ${w}x${h} thing ${i}`);n++}
+        await g.run("A.data.secrets={};W.queue=[];W.card&&W.hide();A.found(11)");await g.press({sel:'.look',at:2},150);await sleep(900);await talk(g);await sleep(250);if(!await g.get('!!W.card'))bad.push('no card');await check(`card in a room ${w}x${h}`);n++}
+      await g.size(1366,768);await g.start(rich({settings:{quality:'low'}}));await g.press('[data-id="shop"]',60);await g.until("S.where==='shop'&&A.ui.loadBox.hidden");
+      for(const card of [0,1])for(const [w,h] of FOUR){await g.size(w,h);if(card){await g.run('A.data.secrets={};W.queue=[];W.card&&W.hide();A.found(5)');await sleep(900)}await talk(g);await sleep(250);await check(`Shop${card?' with a card':''} ${w}x${h}`);n++}
+      await g.size(1366,768);await g.start(rich({settings:{quality:'low'}}));await g.mode('china',{seed:5});await g.hold();await g.fast(.6);await g.run('const t=S.run.target;y.angle=Math.atan2(t.z-y.sim.z[0],t.x-y.sim.x[0]);y.spin(0,0);y.power=1');await g.press('.shoot',10);await g.quick("S.step==='show'",8);await g.fast(.5);
+      for(const [w,h] of FOUR){await g.size(w,h);await talk(g);await sleep(250);if(!await g.get("A.ui.root.classList.contains('film24')"))bad.push('the show is over');await check(`show ${w}x${h}`);n++}return none(bad,n+' looks')});
+    await T('a high score fits on its card in narrow windows, and no number flies over a result',async()=>{
+      const bad=[];for(const mode of ['crazy','china','normal','practice'])for(const [w,h] of [[420,820],[360,640],[600,800]]){
+        await g.size(1366,768);await g.start(rich({settings:{quality:'low'},best:{crazy:12400}}));await g.mode(mode);await g.hold();if(mode==='crazy'){await g.fast(.1);await g.press('.tw',20)}await g.quick("['aim','place'].includes(y.phase)",10);await g.size(w,h);if(mode==='crazy'||mode==='china')await g.run('S.run.score=12400');await g.fast(.2);await sleep(150);
+        bad.push(...(await over(g)).map(o=>`${mode} ${w}x${h}: ${o}`),...await g.get(`[...document.querySelectorAll('.top .card,.top .mid,.top .card *')].filter(e=>e.getClientRects().length&&(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>innerWidth)).map(e=>'${mode} ${w}x${h}: cut off, '+e.textContent.trim().slice(0,30))`));
+        if(mode==='crazy'&&w===420){if(!(await g.text('.top')).includes('12,400'))bad.push('the score is not on the card: '+await g.text('.top'));await g.run("A.ui.pop('+100',200,300)");if(!await g.get("document.querySelectorAll('.pop').length"))bad.push('no number');await g.run("S.finish()");await g.quick('!!S.done',20);await sleep(50);if(await g.get("document.querySelectorAll('.pop').length"))bad.push('a number flies over the result')}}
+      return none(bad)});
+    await T('no errors in the console, words',()=>T.same(g.p.problems,[]));
+  };
+  await Promise.all([tables(a),shots(b).then(()=>words(b))]);await sleep(1);await Promise.all([a.close(),b.close()]);process.exitCode=T.done()?1:0;
 })().catch(e=>{console.log('FAIL  '+(e.stack||e));process.exit(1)});

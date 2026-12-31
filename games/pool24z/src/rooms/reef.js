@@ -67,7 +67,7 @@ function sea(m){
 }
 function top(m){
   ribs(m,.42,1);m.use(CREAM,{t:'plaster',r:.8});ceiling(m,-X,X,ROOF,Z1,TOP,.6);m.use('#b98f45',{r:.32,m:1});m.box(0,TOP-.1,ROOF,X*2,.12,.1,{cut:.6});for(let i=1;i<8;i++)m.box(-X+i*X/4,TOP-.05,(ROOF+Z1)/2,.05,.05,Z1-ROOF,{cut:.7});
-  for(const [x,y,z,c] of JELLY)m.in(()=>{m.use(c,{r:.5,g:1.35});m.lathe([[.17,-.02],[.2,.02],[.19,.09],[.13,.17],[.05,.205],[0,.21]],{sides:20});m.use('#fff0e0',{r:.7,g:2.6});m.lathe([[0,.05],[.16,.0]],{sides:18});m.use(c,{r:.5,g:1.0});for(let i=0;i<9;i++){const a=i/9*TAU,l=.34+.16*((i*7)%5)/5;m.tube(Array.from({length:6},(_,k)=>{const t=k/5;return [Math.cos(a+t*.5)*(.15-.05*t),-.01-l*t,Math.sin(a+t*.5)*(.15-.05*t)]}),.0055,{sides:4})}brass(m);m.rod([0,.2,0],[0,TOP-y,0],.006,.006,{sides:5,caps:false})},x,y,z);
+  for(const [x,y,z,c] of JELLY)m.loose(()=>m.in(()=>{m.use(c,{r:.5,g:1.35});m.lathe([[.17,-.02],[.2,.02],[.19,.09],[.13,.17],[.05,.205],[0,.21]],{sides:20});m.use('#fff0e0',{r:.7,g:2.6});m.lathe([[0,.05],[.16,.0]],{sides:18});m.use(c,{r:.5,g:1.0});for(let i=0;i<9;i++){const a=i/9*TAU,l=.34+.16*((i*7)%5)/5;m.tube(Array.from({length:6},(_,k)=>{const t=k/5;return [Math.cos(a+t*.5)*(.15-.05*t),-.01-l*t,Math.sin(a+t*.5)*(.15-.05*t)]}),.0055,{sides:4})}brass(m);m.rod([0,.2,0],[0,TOP-y,0],.006,.006,{sides:5,caps:false})},x,y,z));
 }
 const JELLY=[[-3.2,1.75,2.4,'#ff9a7a'],[.35,1.95,3.1,'#ff9a7a'],[3.3,1.7,2.5,'#ff9a7a']];
 // ── things that move ──
@@ -79,7 +79,7 @@ const wing=(s,tip)=>m=>m.in(()=>{m.scale(1,1,s);const at=(u,v)=>{const lead=tip?
 export const room={
   id:'reef',style:{wood:'#d8c8a4',layer:'wood',rough:.38,trim:'#c79a4a',trimRough:.3,trimMetal:.5,body:'#1d5f66',legs:'turned',inlay:'#1d5f66'},
   lamp:{kind:'glass',glass:'#1f8a8f',accent:'#f0e6cc',up:1.84},
-  look:{exposure:1.04,up:[.16,.27,.28],down:[.11,.13,.11],env:1,fog:[.02,.2,.245,.032],lamp:[1,.95,.82],box:[[-X,F,Z0-1],[X,TOP,Z1]],walls:[[-X+.4,F+.2,Z0+.4],[X-.4,TOP-.55,Z1-.35]],key:{d:[-.22,1,-.5],c:[.1,.2,.19]},fx:{v:[1,.85,.62,.34],c:[.55,1,.92]}},
+  look:{exposure:1.04,up:[.16,.27,.28],down:[.11,.13,.11],env:1,fog:[.02,.2,.245,.032],lamp:[1,.95,.82],box:[[-X,F,Z0-1],[X,TOP,Z1]],walls:[[-X+.4,F+.2,Z0+.95],[X-.4,TOP-.55,Z1-.35]],key:{d:[-.22,1,-.5],c:[.1,.2,.19]},fx:{v:[1,.85,.62,.34],c:[.55,1,.92]}},
   suns:[{d:[-.22,1,-.5],c:[.85,1.45,1.35],soft:.07}],
   lights:[...JELLY.map(([x,y,z])=>({p:[x,y-.04,z],r:.15,c:[2.5,1.75,1.25]})),{p:[.35,1.1,Z1-.35],r:.5,c:[.9,.62,.5],n:[0,0,-1]},{p:[-X+.7,1.5,-2.6],r:.2,c:[.7,.6,.42]}],
   air:d=>{const y=d[1];return y>0?[.07+.16*y,.32+.62*y,.36+.58*y]:[.015,.12,.14]},

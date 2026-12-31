@@ -40,8 +40,13 @@ export class Visit{
   }
   goal(){return {t:this.t,yaw:this.yaw,pitch:this.pitch,dist:this.dist,fov:deg(52)}}
   speed(){return this.held?16:this.fast>0?4.5:5}
-  scene(){return {...this.shop.scene(),noLamp:false}}
-  labels(){const a=this.app,s=this.over,p=s&&place(s,a.room.s);if(!p){a.ui.labels([]);return}const q=a.view.spot(p[0],p[1],p[2]);a.ui.labels(q[2]>.05?[{text:s.name,x:clamp(q[0],60,innerWidth-60),y:clamp(q[1]-26,70,innerHeight-20)}]:[])}
+  scene(){return {...this.shop.scene(),noLamp:false,tour:true}}
+  // The name of the thing under the pointer, between the card of a secret and the words at the bottom. If it does not fit there, there is none.
+  labels(){
+    const a=this.app,s=this.over,p=s&&place(s,a.room.s);if(!p){a.ui.labels([]);return}const q=a.view.spot(p[0],p[1],p[2]),[l,t,r,b]=this.area(),box=e=>e.getBoundingClientRect(),root=a.ui.root,card=root.querySelector('.secret');
+    const top=Math.max(t,card?box(card).bottom:0)+16,low=Math.min(innerHeight-b,...[...root.querySelectorAll('#line.on,#caps span,.visit .mixing')].map(e=>box(e).top||1e4))-16,y=clamp(q[1]-26,top,low);
+    a.ui.labels(q[2]>.05&&top<low&&Math.abs(y-q[1]+26)<90?[{text:s.name,x:q[0],from:l,to:innerWidth-r,y}]:[]);
+  }
   hover(p){this.over=spotUnder(this.app.view,this.app.room,p.x,p.y);this.app.canvas.style.cursor=this.over?'pointer':'grab'}
   down(p){this.idle=0;this.held={yaw:this.yaw,pitch:this.pitch,x:p.x,y:p.y,far:0}}
   drag(p){const a=this.held;if(!a)return;a.far=Math.max(a.far,Math.hypot(p.x-a.x,p.y-a.y));if(a.far<6)return;this.app.canvas.style.cursor='grabbing';this.yaw=wrap(a.yaw-(p.x-a.x)*.0052);this.pitch=clamp(a.pitch+(p.y-a.y)*.0036,-.2,1.2);this.idle=0}

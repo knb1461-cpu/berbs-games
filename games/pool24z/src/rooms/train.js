@@ -30,7 +30,7 @@ function pit(m){
   for(const s of [-1,1])for(let i=0;i<5;i++){m.use('#30343a',{r:.5,m:.5});m.box(s*(X+1.6+i*2.9),.72,FAR+.06,.3,.12,.1);m.use(i===0?'#ff5a3a':'#ffd9a0',{r:.8,g:3.4});m.box(s*(X+1.6+i*2.9),.735,FAR+.115,.22,.075,.02)}
   m.use('#1b1d20',{r:.7});m.tube([[-L,1.12,FAR+.05],[-X-3,1.08,FAR+.05],[-X-1.5,1.12,FAR+.05]],.03,{sides:5});for(const s of [-1,1])m.rod([s*(X+.7),1.3,FAR+.06],[s*L,1.3,FAR+.06],.035,.035,{sides:6,caps:false});
 }
-function columns(m){for(const x of [-5.3,-2.65,2.65,5.3])m.in(()=>{m.use('#9b2226',{r:.28});m.box(0,F,0,.24,3.6,.035,{cut:.3});m.box(0,F,-.11,.24,3.6,.03,{cut:.3});m.box(0,F,.11,.24,3.6,.03,{cut:.3});m.use('#7a1a1e',{r:.35});m.box(0,F,0,.32,.12,.34,{bevel:.012});m.use('#e4d8ba',{r:.3});m.box(0,.35,.128,.241,.3,.006);m.use('#7a1a1e',{r:.4});for(let i=0;i<14;i++)for(const s of [-1,1])m.ball(s*.09,F+.25+i*.2,.127,.012,.012,.008,{sides:5,rows:3})},x,0,EDGE+.86)}
+function columns(m){for(const x of [-5.3,-2.65,2.65,5.3])m.loose(()=>m.in(()=>{m.use('#9b2226',{r:.28});m.box(0,F,0,.24,3.6,.035,{cut:.3});m.box(0,F,-.11,.24,3.6,.03,{cut:.3});m.box(0,F,.11,.24,3.6,.03,{cut:.3});m.use('#7a1a1e',{r:.35});m.box(0,F,0,.32,.12,.34,{bevel:.012});m.use('#e4d8ba',{r:.3});m.box(0,.35,.128,.241,.3,.006);m.use('#7a1a1e',{r:.4});for(let i=0;i<14;i++)for(const s of [-1,1])m.ball(s*.09,F+.25+i*.2,.127,.012,.012,.008,{sides:5,rows:3})},x,0,EDGE+.86))}
 const bench=(m,x,z,ry,w=1.7)=>at(m,x,z,ry,()=>{m.use('#b3262a',{r:.28});for(let i=0;i<4;i++)m.box(0,.42,.05+i*.105,w,.028,.088,{bevel:.009});for(let i=0;i<4;i++)m.in(()=>m.box(0,0,0,w,.088,.026,{bevel:.009}),0,.53+i*.108,-.02-i*.022,-.2);m.use('#22262a',{r:.45,m:.5});for(const s of [-1,1]){const X=s*(w/2-.14);m.tube([[X,0,.4],[X,.4,.42],[X,.4,-.02],[X,.95,-.11]],.021,{sides:7});m.rod([X,0,-.08],[X,.4,.0],.02,.02,{sides:7});m.tube([[X,.62,-.04],[X,.64,.36],[X,.42,.41]],.017,{sides:6})}});
 function seats(m){
   m.in(()=>{bench(m,-3.9,.18,0);bench(m,.55,.18,0,2.3);bench(m,3.5,.18,0);
@@ -76,10 +76,10 @@ function top(m){
   m.use('#e4d8ba',{t:'tile',r:.16});m.sheet((u,v)=>{const a=Math.PI*(1-v),z=MID-Math.cos(a)*-HALF;return [mix(-X-.6,X+.6,u),SPRING+RISE*Math.sin(a),MID+Math.cos(a)*HALF]},22,22);
   m.use('#9b2226',{r:.3});for(const x of [-5.3,-2.65,0,2.65,5.3])m.sheet((u,v)=>{const a=Math.PI*(1-v);return [x+(u-.5)*.26,SPRING+(RISE-.03)*Math.sin(a),MID+Math.cos(a)*(HALF-.03)]},1,20);
   // rows of lamps
-  for(const [z,y] of LAMPS)for(let i=0;i<4;i++){const x=-4.6+i*3.07,f=i===1&&z>0?1:0;m.use('#22262a',{r:.4});m.box(x,y,z,1.7,.07,.17,{bevel:.012});m.use('#fff4d8',{r:.8,g:3,f});m.box(x,y-.03,z,1.62,.03,.11);m.use('#22262a',{r:.5});for(const s of [-1,1])m.rod([x+s*.6,y+.07,z],[x+s*.6,vault(z)-.02,z],.008,.008,{sides:5,caps:false})}
+  for(const [z,y] of LAMPS)for(let i=0;i<4;i++)m.loose(()=>{const x=-4.6+i*3.07,f=i===1&&z>0?1:0;m.use('#22262a',{r:.4});m.box(x,y,z,1.7,.07,.17,{bevel:.012});m.use('#fff4d8',{r:.8,g:3,f});m.box(x,y-.03,z,1.62,.03,.11);m.use('#22262a',{r:.5});for(const s of [-1,1])m.rod([x+s*.6,y+.07,z],[x+s*.6,vault(z)-.02,z],.008,.008,{sides:5,caps:false})});
   // station clock with two faces, hanging sign
-  m.in(()=>{black(m,{r:.35});m.rod([0,.34,0],[0,vault(CLOCK[2])-CLOCK[1],0],.018,.018,{sides:7});for(const s of [-1,1])m.in(()=>{m.use('#1a1c20',{r:.35});m.lathe([[.31,0],[.315,.045],[.3,.06],[.27,.062]],{sides:26});m.use('#ffffff',{t:'sign',r:.35,g:.75});m.quad([-.215,.057,.215],[.215,.057,.215],[.215,.057,-.215],[-.215,.057,-.215],{uv:FACE,cut:.6})},0,0,0,s>0?Math.PI/2:-Math.PI/2,0,0)},...CLOCK);
-  m.in(()=>{m.use('#1a1c20',{r:.4});m.box(0,0,0,2.6,.42,.07,{bevel:.01});for(const s of [-1,1]){m.use('#ffffff',{t:'sign',r:.4,g:.8});m.in(()=>m.quad([-1.22,.05,.037],[1.22,.05,.037],[1.22,.38,.037],[-1.22,.38,.037],{uv:NAME}),0,0,0,0,s>0?0:Math.PI)}black(m);for(const s of [-1,1])m.rod([s*1.1,.42,0],[s*1.1,vault(-2.2)-1.55,0],.01,.01,{sides:5})},.55,1.55,-2.2);
+  m.loose(()=>m.in(()=>{black(m,{r:.35});m.rod([0,.34,0],[0,vault(CLOCK[2])-CLOCK[1],0],.018,.018,{sides:7});for(const s of [-1,1])m.in(()=>{m.use('#1a1c20',{r:.35});m.lathe([[.31,0],[.315,.045],[.3,.06],[.27,.062]],{sides:26});m.use('#ffffff',{t:'sign',r:.35,g:.75});m.quad([-.215,.057,.215],[.215,.057,.215],[.215,.057,-.215],[-.215,.057,-.215],{uv:FACE,cut:.6})},0,0,0,s>0?Math.PI/2:-Math.PI/2,0,0)},...CLOCK),'clock');
+  m.loose(()=>m.in(()=>{m.use('#1a1c20',{r:.4});m.box(0,0,0,2.6,.42,.07,{bevel:.01});for(const s of [-1,1]){m.use('#ffffff',{t:'sign',r:.4,g:.8});m.in(()=>m.quad([-1.22,.05,.037],[1.22,.05,.037],[1.22,.38,.037],[-1.22,.38,.037],{uv:NAME}),0,0,0,0,s>0?0:Math.PI)}black(m);for(const s of [-1,1])m.rod([s*1.1,.42,0],[s*1.1,vault(-2.2)-1.55,0],.01,.01,{sides:5})},.55,1.55,-2.2),'sign');
 }
 const LAMPS=[[2.5,2.0],[-1.75,2.12]],LIT={uTint:[1.9,1.75,1.45,1]};
 // ── the trains ── one carriage: 6 meters along x, floor at y=0 of the platform. club: the one with a table in it.
@@ -106,7 +106,7 @@ export const room={
   id:'train',style:{wood:'#6e2320',layer:'wood',rough:.3,trim:'#c3c9ce',trimRough:.28,trimMetal:1,body:'#2a1614',legs:'block',inlay:'#f4ecd8'},
   lamp:{kind:'glass',glass:'#9b2226',accent:'#e4d8ba',up:1.9},
   hatch:{y:2.74,cut:.06,kind:'tile',color:'#e4d8ba'},
-  look:{exposure:1.06,up:[.2,.19,.165],down:[.1,.09,.08],env:1,fog:[.03,.028,.024,.012],lamp:[1,.9,.74],box:[[-X,F,FAR],[X,2.8,Z]],walls:[[-X+.4,F+.2,EDGE+.2],[X-.4,2.1,Z-.3]],key:{d:[0,.0,-1],c:[0,0,0]},fx:{v:[2,0,1/1.02,0],c:[1.5,1.25,.85]}},
+  look:{exposure:1.06,up:[.2,.19,.165],down:[.1,.09,.08],env:1,fog:[.03,.028,.024,.012],lamp:[1,.9,.74],box:[[-X,F,FAR],[X,2.8,Z]],walls:[[-X+.4,F+.2,EDGE+.2],[X-.4,1.95,Z-1],[-X+.4,EDGE+.2,4.6,Z-1]],key:{d:[0,.0,-1],c:[0,0,0]},fx:{v:[2,0,1/1.02,0],c:[1.5,1.25,.85]}},
   lights:[...LAMPS.flatMap(([z,y])=>[0,1,2,3].map(i=>({p:[-5.35+i*3.07,y-.06,z],to:[-3.85+i*3.07,y-.06,z],r:.04,c:i===1&&z>0?[.6,.54,.42]:[2.9,2.6,1.95],n:[0,-1,0],wide:.55}))),{p:[VM[0]-.55,.35,VM[1]],r:.3,c:[.75,.66,.5],n:[1,0,0],wide:.5},{p:[-X-1.6,.95,.575],r:.15,c:[1.2,.85,.5]},{p:[-.2,.75,FAR+.45],r:.4,c:[.3,.28,.22]},...[-1,1].flatMap(s=>[0,1,2].map(i=>({p:[s*(X+1.6+i*2.9),.77,FAR+.3],r:.06,c:i?[1.0,.7,.38]:[1.1,.3,.15]}))),{p:[-1.75,1.3,-1.9],r:.2,c:[.22,.2,.15]}],
   air:()=>[.02,.02,.025],
   halos:[...[-1,1].flatMap(s=>[0,1,2,3].map(i=>[s*(X+1.6+i*2.9),.77,FAR+.15,.5,i?[1,.75,.42]:[1,.3,.16],.55])),[-X-1.6,.98,.575,.6,[1,.75,.42],.5]],
@@ -136,7 +136,7 @@ export const room={
   // A rack is set: somewhere above, a voice says something nobody has ever understood.
   racked(a){a.sound.voice&&setTimeout(()=>a.sound.voice(7,{f:150,say:'Muffled station announcement'}),500)},
   draw(v,photo,s){
-    const h=(11+55/60)/12*TAU,mi=55/60*TAU;if(!photo&&v.eye[1]<1.75)for(const d of [-1,1]){const q=d>0?[0,0,0,1]:Q.axis(0,1,0,Math.PI);for(const [n,a] of [['hour',h],['minute',mi]])v.prop(n,CLOCK[0],CLOCK[1],CLOCK[2]+d*.064,Q.mul(q,Q.axis(0,0,1,-a)))}
+    const h=(11+55/60)/12*TAU,mi=55/60*TAU;if(!photo&&v.seen('clock')>.5)for(const d of [-1,1]){const q=d>0?[0,0,0,1]:Q.axis(0,1,0,Math.PI);for(const [n,a] of [['hour',h],['minute',mi]])v.prop(n,CLOCK[0],CLOCK[1],CLOCK[2]+d*.064,Q.mul(q,Q.axis(0,0,1,-a)))}
     if(photo)return;if(s.wait<=0){const q=s.dir>0?null:Q.axis(0,1,0,Math.PI);for(let i=0;i<s.cars;i++){const x=s.dir*(s.x-3-i*CAR);if(Math.abs(x)<27)v.prop(i===s.club?'club':'coach',x,F+.0+Math.sin(s.t*17+i*2)*.004*clamp(s.v/6,0,1),TRACK+.05,null,1,LIT)}const x=s.dir*(s.x-.08);if(Math.abs(x)<26){v.prop('front',x,F,TRACK+.05,q);for(const z of [-.42,.42])v.halo(x+s.dir*.66,F+.24,TRACK+.05+z,1.1,[1,.92,.72],.8)}}
     if(s.toy>=0)for(let i=0;i<3;i++){const d=s.toy-i*.175;if(d<=0)continue;const [x,z,a]=along(d);v.prop('toy'+i,x,F+.004,z,Q.axis(0,1,0,a));if(!i){v.halo(x+Math.cos(a)*.1,F+.08,z-Math.sin(a)*.1,.14,[1,.9,.65],.9);for(let j=0;j<4;j++){const u=((s.toy*3+j/4)%1),[px,pz]=along(d-u*.25);v.sprites.add(px,F+.16+u*.16,pz,.02+u*.05,.8,.8,.78,(1-u)*.4,0)}}}
   },

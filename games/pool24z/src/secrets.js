@@ -80,8 +80,8 @@ export class Secrets{
   }
   start(g){g.t=0;this.gags.push(g);if(g.begin)g.begin(this.app)}
   clear(){for(const g of this.gags)if(g.end)g.end(this.app);this.gags=[]}
-  put(id,el,most){this.hide();this.app.ui.root.classList.add('party');const box=h('div',{class:'secret',role:'status',onclick:e=>{if(!e.target.closest('button'))this.hide()}},el,h('button',{type:'button',class:'round small','aria-label':'Close',onclick:()=>this.hide()},icon('x')));this.app.ui.root.append(box);this.card={id,box,left:most,most}}
-  hide(){if(this.card){this.card.box.remove();this.card=null;this.app.ui.root.classList.remove('party')}}
+  put(id,el,most){this.hide();this.app.ui.root.classList.add('party');const box=h('div',{class:'secret',role:'status',onclick:e=>{if(!e.target.closest('button'))this.hide()}},el,h('button',{type:'button',class:'round small','aria-label':'Close',onclick:()=>this.hide()},icon('x')));this.app.ui.root.append(box);this.card={id,box,left:most,most};this.app.ui.place()}
+  hide(){if(this.card){this.card.box.remove();this.card=null;this.app.ui.root.classList.remove('party');this.app.ui.place()}}
   show({id,r,data,gag}){
     const s=SECRETS[id-1],a=this.app,m=new Mini(id,{data,calm:!a.data.settings.motion});if(gag)this.start(gag);a.sound.play(r?'secret':'good');
     this.put(id,[m.el,h('div',{class:'tx'},h('p',{class:'over'},r?`Secret ${id} found`:`Secret ${id}, again`),h('h3',{},s.name),h('p',{},s.pay)),h('div',{class:'got'},r?[coins('+'+r.coins),h('span',{},`${r.n} of 30`)]:h('span',{},'In your book'))],r?7.5:5);m.play();

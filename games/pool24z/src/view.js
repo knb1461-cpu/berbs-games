@@ -6,6 +6,7 @@ import {R} from './table.js';
 import {QUALITY} from './data.js';
 import {FALLING,POTTED,OFF} from './physics.js';
 import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,FLAP,EZ} from './model.js';
+import {blocks} from './cameras.js';
 import {layer,LAYER_NAMES,LAYER_SIZE,felt,noise3,numbers,cueSheets,CUE_SIZE,canvas} from './paint.js';
 import * as S from './shaders.js';
 
@@ -84,9 +85,10 @@ export class View{
   // ── the room ──
   setRoom(room,light={}){
     const old=this.room;if(old)for(const s of old.shapes)this.gpu.drop(s);if(old&&old.sign)this.gpu.drop(old.sign);if(old)for(const p of old.own)this.gpu.drop(p);
-    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,make=(fn,l)=>{const m=new Mesh();fn(m);return keep(new Shape(g,m.pack(fits(m,l))))};
+    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,make=(fn,l)=>{const m=new Mesh();fn(m);const s=keep(new Shape(g,m.pack(fits(m,l))));s.parts=m.parts||[];return s};
     const o=this.room={def:room,shapes,own,baked:!!light.room,tableBaked:!!light.table};
     o.main=make(m=>room.build(m),light.room);o.top=room.top?make(m=>room.top(m),light.top):null;
+    o.loose=[o.main,o.top].flatMap(s=>s?s.parts.map(p=>Object.assign(p,{shape:s,see:1})):[]);o.halos=(room.halos||[]).map(h=>[h,o.loose.find(p=>[0,1,2].every(k=>h[k]>p.lo[k]-.05&&h[k]<p.hi[k]+.05))]);
     const t=tableMesh(room.style);if(light.table&&!fits(t,light.table))console.warn('The light of the room '+room.id+' is out of date: run bake.cjs');o.table=keep(new Shape(g,t.pack(fits(t,light.table))));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
     o.props={};for(const k in room.props||{})o.props[k]=make(room.props[k]);
     if(room.signs){const c=canvas(room.signSize||1024);room.signs(c.getContext('2d'),c.width,c);o.sign=new Texture(g,{w:c.width,h:c.height,source:c});o.signCanvas=c}
@@ -115,11 +117,27 @@ export class View{
     const p=this.program('kit'+variant,S.kitVS(variant),S.kitFS(variant));return p.use({uEnv:this.env,uTex:this.layers,uSign:this.room?.sign||this.white,uGlow:this.glow,uModel:this.one,uOwn:0,uTint:this.tint,uBright:1,uWaved:0,uSway:NONE,uFx:this.fx||NONE,uFxC:this.fxColor||NONE3,...(this.shadow&&variant.includes('SHADOW')?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});
   }
   drawRoom(eye,vp,photo){
-    const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});o.main.draw();if(o.top&&(photo||eye[1]<1.75))o.top.draw();
+    const o=this.room,k=this.kit();k.with({uOwn:o.baked?0:1});this.solid(o.main,photo);if(o.top&&(photo||this.under))this.solid(o.top,photo);
     if(o.def.draw){this.kitNow=k.with({uOwn:1});o.def.draw(this,photo,o.def.s||{})}
     if(photo){k.use().with({uModel:this.one,uOwn:1,uTint:this.tint});if(!this.noLamp)o.lamp.draw()}
     o.sky.use({uEnv:this.env,uBack:M4.flip(vp,this.back),uFelt:this.felt,uP:this.params});this.quad.draw();
     if(photo&&o.panes.length)this.drawPanes(eye);
+  }
+  // Is the camera below the ceiling? From above, the room has none.
+  get under(){const w=this.look().walls;return this.eye[1]<(w?w[1][1]+.12:1.75)}
+  // A part of the room without the things that are fading right now
+  solid(s,photo){let at=0;if(!photo)for(const p of s.parts)if(p.see<1){s.draw(p.from-at,at);at=p.from+p.count}s.draw(s.count-at,at)}
+  // Lamps on cords and columns fade while they are in the way. In a room that was just opened, and when the picture cuts to another
+  // place, there is nothing to see of that.
+  fade(o,tour){const t=this.time,e=this.eye,w=o.was||(o.was=[99,0,0]),k=Math.hypot(e[0]-w[0],e[1]-w[1],e[2]-w[2])>.8?1:clamp((t-o.faded)*5,0,1);o.faded=t;for(let i=0;i<3;i++)w[i]=e[i];for(const p of o.loose)p.see=clamp(p.see+(blocks(p,this.eye,this.cam.at,p.see<.5?.12:0,tour)?-k:k),0,1)}
+  // How much of a named thing can be seen
+  seen(name){const p=this.room.loose.find(q=>q.name===name);return p?this.left(p):1}
+  left(p){return p.shape===this.room.top&&!this.under?0:p.see}
+  // Half faded: first only the depth, then the color. Otherwise a column would show its own far side.
+  drawFading(o){
+    const l=o.loose.filter(p=>p.see<1&&this.left(p)>.02);if(!l.length)return;const g=this.gpu,gl=g.gl,k=this.kit(),[r,e,b]=this.tint;
+    for(const p of l){g.blend('off');gl.colorMask(false,false,false,false);p.shape.draw(p.count,p.from);gl.colorMask(true,true,true,true);g.blend('mix');k.with({uOwn:o.baked?0:1,uTint:[r,e,b,p.see]});p.shape.draw(p.count,p.from)}
+    k.with({uTint:this.tint});g.blend('off');
   }
   // A movable thing of the room: name, place, turn, size
   prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1,uSway:NONE})}
@@ -166,7 +184,7 @@ export class View{
     this.collect(scene);const sheet=!scene.bare&&!scene.noCloth&&this.shadeBalls();
     const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
     this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    if(scene.first)scene.first(this);
+    if(scene.first)scene.first(this);if(!scene.alone)this.fade(o,scene.tour);
     if(!scene.bare)this.drawTable(scene,o,sheet);
     this.drawBalls(scene);this.drawCues(scene);
     const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&(scene.lampSeen||this.eye[1]<LAMP.y+.12+lift);   // lift: a lamp that swings far also rises
@@ -176,8 +194,8 @@ export class View{
     g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
     if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
     if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
-    if(scene.glass)scene.glass(this);if(!scene.alone&&o.def.halos)for(const h of o.def.halos)this.halo(...h);
-    this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
+    if(scene.glass)scene.glass(this);if(!scene.alone)for(const [h,p] of o.halos)this.halo(h[0],h[1],h[2],h[3],h[4],(h[5]??1)*(p?this.left(p):1));
+    this.drawSprites();if(!scene.alone)this.drawFading(o);gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
   }
   // sheet: the shadows of the balls are already in the sheet that the cloth wears

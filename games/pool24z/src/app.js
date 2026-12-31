@@ -70,7 +70,7 @@ export class App{
     v.quality(cros&&(weak||mem<=4)||/SwiftShader|llvmpipe/i.test(n)||mem<=4&&cores<=4?'low':weak||cros?'mid':/RTX|RX [5-9]|GTX 1[06-9]|Apple M|Arc/i.test(n)?'high':'mid');
   }
   layout(){
-    if(!this.view)return;const w=innerWidth,h=innerHeight;this.view.resize(w,h,devicePixelRatio||1);this.cam.size(w,h,this.stage&&this.stage.area?this.stage.area():this.ui.area());this.stage&&this.stage.resize&&this.stage.resize();
+    if(!this.view)return;const w=innerWidth,h=innerHeight;this.view.resize(w,h,devicePixelRatio||1);this.cam.size(w,h,this.stage&&this.stage.area?this.stage.area():this.ui.area());this.stage&&this.stage.resize&&this.stage.resize();this.ui.place();
   }
   settings(){const s=this.data.settings,c=document.documentElement.classList;this.cam.motion=s.motion;this.cam.shakes=s.shake;this.sound.s=s;this.sound.levels();c.toggle('still',!s.motion);c.toggle('midnight',s.board==='midnight'&&this.save.found>=20)}
   changed(k){if(k==='all'){this.settings();this.pickQuality();this.dress(this.gear);this.home();return}if(k==='quality'){this.pickQuality();this.layout()}this.settings()}

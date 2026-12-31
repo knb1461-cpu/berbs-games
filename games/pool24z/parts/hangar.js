@@ -93,7 +93,7 @@ const room={
 id:'hangar',style:{wood:'#aeb7bf',layer:'brushed',rough:.34,woodMetal:.85,trim:'#e06a1c',trimRough:.35,trimMetal:.5,body:'#24333f',legs:'truss',inlay:'#ffffff'},
 lamp:{kind:'bar',shell:'#aeb7bf',shellMetal:.9,accent:'#e06a1c',edge:'#e06a1c',up:2.0},
 hatch:{y:TOP,cut:.5,kind:'metal',color:'#9aa4ad'},
-look:{exposure:1.06,up:[.2,.23,.28],down:[.13,.13,.15],env:1,fog:[.05,.09,.18,.0045],lamp:[1,.93,.82],box:[[-X,F,Z0-2],[X,TOP,Z1]],walls:[[-X+.4,F+.2,Z0+.35],[X-.4,TOP-.4,Z1-.35]],key:{d:[0,.25,-1],c:[.07,.12,.24]}},
+look:{exposure:1.06,up:[.2,.23,.28],down:[.13,.13,.15],env:1,fog:[.05,.09,.18,.0045],lamp:[1,.93,.82],box:[[-X,F,Z0-2],[X,TOP,Z1]],walls:[[-X+.4,F+.2,Z0+.35],[X-.4,TOP-.78,Z1-.35],[-X+.4,Z0+.35,X-.4,3.75]],key:{d:[0,.25,-1],c:[.07,.12,.24]}},
 lights:[...BAY.map(([x,z])=>({p:[x,TOP-.64,z],r:.16,c:[8.6,7.2,5.2],n:[0,-1,0],wide:.6})),...ROPES.map(([a,b])=>({p:[a[0],a[1]-.3,a[2]],to:[b[0],b[1]-.3,b[2]],r:.05,c:[1.1,.8,.45]})),{p:[-X-.75,1.0,2.2],r:.2,c:[1.3,.95,.55]},{p:[-DOOR-.9,3.3,-6.4],r:.1,c:[24,27,31],n:[-.35,.75,.45],wide:.8},{p:[1.15,1.6,Z1-.4],r:.4,c:[.22,.2,.14]}],
 air:d=>{const y=Math.max(0,d[1]),k=Math.exp(-y*6);return d[2]<.3?[.10+.32*k,.19+.2*k,.42+.05*k]:[.06,.1,.2]},
 halos:[...[0,1,2,3,4,5,6].flatMap(i=>[[1.2,APRON+.3,BLUE[i][1],.7+i*.13,[.25,.5,1],.65],[8.3,APRON+.3,BLUE[i][1],.7+i*.13,[.25,.5,1],.65]]),...[0,1,2,3].map(i=>[BLUE[20+i][0],APRON+.3,BLUE[20+i][1],1.1,[.25,.5,1],.6]),[-X-.75,1.02,2.2,.8,[1,.78,.45],.35],[-DOOR-.75,3.4,-6.35,1.6,[.8,.92,1],.55],[21,11.2,-41,2.2,[1,.25,.18],.6]],

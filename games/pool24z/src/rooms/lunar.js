@@ -69,7 +69,7 @@ const cube=m=>{m.use('#2f7fc0',{r:.95});m.box(0,-.055,0,.115,.11,.115,{bevel:.00
 export const room={
   id:'lunar',style:{wood:'#e3e8ed',layer:'plain',rough:.17,trim:'#8f9ba7',trimRough:.25,trimMetal:.9,body:'#59636e',legs:'pedestal',inlay:'#5fe0d0',inlayGlow:1.8,footGlow:1.6},
   lamp:{kind:'bar',shell:'#e3e8ed',shellMetal:0,accent:'#5fe0d0',edge:'#5fe0d0',up:1.58},
-  look:{exposure:1.02,up:[.25,.27,.31],down:[.16,.17,.19],env:1,fog:[.2,.24,.3,.004],lamp:[.97,.98,1],box:[[-7,F,Z0-1],[7,F+HIGH,Z1]],walls:[[-5.2,F+.25,Z0+.35],[5.2,F+HIGH-.4,Z1-.35]],key:{d:[0,.4,-1],c:[.05,.07,.1]}},
+  look:{exposure:1.02,up:[.25,.27,.31],down:[.16,.17,.19],env:1,fog:[.2,.24,.3,.004],lamp:[.97,.98,1],box:[[-7,F,Z0-1],[7,F+HIGH,Z1]],walls:[[-5.2,F+.25,Z0+.35],[5.2,F+HIGH-.4,Z1-.35],[-4.05,Z0+.35,4.05,Z1-.35]],key:{d:[0,.4,-1],c:[.05,.07,.1]}},
   lights:[...[-7.5,-4.5,-1.5,1.5,4.5,7.5,10.5,-10.5,13.5,-13.5].map(s=>{const [x,y]=bend(s,HIGH-.08);return {p:[x,y,-2.6],to:[x,y,2.6],r:.05,c:[2.25,2.35,2.5],n:bend(s)[2]?[Math.sin(bend(s)[2]),-Math.cos(bend(s)[2]),0]:[0,-1,0],wide:.8}}),...GARDEN.slice(0,4).map(([s,z])=>{const [x,y]=bend(s,.75);return {p:[x,y,z],r:.25,c:[.5,.22,.42]}}),{p:[0,1.65,Z1-.4],r:.6,c:[.35,.33,.28],n:[0,0,-1]},{p:[POLE[0]-.5,2.4,Z0-.35],r:.06,c:[7,7,7.4],n:[.1,-1,-.35]}],
   suns:[{d:[.42,.62,.55],c:[2.5,2.35,2.1],soft:.03}],air:d=>d[2]<0&&d[1]<.05?[.05,.09,.16]:[.012,.014,.02],
   halos:[...GARDEN.slice(0,4).map(([s,z])=>{const [x,y]=bend(s,.62);return [x,y,z,.55,[1,.45,.85],.22]}),[6.9+.32,1.0+.55,-10+.72,.7,[1,.3,.2],.6]],hatch:{y:F+HIGH,kind:'iris',color:'#c9d1d9'},

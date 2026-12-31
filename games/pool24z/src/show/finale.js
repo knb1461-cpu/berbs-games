@@ -83,7 +83,7 @@ export class Finale extends Act{
     if(t<T.crack&&t>1){const y=giantAt(t);if(y<2.4)v.sprites.add(GIANT.x,y,.0,GIANT.r*2.1,.1,.28,.27,.35*smooth(2.4,1.4,y),1)}
     // a small warm light in the reflection. Somebody is at home.
     if(this.show.view==='low'&&t>1&&t<T.hit+.005){const c=[GIANT.x,giantAt(t),0],n=unit(sub(v.eye,c)),p=add(c,mul(n,GIANT.r+.004)),k=.75+.25*Math.sin(v.time*11)*Math.sin(v.time*5.3);v.sprites.add(...p,.055,1,.72,.36,.5*k,1);v.sprites.add(...p,.016,1,.9,.66,.85*k,1)}
-    if(t>T.hit&&t<T.hit+.5){const u=(t-T.hit)/.5;v.sprites.add(GIANT.x,.05,0,.3+1.5*ease.out(u),.7,.78,.74,.5*(1-u),3)}
+    if(t>T.hit&&t<T.hit+.5){const u=(t-T.hit)/.5;v.sprites.add(GIANT.x,.062,0,.3+1.5*ease.out(u),.7,.78,.74,.5*(1-u),3,0,1)}   // flat, just above the balls: a ring that stands up is cut off by the cloth and the floor
   }
   // ── cameras ──
   // Down at the cloth it looks up when the giant ball comes

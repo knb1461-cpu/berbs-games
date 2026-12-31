@@ -37,7 +37,7 @@ function bar(m){
     const e=.21;neon(m,[arcLine(2.72,1.09,.082,0,TAU,18),arcLine(2.72,.915,.1,0,TAU,18)],'#ffd9a0',{z:.07,g:2.8,r:.012});neon(m,[arcLine(2.72,.99,.29,.75,TAU-.75,28),arcLine(2.84,.99,.215,1.16,TAU-1.16,22)],'#5fe0d0',{z:.05,g:2.6,r:.012});
     word(m,'LATE',-2.05,1.96,e,'#ff8a70');
   },X-.001,0,0,0,-Math.PI/2);
-  for(const z of [-1.55,-.62,.32,1.3,2.2])stool(m,X-1.78,z-.02,{ry:z});for(const z of [-1.25,.55,2.1])pendant(m,X-1.0,1.28,z,{up:TOP-1.28,shade:'#7a2a1c',g:2.6});
+  for(const z of [-1.55,-.62,.32,1.3,2.2])stool(m,X-1.78,z-.02,{ry:z});for(const z of [-1.25,.55,2.1])m.loose(()=>pendant(m,X-1.0,1.28,z,{up:TOP-1.28,shade:'#7a2a1c',g:2.6}));
 }
 const GLYPH={L:[[[0,1],[0,0],[.5,0]]],A:[[[0,0],[.28,1],[.56,0]],[[.1,.36],[.46,.36]]],T:[[[0,1],[.6,1]],[[.3,1],[.3,0]]],E:[[[.5,1],[0,1],[0,0],[.5,0]],[[0,.52],[.4,.52]]]};
 function word(m,t,x,y,s,color){for(const c of t){neon(m,GLYPH[c].map(l=>l.map(([a,b])=>[a*s,b*s])),color,{x,y,z:.27,g:3,r:.012});x+=s*.82}}
@@ -61,7 +61,7 @@ function seats(m){
     at(m,-4.05,.42,0,()=>{m.use('#5b1f1a',{t:'wood',r:.25});m.box(0,0,0,.86,.72,.5,{bevel:.03});m.in(()=>{m.use('#5b1f1a',{t:'wood',r:.25});const o=arcLine(0,.72,.43,0,Math.PI,16);for(let i=0;i<16;i++)m.quad([o[i][0],o[i][1],-.25],[o[i+1][0],o[i+1][1],-.25],[o[i+1][0],o[i+1][1],.25],[o[i][0],o[i][1],.25]);m.use('#1a0d0c',{r:.3});const at0=m.count;m.vert(0,.72,.24,0,0,1);for(const [x,y] of o)m.vert(x,y,.24,0,0,1);for(let i=0;i<16;i++)m.face(at0,at0+1+i,at0+2+i)});
       for(const [r,c,g] of [[.4,'#ffb84d',2.2],[.335,'#5fe0d0',2],[.27,'#ff6a5a',1.9]]){m.use(c,{r:.5,g});m.tube([[r,.12,.27],...arcLine(0,.72,r,0,Math.PI,14).map(([x,y])=>[x,y,.27]),[-r,.12,.27]],.017,{sides:7})}m.use('#ffdfae',{r:.6,g:1.1});m.box(0,.5,.255,.42,.2,.012);m.use('#1a0d0c',{r:.6});for(let i=0;i<7;i++)m.box(0,.15+i*.045,.257,.42,.012,.02)},0);
   },0,0,Z-.001,0,Math.PI);
-  for(const [x,z,s] of [[-1.7,Z-1.1,.3],[.55,Z-1.1,.3]]){roundTable(m,x,z,{r:s,h:.62});glass(m,x+.08,F+.62,z-.05)}for(const [x,z] of HANG)pendant(m,x,1.02,z,{up:TOP-1.02,shade:'#17383a',r:.2,g:2.8});plant(m,X-.45,Z-.5,{h:1.5,seed:4,n:16});
+  for(const [x,z,s] of [[-1.7,Z-1.1,.3],[.55,Z-1.1,.3]]){roundTable(m,x,z,{r:s,h:.62});glass(m,x+.08,F+.62,z-.05)}for(const [x,z] of HANG)m.loose(()=>pendant(m,x,1.02,z,{up:TOP-1.02,shade:'#17383a',r:.2,g:2.8}));plant(m,X-.45,Z-.5,{h:1.5,seed:4,n:16});
 }
 // Things on the window sills, and the old streetcar bell
 function ledge(m){
@@ -80,7 +80,7 @@ function street(m){
 }
 function top(m){
   m.use('#4b3a2c',{t:'plaster',r:.95});ceiling(m,-X,X,-Z,Z,TOP);m.use('#2a1c12',{t:'wood',r:.6});for(const x of [-3.5,-1.2,1.2,3.5])m.box(x,TOP-.2,0,.18,.2,Z*2,{skip:'+y-z+z'});m.box(0,TOP-.12,-Z+.08,X*2,.12,.16,{skip:'+y'});m.box(0,TOP-.12,Z-.08,X*2,.12,.16,{skip:'+y'});
-  steel(m,{r:.5});m.rod([-X,TOP-.36,2.7],[X,TOP-.36,2.7],.15,.15,{sides:14,caps:false});for(const x of [-3,0,3])m.ring(x,TOP-.36,2.7,.155,.012,{rz:Math.PI/2,sides:14,tube:5});m.in(()=>{brass(m);m.lathe([[.0,TOP-.52],[.05,TOP-.5],[.06,TOP-.44],[.02,TOP-.4],[.018,TOP]],{sides:10})},-3.95,0,.9);
+  m.loose(()=>{steel(m,{r:.5});m.rod([-X,TOP-.36,2.7],[X,TOP-.36,2.7],.15,.15,{sides:14,caps:false});for(const x of [-3,0,3])m.ring(x,TOP-.36,2.7,.155,.012,{rz:Math.PI/2,sides:14,tube:5})});m.loose(()=>m.in(()=>{brass(m);m.lathe([[.0,TOP-.52],[.05,TOP-.5],[.06,TOP-.44],[.02,TOP-.4],[.018,TOP]],{sides:10})},-3.95,0,.9),'fan',[[-4.57,TOP-.5,.28],[-3.33,TOP-.4,1.52]]);
 }
 
 // ── things that move ──
@@ -103,7 +103,7 @@ export const room={
   id:'bay',style:{wood:'#5f3520',layer:'wood',rough:.36,trim:'#c9993f',body:'#321b10',legs:'turned'},
   lamp:{kind:'glass',up:1.55},
   hatch:{y:TOP,cut:.21,kind:'wood',color:'#6b3f22'},
-  look:{exposure:1.12,up:[.15,.13,.125],down:[.085,.06,.045],env:1,fog:[.012,.02,.03,.012],lamp:[1,.86,.66],box:[[-X,F,-Z],[X,TOP,Z]],walls:[[-X+.35,F+.2,-Z+.35],[X-.35,TOP-.15,Z-.3]],key:{d:[0,.3,-1],c:[.02,.035,.06]}},
+  look:{exposure:1.12,up:[.15,.13,.125],down:[.085,.06,.045],env:1,fog:[.012,.02,.03,.012],lamp:[1,.86,.66],box:[[-X,F,-Z],[X,TOP,Z]],walls:[[-X+.35,F+.2,-Z+.35],[X-.35,TOP-.37,Z-.3],[-X+.35,-Z+.35,4.15,3.35]],key:{d:[0,.3,-1],c:[.02,.035,.06]}},
   lights:[...[-1.25,.55,2.1].map(z=>({p:[X-1,1.29,z],r:.05,c:[2.4,1.6,.92],n:[0,-1,0],wide:.6})),...HANG.map(([x,z])=>({p:[x,1.03,z],r:.06,c:[2.2,1.5,.86],n:[0,-1,0],wide:.6})),{p:[X-.3,.6,-1.9],to:[X-.3,.6,1.85],r:.02,c:[1.8,1.1,.52]},{p:[X-.3,1.7,-1.9],to:[X-.3,1.7,1.85],r:.02,c:[1.5,.92,.44]},{p:[-X+.3,1.68,-1],to:[-X+.3,1.68,.55],r:.03,c:[1.5,1.04,.6],n:[-.45,-1,0]},
     ...[2.85,-1.45,-2.55].map(x=>({p:[x,1.16,Z-.27],r:.05,c:[.8,.52,.27]})),...PILLARS.map(x=>({p:[x,.89,-Z+.27],r:.05,c:[.75,.48,.25]})),{p:[X-.32,1.0,2.72],r:.16,c:[.16,.6,.54]},{p:[X-.42,2.12,-1.7],r:.14,c:[.8,.3,.2]},{p:[0,2.1,-1.6],r:.5,c:[.5,.4,.34]},{p:[4.05,F+.95,Z-.75],r:.2,c:[.5,.3,.14]},{p:[-X+.2,1.62,2.75],r:.08,c:[.05,.2,.16]},{p:[-1.05,SILL+.4,-Z+.1],r:.02,c:[.12,.07,.03]},
     ...[-7.6,-.05,7.4].map(x=>({p:[x,ROAD+3.5,-10.95],r:.14,c:[7,4.6,2.4]})),{p:[-3,3.2,-5.2],r:.3,c:[.8,1.1,1.5]},{p:[3.2,3.2,-5.2],r:.3,c:[.8,1.1,1.5]}],
@@ -127,7 +127,7 @@ export const room={
   tower(s,app,k){app.sound.play('bell',{f:k?880:660,k:.5,pan:k?.4:-.4,say:k?'The right tower lights up':'The left tower lights up'});if(k)s.b=1;else s.a=1;s.taps=[...s.taps,k].slice(-3);if(s.taps.join('')==='010'){s.taps=[];s.riff=-.35;setTimeout(()=>app.sound.play('riff',{say:'The bridge plays four notes'}),350);app.found(8,{wait:1.4})}},
   draw(v,photo,s){
     if(photo)return;if(!(s.wait>0)&&Math.abs(s.x)<GO+4){const y=ROAD+.02+Math.sin(s.t*9)*.004;v.prop('car',s.x,y,CAR);v.halo(s.x-3.1,y+1.2,CAR,1.5,[1,.88,.66],.7);v.halo(s.x+.5,y+1.6,CAR+.9,2.6,[1,.62,.3],.22);v.prop(s.six?'six':'night',s.x,y,CAR)}
-    const r=s.ring<3?Math.sin(s.ring*13)*Math.exp(-s.ring*1.7)*.75:0;v.prop('bell',1.53,1.075,-Z+.22,Q.axis(0,0,1,r));if(v.eye[1]<1.75)v.prop('fan',-3.95,TOP-.46,.9,Q.axis(0,1,0,s.t*1.3));
+    const r=s.ring<3?Math.sin(s.ring*13)*Math.exp(-s.ring*1.7)*.75:0;v.prop('bell',1.53,1.075,-Z+.22,Q.axis(0,0,1,r));if(v.seen('fan')>.5)v.prop('fan',-3.95,TOP-.46,.9,Q.axis(0,1,0,s.t*1.3));
   },
   spots:[
     {id:'bell',name:'Streetcar bell',at:[1.53,.95,-Z+.22],r:.24,poke:(s,a)=>room.ringBell(s,a)},

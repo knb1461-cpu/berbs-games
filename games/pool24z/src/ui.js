@@ -24,7 +24,7 @@ export class UI{
   // ── screens ──
   // back: what Escape and the back button do. cls: look of the screen
   show(name,kids,{back=null,cls='',focus=true,key=null}={}){
-    this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.root.dataset.screen=name.split(' ')[0];this.back=back;this.onkey=key;this.hold(true);
+    this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.root.dataset.screen=name.split(' ')[0];this.back=back;this.onkey=key;this.hold(true);if(/over/.test(cls))for(const e of this.extra.querySelectorAll('.pop'))e.remove();   // no number over a window
     if(focus){const f=this.screen.querySelector('[autofocus]')||this.screen.querySelector('button:not([disabled]),[tabindex="0"]');if(f)f.focus({preventScroll:true})}this.app.layout&&this.app.layout();
   }
   close(){this.screen.hidden=true;this.screen.replaceChildren();this.name='';this.root.dataset.screen='';this.back=null;this.onkey=null;this.hold(false);this.app.layout&&this.app.layout()}
@@ -159,14 +159,17 @@ export class UI{
   }
 
   // ── messages ──
-  say(text,tone='',seconds=4.5){clearTimeout(this.sayT);this.line.className=tone;this.line.textContent=text;this.line.classList.toggle('on',!!text);if(text&&seconds)this.sayT=setTimeout(()=>this.line.classList.remove('on'),seconds*1000)}
+  say(text,tone='',seconds=4.5){clearTimeout(this.sayT);this.line.className=tone;this.line.textContent=text;this.line.classList.toggle('on',!!text);if(text&&seconds)this.sayT=setTimeout(()=>this.line.classList.remove('on'),seconds*1000);this.place()}
+  // How high a message is and where the card of a secret ends: captions keep clear of both. They move away at once, but never back under
+  // somebody's eyes.
+  place(){const l=this.line,on=l.classList.contains('on'),s=this.root.style,c=this.root.querySelector('.secret');if(on||!this.caps.childElementCount)s.setProperty('--msg',on?l.offsetHeight+6+'px':'0px');if(c)s.setProperty('--below',c.offsetTop+c.offsetHeight+8+'px');else s.removeProperty('--below')}
   // A few words that rise from a place on the table
   pop(text,x,y,tone=''){const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
-  caption(text){if(!this.app.save.data.settings.captions)return;const e=h('span',{},text);this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
+  caption(text){if(!this.app.save.data.settings.captions)return;this.place();const e=h('span',{},text);this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
   // Little numbers beside the balls, if somebody wants to see them all the time
   numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
-  // Small words beside places on the table. list: [{text, x, y, cls}]
-  labels(list){const t=this.words;if(!list.length&&!t.childElementCount)return;while(t.childElementCount<list.length)t.append(h('span',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){e.style.transform=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%)`;if(e.textContent!==b.text)e.textContent=b.text;if(e.className!==(b.cls||''))e.className=b.cls||''}})}
+  // Small words beside places on the table. list: [{text, x, y, cls, from, to}]. from, to: the whole word stays between them
+  labels(list){const t=this.words;if(!list.length&&!t.childElementCount)return;while(t.childElementCount<list.length)t.append(h('span',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){if(e.className!==(b.cls||''))e.className=b.cls||'';if(e.textContent!==b.text){e.textContent=b.text;e.wide=0}let x=b.x;if(b.to!==undefined){const w=(e.wide||(e.wide=e.offsetWidth))/2+6;x=Math.max(b.from+w,Math.min(b.to-w,x))}e.style.transform=`translate(${x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%)`}})}
   // Loading, with a way out if something fails
   loading(text,k=0,thin=false){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.className=thin?'thin':'';this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
   loaded(){if(this.loadBox)this.loadBox.hidden=true}

@@ -20,6 +20,8 @@ export function cushion(m,index){
   const nrm=PROFILE.map((p,i)=>{const s=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);return [-y/l,x/l]},a=i?s(PROFILE[i-1],p):null,b=i<PROFILE.length-1?s(p,PROFILE[i+1]):null,q=a&&b?[a[0]+b[0],a[1]+b[1]]:a||b,l=Math.hypot(...q);return [q[0]/l,q[1]/l]});
   const parts=Math.ceil(r.l/.2),row=PROFILE.map(([d,y],i)=>{const k=m.count,[nd,ny]=nrm[i],s=nd<0?-1:1;for(let j=0;j<=parts;j++){const p=at(mix(from(d),to(d),j/parts),d,y);m.vert(...p,r.nx*Math.abs(nd)*(s<0?1:-1),ny,r.nz*Math.abs(nd)*(s<0?1:-1),p[0],p[2])}return k});
   for(let i=0;i+1<row.length;i++)for(let j=0;j<parts;j++){const a=row[i]+j,b=row[i+1]+j;m.face(a,a+1,b+1);m.face(a,b+1,b)}
+  // Its back, down behind the wood. Without it the floor of the room shines through the narrow gap between cushion and rail.
+  const rear=m.count;for(let j=0;j<=parts;j++)for(const y of [RAIL_TOP,.028]){const p=at(mix(from(wide),to(wide),j/parts),wide,y);m.vert(...p,-r.nx,0,-r.nz,p[0],p[2])}for(let j=0;j<parts;j++){const a=rear+j*2;m.face(a,a+3,a+1);m.face(a,a+2,a+3)}
   const low=d=>d>=.03?0:d>=.004?mix(.029,0,(d-.004)/.026):d>=.0012?mix(.0335,.029,(d-.0012)/.0028):mix(.0355,.0335,d/.0012),high=d=>{for(let i=3;i+1<PROFILE.length;i++){const [a,y]=PROFILE[i],[b,z]=PROFILE[i+1];if(d<=b)return mix(y,z,(d-a)/(b-a))}return RAIL_TOP};
   for(const [f,sg] of [[from,-1],[to,1]]){
     const ds=[0,.0004,.0012,.0025,.004,.0055,.012,.03,wide],pts=ds.map(d=>[f(d),d]);

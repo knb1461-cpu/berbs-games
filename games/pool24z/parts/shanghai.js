@@ -5,7 +5,7 @@ return {light}});
 def('rooms/shanghai.js',()=>{
 const {TAU,Q,clamp,mix,smooth,random}=$('math.js');
 const {FONT,TEXT}=$('paint.js');
-const {F,brass,black,at,wall,reveal,floor,stool,roundTable,glass,bottles,framed,neon,arcLine,plant}=$('props.js');
+const {F,brass,at,wall,reveal,floor,stool,roundTable,glass,bottles,framed,neon,arcLine,plant}=$('props.js');
 const {light}=$('light/shanghai.js');
 const X=5.6,Z0=-4.5,Z1=4.2,TOP=2.6,RIVER=-26,BANK=-336,SHIP=-150,GOLD='#c99b46',PINK='#ff3f86',LACK='#4a0f18';
 const S=1024,uv=(x,y,w,h)=>[x/S,y/S,(x+w)/S,(y+h)/S],SHOWN=uv(0,0,192,96),KEYS=uv(0,96,192,480),AD1=uv(192,0,512,192),AD2=uv(192,192,512,192),MENU=uv(704,0,320,384),HALF=uv(0,576,128,64),CHECK=uv(576,384,128,128),SCROLL=uv(192,384,192,512);
@@ -79,7 +79,7 @@ for(const [x,z,u,w,h] of [[-14,-347,AD1,32,42],[-128,-347,AD2,30,36]]){m.use('#f
 function top(m){
 gold(m);for(let i=0;i<=7;i++)m.box(-X+i*X*2/7,TOP,(Z0+Z1)/2,.05,.09,Z1-Z0,{cut:.7});for(let i=1;i<5;i++)m.box(0,TOP+.02,mix(Z0,Z1,i/5),X*2,.06,.05,{cut:.7});
 for(const [x,z] of DOWN){m.in(()=>{m.use('#170c10',{r:.4});m.lathe([[.055,-.12],[.06,0]],{sides:14});m.use('#fff0d4',{r:.8,g:3.4});m.lathe([[0,-.118],[.052,-.118]],{sides:14})},x,TOP,z)}
-for(let i=0;i<6;i++){const x=-4.8+i*1.92;lantern(m,x,TOP-.52,Z0+.42);m.use('#120a0d',{r:.8});m.rod([x,TOP-.4,Z0+.42],[x,TOP,Z0+.42],.004,.004,{sides:4,caps:false})}
+for(let i=0;i<6;i++)m.loose(()=>{const x=-4.8+i*1.92;lantern(m,x,TOP-.52,Z0+.42);m.use('#120a0d',{r:.8});m.rod([x,TOP-.4,Z0+.42],[x,TOP,Z0+.42],.004,.004,{sides:4,caps:false})});
 }
 const DOWN=[[-4,-2],[-4,1.4],[4.2,-1],[4.2,2.6],[0,-3],[-1.6,3],[1.8,3]];
 const ferry=m=>{
@@ -94,7 +94,7 @@ const upsideDown=f=>m=>m.in(()=>{m.scale(1,-1,1);f(m)});
 const room={
 id:'shanghai',style:{wood:'#5a0f1c',layer:'plain',rough:.12,trim:GOLD,trimRough:.22,trimMetal:1,body:'#1a0c10',legs:'pedestal',inlay:'#ffd071',inlayGlow:.5,footGlow:1.2},
 lamp:{kind:'glass',glass:'#b3142e',accent:'#ecb64e',trim:GOLD,up:1.75},
-look:{exposure:1.06,up:[.17,.12,.15],down:[.12,.055,.08],env:1,fog:[.16,.05,.1,.0016],lamp:[1,.89,.72],box:[[-X-.6,F,Z0-2.5],[X,TOP,Z1]],walls:[[-X+.35,F+.2,Z0+.35],[X-.4,TOP-.25,Z1-.35]],key:{d:[-.2,.1,-1],c:[.16,.05,.1]}},
+look:{exposure:1.06,up:[.17,.12,.15],down:[.12,.055,.08],env:1,fog:[.16,.05,.1,.0016],lamp:[1,.89,.72],box:[[-X-.6,F,Z0-2.5],[X,TOP,Z1]],walls:[[-X+.35,F+.2,Z0+.35],[X-.4,TOP-.25,Z1-.35],[-X+.35,Z0+.35,X-.4,2.5]],key:{d:[-.2,.1,-1],c:[.16,.05,.1]}},
 lights:[...DOWN.map(([x,z])=>({p:[x,TOP-.14,z],r:.05,c:[4.6,3.7,2.6],n:[0,-1,0],wide:2.2})),{p:[-X+.3,F+.09,Z0+.12],to:[X-.3,F+.09,Z0+.12],r:.03,c:[1.5,.24,.62],n:[0,.35,1]},{p:[-X+.92,F+.06,-4.1],to:[-X+.92,F+.06,-1.4],r:.03,c:[.8,.13,.34]},{p:[-X+.92,F+.06,.35],to:[-X+.92,F+.06,2.35],r:.03,c:[.7,.11,.3]},{p:[-.95,1.0,Z1-.35],to:[3.1,1.0,Z1-.35],r:.3,c:[1.7,1.0,.52],n:[0,-.15,-1]},{p:[-3.3,F+.06,Z1-1.4],to:[1.1,F+.06,Z1-1.4],r:.03,c:[.9,.15,.38]},{p:[X-.12,.8,2.72],r:.3,c:[1.6,.28,.6]},{p:[X+.7,1.1,-1],r:.2,c:[1.0,.8,.5]},...[-3.7,3.5].map(x=>({p:[x,F+.3,Z0-1.15],r:.17,c:[.75,.16,.12]})),...[0,1,2,3,4,5].map(i=>({p:[-4.8+i*1.92,TOP-.5,Z0+.42],r:.16,c:[.42,.1,.08]})),...[[-4.23,-2.61],[-4.28,1.29],[3.15,3.15],[-.95,3.15]].map(([x,z])=>({p:[x,x<-1?F+.68:F+1.22,z],r:.08,c:[.42,.26,.17]}))],
 air:d=>{const y=Math.max(0,d[1]),k=Math.exp(-y*4);return d[2]<.35?[.09+.3*k,.045+.13*k,.1+.19*k]:[.07,.04,.08]},
 halos:[...[-3.7,3.5].map(x=>[x,F+.24,Z0-1.15,.62,[1,.25,.16],.5]),...[0,1,2,3,4,5].map(i=>[-4.8+i*1.92,TOP-.52,Z0+.42,.5,[1,.25,.16],.4]),[X-.08,.8,2.72,1.0,[1,.2,.45],.36],[-4.23,F+.66,-2.61,.34,[1,.62,.45],.5],[-4.28,F+.66,1.29,.34,[1,.62,.45],.5],[-66,RIVER+27,-338,26,[1,.2,.5],.5],[-66,RIVER+67,-338,17,[1,.2,.5],.45],[27,RIVER+82,-338,14,[1,.7,.3],.4]],
