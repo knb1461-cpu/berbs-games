@@ -61,6 +61,12 @@ const GAMES=JSON.parse(require('node:fs').readFileSync(ROOT+'/src/data/games.jso
     t.same(await p.eval("[document.querySelector('.shelf.main [data-heart=drift]').getAttribute('aria-pressed'),document.querySelector('#menu .count-bubble').textContent]"),['false','1'],'first tab');
     await q.click('.card [data-heart=skate]');await sleep(120);t.ok(await q.eval("document.querySelector('#view .empty')&&document.querySelector('#view .empty').textContent.includes('No favorites yet')"));await q.close();
   });
+  await t('a heart also counts when it is pressed close to its edge and held for a moment',async()=>{
+    const sel='.shelf.main [data-heart=drift]',hearts=()=>p.eval("localStorage.getItem('berbs.games.favorites')"),mouse=(type,[x,y])=>p.send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',clickCount:type==='mouseMoved'?0:1});
+    await p.send('Page.bringToFront');await p.eval("location.hash='#/home';1");await sleep(700);const c=await p.spot(sel);await mouse('mouseMoved',[c.x,c.y]);await sleep(300);
+    const at=await p.eval("(()=>{const r=document.querySelector("+JSON.stringify(sel)+").getBoundingClientRect();return [r.left+r.width/2,r.bottom-1]})()");await mouse('mouseMoved',at);await sleep(200);await mouse('mousePressed',at);await sleep(140);await mouse('mouseReleased',at);await sleep(60);
+    t.same(await hearts(),'["drift"]');await p.click(sel);t.same(await hearts(),'[]');
+  });
   await t('Recently Played: open once, listed; X takes it off without touching the save',async()=>{
     await p.eval("localStorage.setItem('berbs.games.best.snake','77');1");
     await p.eval("location.hash='#/mini';1");await sleep(120);await p.click('.shelf [data-game=snake] .btn');const g=await b.waitPage(x=>x!==p&&x.eval("document.body.classList.contains('gaming')"));await sleep(200);await g.close();await sleep(300);

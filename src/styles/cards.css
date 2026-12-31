@@ -41,6 +41,8 @@ html[data-theme=light] .meta{color:#6b2fb3;color:color-mix(in srgb,var(--accent)
 .fresh.is-updated{color:#fff;background:#ec2f86}
 .heart{position:absolute;z-index:3;top:9px;right:9px;display:grid;place-items:center;width:36px;height:36px;color:#fff;background:#16072cd9;border:2px solid #fff9;border-radius:10px;transform:rotate(5deg);transition:transform .2s,background-color .18s,color .18s,border-color .18s}
 .heart svg{width:20px;height:20px;stroke-width:2.3}
+/* The heart gets smaller while it is held down. This ring around it still catches a press near the edge, and it helps fingers. */
+.heart::after{content:"";position:absolute;inset:-8px}
 .heart[aria-pressed=true]{color:#ff77ac;background:#3c123cf0;border-color:#ff84bb}
 .heart[aria-pressed=true] svg{fill:#ff659a}
 .heart.pop svg{animation:pop .35s ease}

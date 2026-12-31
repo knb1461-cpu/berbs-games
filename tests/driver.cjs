@@ -26,7 +26,7 @@ async function launch(opts={}){
   const send=(method,params={},sessionId)=>new Promise((ok,no)=>{
     if(ws.readyState!==1)return no(Error(method+': the browser is gone'));
     const id=++n,late=setTimeout(()=>{waiting.delete(id);no(Error(method+': no answer from the browser for a minute'))},6e4),end=f=>v=>{clearTimeout(late);f(v)};
-    waiting.set(id,{ok:end(ok),no:end(no),method});ws.send(JSON.stringify({id,method,params,sessionId}));
+    waiting.set(id,{ok:end(ok),no:end(no),method,sessionId});ws.send(JSON.stringify({id,method,params,sessionId}));
   });
   // Whoever still waits for an answer has to hear that none will come. Otherwise a test could end without a word.
   ws.onclose=()=>{for(const w of waiting.values())w.no(Error(w.method+': the browser is gone'));waiting.clear()};
@@ -40,7 +40,10 @@ async function launch(opts={}){
       const job=p.ready();attaching.push(job);await job.catch(e=>{browser.trouble=(browser.trouble||'')+' '+e.message});
       return;
     }
-    if(m.method==='Target.detachedFromTarget'){const p=pages.get(m.params.sessionId);if(p){p.closed=true;pages.delete(m.params.sessionId)}return}
+    if(m.method==='Target.detachedFromTarget'){
+      // A click that closes its tab now and then takes its own answer along. The click has done its job then. Nothing else can be answered any more.
+      for(const [id,w] of waiting)if(w.sessionId===m.params.sessionId){waiting.delete(id);if(w.method.startsWith('Input.'))w.ok({});else w.no(Error(w.method+': the tab is closed'))}
+      const p=pages.get(m.params.sessionId);if(p){p.closed=true;pages.delete(m.params.sessionId)}return}
     const p=pages.get(m.sessionId);if(p)p.event(m);
   };
   await send('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});

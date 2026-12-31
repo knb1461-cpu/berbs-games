@@ -29,7 +29,8 @@
         "The save backup also holds pool24z. Your account will too, once accounts are on"
       ],
       "fixed": [
-        "On a phone, What's New could be pushed sideways while there was unread news"
+        "On a phone, What's New could be pushed sideways while there was unread news",
+        "A press near the edge of a heart could get lost"
       ],
       "known": [
         "Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only"
