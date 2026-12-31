@@ -26,7 +26,7 @@ const sendWord=()=>paper.was&&!paper.was.draft?'Save changes':at(startOf(paper))
 function newsRow(n){
   const state=newsStateOf(n),knob=(what,label)=>'<button type="button" class="btn ghost small" data-news-do="'+what+'" data-id="'+escText(n.id)+'">'+label+'</button>';
   const times=state==='draft'?'Not on the website':state==='scheduled'?'Goes up '+moment(n.publishAt)+(n.expiresAt?', ends '+moment(n.expiresAt):''):state==='live'?(n.publishAt?'Up since '+moment(n.publishAt):'Up')+(n.expiresAt?', ends '+moment(n.expiresAt):', no end'):(n.publishAt?moment(n.publishAt)+' to ':'Until ')+moment(n.expiresAt);
-  return '<article class="pane bulletin" data-type="'+n.type+'" data-row="'+escText(n.id)+'">'+newsIcon(n)+'<div><h3>'+escText(n.title||Logic.NEWS[n.type].label)+'</h3><p>'+escText(n.message)+newsLink(n)+'</p><small>'+escText(times)+(n.dismissible===false?' · cannot be hidden':'')+'</small></div><div class="row-knobs">'+
+  return '<article class="pane bulletin" data-type="'+n.type+'" data-row="'+escText(n.id)+'">'+newsIcon(n)+'<div><h3>'+titleHTML(n.title||Logic.NEWS[n.type].label)+'</h3><p>'+escText(n.message)+newsLink(n)+'</p><small>'+escText(times)+(n.dismissible===false?' · cannot be hidden':'')+'</small></div><div class="row-knobs">'+
     (state==='expired'?knob('again','Use again'):knob('edit','Edit'))+(state==='live'?knob('end','End now'):state==='scheduled'?knob('end','Back to drafts'):knob('delete','Delete'))+'</div></article>';
 }
 function newsLists(){

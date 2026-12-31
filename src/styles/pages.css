@@ -239,6 +239,8 @@ html[data-theme=light] .letter-body em{color:#5b2ba0}
  .seg label:hover input:not(:checked)+span{background:var(--hover)}
  .os-row button:hover{background:#ffe451}
 }
+/* A black ball behind dark letters is hard to read, so this picture stays further to the right. */
+@media(min-width:761px){.spot-card[data-game=pool24z] .spot-art{width:58%}}
 @media(max-width:1239px){.about{grid-template-columns:minmax(0,760px)}}
 @media(max-width:1099px){
  .hero{grid-template-columns:minmax(0,1fr)}

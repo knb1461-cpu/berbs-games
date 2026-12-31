@@ -98,7 +98,7 @@ const duckNode=()=>{const t=document.createElement('template');t.innerHTML=DRAWI
 // ---- photos and painted art. They arrive after the page itself, so the menu shows first.
 const artURL={};
 const artVars={pig:'--pig',stickers:'--stickers',sky:'--sky'};
-// Pictures and the two big games travel inside this page as base64 text. A plain loop is the fastest way back.
+// Pictures, SF Wheelie Life and Drift RNG travel inside this page as base64 text. A plain loop is the fastest way back.
 function decode64(text){
   const raw=atob(text.trim()),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);

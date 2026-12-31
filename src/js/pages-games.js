@@ -8,12 +8,12 @@ const dailyMini=()=>Logic.dailyPick(shelf('mini').filter(Logic.canPlay),new Date
 // The dashboard can pick the featured games. Otherwise it is the big ones and the mini game of the day.
 function spotGames(){
   const picked=site.settings.featured.map(gameById).filter(g=>g&&Logic.canPlay(g));
-  return picked.length?picked:[...['wheelie','tennis','drift','username'].map(gameById),dailyMini()].filter(g=>g&&Logic.canPlay(g));
+  return picked.length?picked:[...['wheelie','pool24z','tennis','drift','username'].map(gameById),dailyMini()].filter(g=>g&&Logic.canPlay(g));
 }
 function spotCard(g){
   const mini=g.shelf==='mini';
   return '<article class="spot-card" data-game="'+g.id+'"><div class="spot-art '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="spot-in">'+
-    '<p class="spot-tag">'+(mini?'Mini game of the day':'Featured')+' '+statusChip(g)+'</p><h2>'+escText(g.title)+'</h2>'+metaLine(g)+
+    '<p class="spot-tag">'+(mini?'Mini game of the day':'Featured')+' '+statusChip(g)+'</p><h2>'+titleHTML(g.title)+'</h2>'+metaLine(g)+
     '<p class="spot-pitch">'+escText(g.pitch||g.blurb)+'</p>'+playButton(g,'Play now')+'</div></article>';
 }
 function spotHTML(){
@@ -38,7 +38,7 @@ function continueHTML(){
   return '<div class="head">'+strip('Continue playing','#5df7ee')+more('#/recent','See everything you played')+'</div><div class="resumes">'+list.map(resumeStrip).join('')+'</div>';
 }
 function latestHTML(){
-  return updates.slice(0,2).map(u=>'<a class="pane" href="#/whats-new/'+u.game+'"><span class="when">'+longDay(u.date)+'</span><h3>'+escText(u.title)+'</h3><ul>'+
+  return updates.slice(0,2).map(u=>'<a class="pane" href="#/whats-new/'+u.game+'"><span class="when">'+longDay(u.date)+'</span><h3>'+titleHTML(u.title)+'</h3><ul>'+
     [...u.added,...u.changed].slice(0,3).map(t=>'<li>'+escText(t)+'</li>').join('')+'</ul></a>').join('');
 }
 const longDay=s=>new Date(Logic.day(s)).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
@@ -103,7 +103,7 @@ VIEWS.recent={
     if(!list.length)return pageTop(['Recently','Played'])+emptyBox('Nothing played yet','Every game you open shows up here, newest first.','<a class="btn go" href="#/games">'+icon('i-grid')+'Pick a game</a>',true);
     return pageTop(['Recently','Played'],'Newest first. Taking a game off this list never touches its save.')+'<section class="history" aria-label="Recently played games">'+list.map(r=>{
       const g=gameById(r.id),best=bestLine(g.id);
-      return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+escText(g.title)+'</h2><p>'+
+      return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+titleHTML(g.title)+'</h2><p>'+
         escText(cap(playedWhen(r)))+(r.n?' · Opened '+r.n+(r.n===1?' time':' times'):'')+(g.shelf==='mini'&&best?' · '+best:'')+'</p></div>'+playButton(g)+
         '<button type="button" class="knob" data-forget="'+g.id+'" aria-label="Take '+escText(g.title)+' off this list" title="Take off this list">'+icon('i-x')+'</button></article>';
     }).join('')+'</section>';

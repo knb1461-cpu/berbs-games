@@ -2,7 +2,7 @@
 //
 // For each kind of save (a "slot") this browser knows which cloud version its copy came from. That is enough to tell
 // whether this computer changed it, another one did, or both did. Only "both" needs thought: small things such as
-// records and favorites are put together (Rules.merge), and for the two big games the player picks one. The other one is
+// records and favorites are put together (Rules.merge), and for a big game the player picks one. The other one is
 // not thrown away, it becomes an older copy in the account.
 //
 // The save of an open game is never replaced. The games keep everything in memory and would write over it.

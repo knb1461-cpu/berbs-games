@@ -52,6 +52,7 @@ const hasText=key=>{try{return !!localStorage.getItem(key)}catch{return false}};
 function hasSave(id){
   if(id==='wheelie')return hasText('sfwl.save.2');
   if(id==='drift')return hasText('portAzure.save.v3');
+  if(id==='pool24z')return hasText('pool24z.save.1');
   if(id==='username'&&(read('nameCollection',[])||[]).length>0||bookStarted(id))return true;
   if(id==='memory')return Number(read('fewestTurns.memory',0))>0;
   return Number(read('best.'+id,0))>0;

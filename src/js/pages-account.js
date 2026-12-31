@@ -103,7 +103,7 @@ function readyCard(){
 function libraryRow(g,cups){
   const slot=Rules.slotOfGame(g.id),r=recent.find(r=>r.id===g.id),mine=cups.filter(t=>t.game===g.id),got=mine.filter(t=>t.won).length;
   const save=g.shelf==='mini'?bestLine(g.id):Rules.summary(slot,Store.slot(slot));
-  return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+escText(g.title)+'</h2><p>'+
+  return '<article class="past pane" data-game="'+g.id+'" style="'+tint(g)+'"><div class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</div><div class="past-in"><h2 class="past-name">'+titleHTML(g.title)+'</h2><p>'+
     escText([r?cap(playedWhen(r)):save?'':'Not played yet',r&&r.n?'Opened '+r.n+(r.n===1?' time':' times'):'',save].filter(Boolean).join(' · '))+'</p>'+
     (mine.length?'<p class="cups">'+icon('i-cup')+meter(got,mine.length,got+' of '+mine.length+' achievements')+'<small aria-hidden="true">'+got+'/'+mine.length+'</small></p>':'')+'</div>'+playButton(g)+'</article>';
 }
@@ -114,7 +114,7 @@ function libraryPage(){
 }
 
 // ---- achievements
-const CUP_GROUPS=[['wheelie','SF Wheelie Life','#ffb02e'],['drift','Drift RNG!','#ff69c9'],['tennis','Table Tennis','#ffe451'],['minis','Mini games','#5df7ee'],['username','Roll a Username','#a46bff'],['launcher','Around the site','#9dff78']];
+const CUP_GROUPS=[['wheelie','SF Wheelie Life','#ffb02e'],['drift','Drift RNG!','#ff69c9'],['pool24z','pool24z','#7ff0bd'],['tennis','Table Tennis','#ffe451'],['minis','Mini games','#5df7ee'],['username','Roll a Username','#a46bff'],['launcher','Around the site','#9dff78']];
 function achievementsPage(){
   const list=trophies(),n=list.filter(t=>t.won).length,signed=!!Account.player(),next=Rules.CARDS.find(c=>c.needs>n);
   return '<section class="pane cup-top">'+icon('i-cup')+'<div><h2>'+n+' of '+list.length+' achievements</h2>'+meter(n,list.length,n+' of '+list.length)+'<p>'+

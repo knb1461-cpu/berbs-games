@@ -23,7 +23,7 @@ const POSTERS=['lander','blitz','memory','patrol','four','stack','chess','snake'
 // Photos and painted art, added after the script so the menu can show before they arrive.
 const ART=[['sky','sky.webp'],['pig','pig.webp'],['stickers','stickers.webp'],['eye-star','eye-star.jpg'],['grapes','grapes.jpg'],['shush','shush.webp']];
 const MIME={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png'};
-// Never edited, only packed. The page keeps them exactly as they are.
+// Never edited, only packed. The page keeps them exactly as they are. pool24z is not packed: it stays in its folder.
 const PAYLOADS=[['wheelieData','games/sf-wheelie-life/game.html'],['driftData','games/drift-rng/game.html']];
 
 const stop=message=>{throw new Error(message)};
@@ -54,7 +54,9 @@ function checkGames(data){
       if(routes.has(g.launch.route))stop(at+'route used twice');routes.add(g.launch.route);
       if(!g.version||!g.build)stop(at+'a game you can start needs a version and a build number');
       for(const k of ['released','updated'])if(!/^\d{4}-\d{2}-\d{2}$/.test(g[k]||''))stop(at+k+' must look like 2026-12-27');
+      if(!['frame','page','arcade'].includes(g.launch.type))stop(at+'unknown way to start: '+g.launch.type);
       if(g.launch.type==='frame'&&!PAYLOADS.some(p=>p[0]===g.launch.payload))stop(at+'unknown payload');
+      if(g.launch.type==='page'&&(!/^games\/[a-z0-9-]+\/[a-z0-9-]+\.html$/.test(g.launch.page||'')||!fs.existsSync(file(g.launch.page))))stop(at+'"page" must be a page in the folder games, like games/pool24z/index.html');
     }else if(['playable','beta','break'].includes(g.status))stop(at+'says it can be played but has nothing to start');
   }
 }
@@ -92,7 +94,8 @@ function backendOf(options){
 }
 
 // All sources of a page as one text each. The values come from src/data and content.
-const styles=files=>put(files.map(f=>text(f)).join('\n'),'%%FONT%%','data:font/ttf;base64,'+base64('src/art/berb-pixel.ttf'));
+const font=f=>'data:font/ttf;base64,'+base64('src/art/'+f+'.ttf');
+const styles=files=>put(put(files.map(f=>text(f)).join('\n'),'%%FONT%%',font('berb-pixel')),'%%SMALL%%',font('berb-pixel-small'));
 function scripts(files,values){
   let js=files.map(f=>{const p=f.includes('/')?f:'src/js/'+f+'.js';return '// ======== '+p+'\n'+text(p).trimEnd()}).join('\n\n');
   for(const [name,value] of Object.entries(values))js=put(js,'%%'+name+'%%',inline(value));
@@ -114,7 +117,7 @@ function build(options={}){
   const drawings={
     duck:tight(text('src/art/duck.svg')),crown:tight(text('src/art/crown.svg')),horns:tight(text('src/art/horns.svg')),
     sky:tight(withoutDefs(text('src/art/sakura-sky.svg'))),car:tight(withoutDefs(text('src/art/drift-car.svg'))),
-    posters:{...Object.fromEntries(POSTERS.map(p=>[p,tight(text('games/mini/posters/'+p+'.svg'))])),tennis:tight(text('games/table-tennis/cover.svg'))}
+    posters:{...Object.fromEntries(POSTERS.map(p=>[p,tight(text('games/mini/posters/'+p+'.svg'))])),tennis:tight(text('games/table-tennis/cover.svg')),pool24z:tight(text('games/pool24z/cover.svg'))}
   };
   const icons=tight(text('src/art/icons.svg'))+tight(text('src/art/icons-launcher.svg'))+'<svg class="defs" aria-hidden="true"><defs>'+tight(shared)+'</defs></svg>';
 
@@ -140,7 +143,7 @@ function buildAdmin(options={}){
   const backend=backendOf(options),mark=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'";
   const css=styles(ADMIN_STYLES).trimEnd(),head='\n'+text('src/admin/head.js'),games=json('src/data/games.json');
   // The dashboard needs the names and states of the games, not their texts and search words.
-  const short={games:games.games.map(g=>({id:g.id,title:g.title,status:g.status,shelf:g.shelf,...(g.launch?{launch:{route:g.launch.route}}:{})}))};
+  const short={games:games.games.map(g=>({id:g.id,title:g.title,...(g.exact?{exact:true}:{}),status:g.status,shelf:g.shelf,...(g.launch?{launch:{route:g.launch.route}}:{})}))};
   const js="\n(() => {\n'use strict';\n"+scripts(ADMIN_SCRIPTS,{GAMES:short,UPDATES:json('src/data/updates.json'),CONTENT:json('content/announcements.json'),BACKEND:backend})+'\n})();\n';
   const policy=["default-src 'none'",'script-src '+mark(head)+' '+mark(js),'style-src '+mark(css),"img-src data:","font-src data:","connect-src 'self'"+(backend.url?' '+backend.url:''),"base-uri 'none'","form-action 'none'"].join('; ');
   let page=text('src/admin/template.html');

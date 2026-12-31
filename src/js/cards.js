@@ -49,7 +49,7 @@ function gameCard(g,h='h3'){
     :'<div class="'+coverClass(g)+'" aria-hidden="true">'+inside+'</div>';
   return '<div class="cell"><article class="card" data-game="'+g.id+'" style="'+tint(g)+'">'+art+
     '<div class="chips">'+statusChip(g)+freshChip(g)+'</div>'+heart(g)+
-    '<div class="info"><'+h+'>'+escText(g.title)+'</'+h+'>'+metaLine(g)+'<p class="desc">'+escText(g.blurb)+'</p>'+(g.note?'<p class="aside">'+escText(g.note)+'</p>':'')+playButton(g)+'</div></article>'+
+    '<div class="info"><'+h+'>'+titleHTML(g.title)+'</'+h+'>'+metaLine(g)+'<p class="desc">'+escText(g.blurb)+'</p>'+(g.note?'<p class="aside">'+escText(g.note)+'</p>':'')+playButton(g)+'</div></article>'+
     (g.status==='break'?sign(g):'')+'</div>';
 }
 
@@ -62,7 +62,7 @@ function ticket(g){
 function resumeStrip(r){
   const g=gameById(r.id),best=g.shelf==='mini'?bestLine(g.id):'';
   return '<a class="resume" data-game="'+g.id+'" style="'+tint(g)+'" '+playAttrs(g)+'><span class="thumb '+coverClass(g)+'" aria-hidden="true">'+cover(g)+'</span>'+
-    '<span class="resume-in"><span class="sr">Keep playing </span><b>'+escText(g.title)+'</b><small>'+escText(playedWhen(r))+(best?' · '+best:'')+'</small><span class="sr">, opens in a new tab</span></span>'+
+    '<span class="resume-in"><span class="sr">Keep playing </span><b>'+titleHTML(g.title)+'</b><small>'+escText(playedWhen(r))+(best?' · '+best:'')+'</small><span class="sr">, opens in a new tab</span></span>'+
     '<span class="resume-go" aria-hidden="true">'+icon('start')+'</span></a>';
 }
 
@@ -71,6 +71,6 @@ function wordmark(words){
   return '<span class="wordmark" aria-hidden="true">'+words.map(w=>'<span data-label="'+escText(w)+'">'+escText(w)+'</span>').join(' ')+'</span><span class="sr">'+escText(words.join(' '))+'</span>';
 }
 const pageTop=(words,text,cls='')=>'<header class="page-top '+cls+'"><div><h1>'+wordmark(words)+'</h1>'+(text?'<p>'+text+'</p>':'')+'</div></header>';
-const strip=(text,color)=>'<h2 class="strip"'+(color?' style="--tint:'+color+'"':'')+'>'+escText(text)+'</h2>';
+const strip=(text,color)=>'<h2 class="strip"'+(color?' style="--tint:'+color+'"':'')+'>'+titleHTML(text)+'</h2>';
 const more=(href,text)=>'<a class="more" href="'+href+'">'+escText(text)+icon('i-next')+'</a>';
 const emptyBox=(title,text,button,duck)=>'<div class="empty pane">'+(duck?DRAWINGS.duck:icon('pixelheart'))+'<h2>'+escText(title)+'</h2><p>'+escText(text)+'</p>'+button+'</div>';

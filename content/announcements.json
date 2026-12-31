@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-28T00:00:00-08:00",
+  "updated": "2026-12-30T00:00:00-08:00",
   "announcements": [
+    {
+      "id": "pool24z-2026-12",
+      "type": "release",
+      "icon": "party",
+      "title": "New game: pool24z",
+      "message": "3D pool with five ways to play and 30 secrets.",
+      "publishAt": "2026-12-30T00:00:00-08:00",
+      "expiresAt": "2027-01-20T00:00:00-08:00",
+      "dismissible": true,
+      "link": { "label": "What is in it", "to": "#/whats-new/pool24z" }
+    },
     {
       "id": "games-2026-12",
       "type": "release",

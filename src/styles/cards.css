@@ -143,6 +143,8 @@ html[data-theme=light] .ticket .status,html[data-theme=light] .log .status{backg
 /* Five big ones: two wide cards on top, three below. On a tablet the first card takes the whole row. */
 @media(max-width:1239px) and (min-width:761px){.shelf.main.n5 .cell:first-child{grid-column:1/-1}.shelf.main.n5 .cell:first-child .art{aspect-ratio:3.4}}
 @media(min-width:1240px){.shelf.main.n5{grid-template-columns:repeat(6,minmax(0,1fr))}.shelf.main.n5 .cell{grid-column:span 2}.shelf.main.n5 .cell:nth-child(-n+2){grid-column:span 3}.shelf.main.n5 .cell:nth-child(-n+2) .art{aspect-ratio:2.5}}
+/* Six: two rows of three. */
+@media(min-width:1240px){.shelf.main.n6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1100px){.shelf.minis.five{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:760px){
  .shelf{gap:32px;grid-template-columns:minmax(0,1fr)}

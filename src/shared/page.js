@@ -2,6 +2,8 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 // Everything that did not come from our own files goes through this before it becomes part of a page.
 const escText=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+// Headings are set in capitals. The name of a game that is written in small letters ("exact" in games.json) keeps them.
+const titleHTML=s=>CATALOG.games.filter(g=>g.exact).reduce((html,g)=>html.split(escText(g.title)).join('<span class="exact">'+escText(g.title)+'</span>'),escText(s));
 const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
 const icon=(id,cls='')=>'<svg aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'><use href="#'+id+'"/></svg>';
 

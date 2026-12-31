@@ -96,6 +96,7 @@ const Rules=(()=>{
   const SLOTS={
     wheelie:{label:'SF Wheelie Life',games:['wheelie'],whole:true,owns:k=>['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','wheelie-rush.bay.v1'].includes(k)||/^sfwl\.vault\.[a-z0-9_-]{3,24}$/.test(k)},
     drift:{label:'Drift RNG!',games:['drift'],whole:true,owns:k=>k==='portAzure.save.v3'||k==='portAzure.save.v3.backup'},
+    pool24z:{label:'pool24z',games:['pool24z'],whole:true,owns:k=>k==='pool24z.save.1'||k==='pool24z.save.1.backup'},
     // records: these only ever get better, whichever way two copies are put together.
     tennis:{label:'Table Tennis',games:['tennis'],records:true,owns:k=>bookGame(k)==='tennis'},
     username:{label:'Roll a Username',games:['username'],owns:k=>k===HOME+'nameCollection'||k===HOME+'equippedName'||bookGame(k)==='username'},
@@ -129,8 +130,8 @@ const Rules=(()=>{
     return n<=TOP[k.slice(HOME.length+5)];
   }
 
-  // A short fingerprint: "is this still the save I uploaded?" Drift RNG copies its last save to .backup every time,
-  // so that key does not count as a change.
+  // A short fingerprint: "is this still the save I uploaded?" Drift RNG and pool24z copy their last save to .backup every
+  // time, so that key does not count as a change.
   function sum(items){
     let a=0xdeadbeef,b=0x41c6ce57;
     const eat=s=>{for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^1,2654435761);b=Math.imul(b^2,1597334677)};
@@ -148,6 +149,7 @@ const Rules=(()=>{
       return {profile:isObject(p)?p:{},vaults:Object.keys(items).filter(k=>k.startsWith('sfwl.vault.')).length};
     }
     if(slot==='drift'){const d=parse(items['portAzure.save.v3'],{});return isObject(d)?d:{}}
+    if(slot==='pool24z'){const p=parse(items['pool24z.save.1'],{});return isObject(p)?p:{}}
     if(slot==='tennis'){const b=bookIn(items,'tennis');return {book:b,beaten:RIVALS.filter(r=>inBook(b,'count',r)).length}}
     if(slot==='username')return {names:list(parse(items[HOME+'nameCollection'],[])).filter(goodRoll),equipped:parse(items[HOME+'equippedName'],''),book:bookIn(items,'username')};
     if(slot==='minis'){
@@ -164,6 +166,7 @@ const Rules=(()=>{
   const driftLevel=d=>1+Math.floor(Math.sqrt(Math.max(0,num(d.xp))/480));
   const cars=d=>list(d.owned).filter(n=>num(n)>0).length;
   const extra=d=>isObject(d.plus)?d.plus:{},rivals=d=>{const b=extra(d).beat;return isObject(b)?[0,1,2].reduce((n,k)=>n+Math.min(3,Math.floor(num(b[k]))),0):0};   // three courses with three rivals each
+  const inside=(o,k)=>isObject(o[k])?o[k]:{},secrets=p=>Object.keys(inside(p,'secrets')).filter(i=>p.secrets[i]&&+i>=1&&+i<=30).length,poolWon=p=>inside(inside(p,'stats'),'won');   // pool24z
   const luckyCats=d=>new Set(list(extra(d).cats).filter(i=>Number.isInteger(i)&&i>=0&&i<20)).size;
 
   const say=(n,one,many)=>n.toLocaleString('en-US')+' '+(n===1?one:many||one+'s');
@@ -177,6 +180,7 @@ const Rules=(()=>{
       return bits.join(' · ');
     }
     if(slot==='drift')return items['portAzure.save.v3']?[cash(s.money),'level '+driftLevel(s),say(cars(s),'car')].join(' · '):'';
+    if(slot==='pool24z'){const n=num(inside(s,'stats').wins),found=secrets(s);return items['pool24z.save.1']?[say(Math.floor(num(s.coins)),'coin'),n?say(n,'rack')+' won':'',found?found+' of 30 secrets':''].filter(Boolean).join(' · '):''}
     if(slot==='tennis'){const rally=inBook(s.book,'best','rally'),won=inBook(s.book,'count','won');return [s.beaten?s.beaten+' of 6 rivals beaten':won?say(won,'win'):'',rally?'rally of '+rally:''].filter(Boolean).join(' · ')}
     if(slot==='username'){const n=inBook(s.book,'count','rolls');return [s.names.length?say(s.names.length,'saved name'):'',n?say(n,'roll'):''].filter(Boolean).join(' · ')}
     if(slot==='minis'){const n=Object.values(s).filter(v=>v>0).length;return n?say(n,'record'):''}
@@ -194,6 +198,9 @@ const Rules=(()=>{
       any(p,['earned','best','tricks','gags','stars','escaped','upgrades','stylePoints','stopBest','collect','missions','redemptions','purchases','unlocks','deeds','goals','mods','presets','closet','homes','wardrobe','sets','jayden','early','stuntPark'])}
     if(slot==='drift')return num(s.distance)>200||cars(s)>1||differs(s,'money',5500)||differs(s,'rolls',3)||differs(s,'name','Driver')||altered(s.builds,FRESH.builds)||
       any(s,['earned','runs','xp','jobs','events','total','codes','claims','passes','records','pending','outfit','all']);
+    // pool24z: a rack that was only looked at does not count, one with a shot in it does.
+    if(slot==='pool24z'){const open=inside(s,'resume');return num(s.earned)>0||differs(s,'coins',100)||secrets(s)>0||list(s.lessons).some(n=>num(n)>0)||any(inside(s,'stats'),['racks','wins','crazy','china','pots'])||any(inside(s,'best'),['crazy','china','run','combo'])||
+      num(inside(open,'match').shots)>0||num(inside(open,'run').shot)>0||list(s.layouts).some(isObject)||list(s.sets).some(x=>isObject(x)&&isObject(x.gear))}
     if(slot==='tennis')return bookUsed(s.book);
     if(slot==='username')return s.names.length>0||bookUsed(s.book);
     if(slot==='minis')return Object.values(s).some(v=>v>0)||Object.values(s.books).some(bookUsed);
@@ -220,6 +227,15 @@ const Rules=(()=>{
       odd(num(s.wins)>num(s.events),'more wins than events');
       odd(num(s.best)>0&&num(s.runs)<1,'a best run without a run');
       odd(rivals(s)>num(extra(s).won),'more rivals beaten than races won');
+    }
+    if(slot==='pool24z'&&items['pool24z.save.1']){
+      const t=inside(s,'stats'),won=poolWon(s);
+      for(const [k,v] of [['coins',s.coins],['earned',s.earned],['racks',t.racks],['wins',t.wins]])odd(!count(v),k+' is not a normal number');
+      // The game starts with 100 coins and adds every payment to "earned" as well.
+      odd(num(s.coins)>100+num(s.earned),'more coins than were ever earned');
+      odd(num(t.wins)>num(t.racks),'more racks won than played');
+      odd(['rookie','regular','expert'].reduce((n,k)=>n+num(won[k]),0)>num(t.wins),'more rivals beaten than racks won');
+      odd(num(inside(s,'best').crazy)>0&&num(t.crazy)<1,'a best Crazy run without a run');
     }
     if(slot==='tennis'){
       const n=RIVALS.map(r=>inBook(s.book,'count',r));
@@ -256,6 +272,12 @@ const Rules=(()=>{
     {id:'drift-rival',slot:'drift',game:'drift',title:'First to the goal',text:'Beat a rival in a race.',goal:1,of:rivals},
     {id:'drift-rivals',slot:'drift',game:'drift',title:'Nobody left',text:'Beat all nine rivals.',goal:9,of:rivals},
     {id:'drift-cats',slot:'drift',game:'drift',title:'Cat person',text:'Find all 20 lucky cats.',goal:20,of:luckyCats},
+
+    {id:'pool-first',slot:'pool24z',game:'pool24z',title:'Called it',text:'Win a rack in Normal.',goal:1,of:p=>num(inside(p,'stats').wins)},
+    {id:'pool-expert',slot:'pool24z',game:'pool24z',title:'New shark in town',text:'Beat the Expert.',goal:1,of:p=>num(poolWon(p).expert)},
+    {id:'pool-crazy',slot:'pool24z',game:'pool24z',title:'Perfectly normal',text:'Score 2,500 points in one Crazy run.',goal:2500,of:p=>num(inside(p,'best').crazy)},
+    {id:'pool-lessons',slot:'pool24z',game:'pool24z',title:"Teacher's pet",text:'Finish all six lessons.',goal:6,of:p=>list(p.lessons).slice(0,6).filter(n=>num(n)>0).length},
+    {id:'pool-secrets',slot:'pool24z',game:'pool24z',title:'What was that?',text:'Find 10 of the 30 secrets.',goal:10,of:secrets},
 
     {id:'tennis-first',slot:'tennis',game:'tennis',title:'Sorry, Berb',text:'Win your first match.',goal:1,of:t=>inBook(t.book,'count','won')},
     {id:'tennis-rally',slot:'tennis',game:'tennis',title:'Do not blink',text:'Hit 40 balls in one Rally.',goal:40,of:t=>inBook(t.book,'best','rally')},

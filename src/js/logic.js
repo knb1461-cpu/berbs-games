@@ -152,7 +152,7 @@ const Logic=(()=>{
   }
 
   // ---- save backups: only keys that belong to this site, only plain text values
-  const SAVE_KEYS=['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup'];
+  const SAVE_KEYS=['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup','pool24z.save.1','pool24z.save.1.backup'];
   const SAVE_PREFIXES=['berbs.games.','sfwl.vault.'];
   const ownsKey=k=>typeof k==='string'&&k.length<200&&(SAVE_KEYS.includes(k)||SAVE_PREFIXES.some(p=>k.startsWith(p)&&k.length>p.length));
   function readBackup(text){

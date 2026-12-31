@@ -2,6 +2,8 @@
 /* The pixel font has letters, digits and a few signs. It draws everything else as a question mark, so the range keeps it
    to what it really has, and other signs come from the next font in the list. */
 @font-face{font-family:"Berb Pixel";font-weight:400;font-style:normal;font-display:swap;src:url("%%FONT%%") format("truetype");unicode-range:U+20-21,U+23,U+26-27,U+2B,U+2D-3A,U+3F,U+41-5A,U+61-7A}
+/* Its small letters look like capitals. These are real ones, only as many as the name pool24z needs (tools/small-letters.cjs). */
+@font-face{font-family:"Berb Pixel Small";font-weight:400;font-style:normal;font-display:swap;src:url("%%SMALL%%") format("truetype");unicode-range:U+6C,U+6F-70,U+7A}
 
 /* Dark: black and purple. This is the default. */
 :root{

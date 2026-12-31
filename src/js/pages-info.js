@@ -3,13 +3,13 @@
 // ---- What's New
 const UPDATE_PARTS=[['added','Added','i-check'],['changed','Changed','i-gear'],['fixed','Fixed','spark'],['known','Known issues','i-warn']];
 function updateHTML(u){
-  return '<article class="pane" id="update-'+u.id+'"><div class="side-note"><span class="when">'+longDay(u.date)+'</span>'+(u.version?'<b class="ver">v'+escText(u.version)+'</b>':'')+'<small>Build '+escText(u.build)+'</small></div><div><h2>'+escText(u.title)+'</h2>'+
+  return '<article class="pane" id="update-'+u.id+'"><div class="side-note"><span class="when">'+longDay(u.date)+'</span>'+(u.version?'<b class="ver">v'+escText(u.version)+'</b>':'')+'<small>Build '+escText(u.build)+'</small></div><div><h2>'+titleHTML(u.title)+'</h2>'+
     UPDATE_PARTS.filter(([k])=>u[k]&&u[k].length).map(([k,label,pic])=>'<h3 class="'+k+'">'+icon(pic)+label+'</h3><ul>'+u[k].map(t=>'<li>'+escText(t)+'</li>').join('')+'</ul>').join('')+'</div></article>';
 }
 function bulletinHTML(n){
   const when=n.publishAt?new Date(n.publishAt).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
   const live=Logic.newsState(n,Date.now())==='live',pic=Logic.NEWS[n.type].icon;
-  return '<article class="bulletin pane" data-type="'+n.type+'">'+icon(pic==='spark'?'spark':'i-'+pic)+'<div><p class="when">'+Logic.NEWS[n.type].label+(when?' · '+when:'')+(live?' · Showing now':' · Ended')+'</p><h3>'+escText(n.title||Logic.NEWS[n.type].label)+'</h3><p>'+escText(n.message)+' '+newsLink(n)+'</p></div></article>';
+  return '<article class="bulletin pane" data-type="'+n.type+'">'+icon(pic==='spark'?'spark':'i-'+pic)+'<div><p class="when">'+Logic.NEWS[n.type].label+(when?' · '+when:'')+(live?' · Showing now':' · Ended')+'</p><h3>'+titleHTML(n.title||Logic.NEWS[n.type].label)+'</h3><p>'+escText(n.message)+' '+newsLink(n)+'</p></div></article>';
 }
 // Everything that can be started, with its version, date and build, even when it has no update notes yet.
 function versionsHTML(){

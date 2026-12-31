@@ -20,7 +20,7 @@ const at=s=>new Date(s).getTime(),HOUR=36e5,DAY=864e5;
 // ---- the page
 for(const [name,make] of OUTPUT)check(name+' was built from these sources',()=>assert.ok(make()===text(name),'Run: node tools/build.cjs'));
 
-// The two big games are packed exactly as they are. If a new version of a game is meant to go in, update its line here.
+// These two games are packed exactly as they are. If a new version of a game is meant to go in, update its line here.
 const GAME_FILES={wheelieData:'c29ff6d53481e24eb7049502961316b139cbebecb3003efce11f97f826797e2a',driftData:'59327077c79f466baa68a6bf1ae9553b3a8110c726e743e3b8f0caa30669d6d3'};
 check('SF Wheelie Life and Drift RNG are byte for byte the versions we expect',()=>{
   for(const [id,file] of PAYLOADS){
@@ -31,9 +31,9 @@ check('SF Wheelie Life and Drift RNG are byte for byte the versions we expect',(
   }
 });
 check('every save key the games use is still the same, and is part of the backup',()=>{
-  const uses={'games/sf-wheelie-life/game.html':['sfwl.save.2','sfwl.ranks','sfwl.vault.'],'games/drift-rng/game.html':['portAzure.save.v3'],'games/mini/memory.js':['fewestTurns.memory'],'games/mini/kit.js':["'best.'+key"],'games/username/game.js':['nameCollection','equippedName'],'src/js/core.js':['berbs.games.']};
+  const uses={'games/sf-wheelie-life/game.html':['sfwl.save.2','sfwl.ranks','sfwl.vault.'],'games/drift-rng/game.html':['portAzure.save.v3'],'games/pool24z/src/save.js':["'pool24z.save.1'","KEY+'.backup'"],'games/mini/memory.js':['fewestTurns.memory'],'games/mini/kit.js':["'best.'+key"],'games/username/game.js':['nameCollection','equippedName'],'src/js/core.js':['berbs.games.']};
   for(const [file,keys] of Object.entries(uses))for(const k of keys)assert.ok(text(file).includes(k),file+' no longer mentions '+k);
-  for(const k of ['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.rider','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup','berbs.games.best.snake','berbs.games.nameCollection'])assert.ok(Logic.ownsKey(k),k+' is not in the backup');
+  for(const k of ['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.rider','wheelie-rush.bay.v1','portAzure.save.v3','portAzure.save.v3.backup','pool24z.save.1','pool24z.save.1.backup','berbs.games.best.snake','berbs.games.nameCollection'])assert.ok(Logic.ownsKey(k),k+' is not in the backup');
   for(const k of ['sfwl.other','someone.else','berbs.games.','',null,'berbs.wire'])assert.ok(!Logic.ownsKey(k),k+' should not be in the backup');
 });
 check('both pages load nothing from other websites',()=>{for(const html of [page,desk]){
@@ -79,7 +79,16 @@ check('there are five statuses, and only games that can start get a Play button'
 });
 check('the old links to every game still work',()=>{
   const routes=games.filter(g=>g.launch).map(g=>g.launch.route);
-  for(const r of ['wheelie-life','drift-rng','username','lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'])assert.ok(routes.includes(r),'#'+r);
+  for(const r of ['wheelie-life','drift-rng','pool24z','table-tennis','username','lander','blitz','memory','patrol','four','stack','chess','snake','dash','pig'])assert.ok(routes.includes(r),'#'+r);
+});
+// pool24z is a page of its own: games/pool24z/src/data.js and src/main.js.
+check('a game with a page of its own agrees with its card, says hello and takes its turn',()=>{
+  const own=games.filter(g=>g.launch&&g.launch.type==='page');assert.ok(own.length);
+  for(const g of own){
+    const dir=path.posix.dirname(g.launch.page),game=/export const GAME=\{[^}]+\}/.exec(text(dir,'src/data.js'))[0],script=text(dir,g.id+'.js');
+    for(const part of ["title:'"+g.title+"'","version:'"+g.version+"'","stage:'"+g.status+"'","build:'"+g.build+"'"])assert.ok(game.includes(part),dir+'/src/data.js does not say '+part);
+    for(const part of ["berb:'hello'","'berbs.games.play."+g.id+"'"])assert.ok(script.includes(part),dir+'/'+g.id+'.js does not contain '+part);
+  }
 });
 check('versions, builds and dates in the changelog agree with the games',()=>{
   const l=updates.launcher,first=updates.updates.find(u=>u.game==='launcher'),days=updates.updates.map(u=>Logic.day(u.date));
@@ -210,11 +219,16 @@ check('SF Wheelie Life passes its own '+(own.stdout.match(/^PASS/gm)||[]).length
 // docs/PUBLISHING.md: GitHub takes 100 files at once in the browser, so the guide has five rounds.
 check('every round of the upload guide has at most 100 files, and every file is in one of them',()=>{
   const all=f=>fs.statSync(path.join(root,f)).isDirectory()?fs.readdirSync(path.join(root,f)).flatMap(x=>all(f+'/'+x)):[f];
+  const SECRET='games/pool24z/SOLUTIONS.md';assert.ok(text('.gitignore').split('\n').includes(SECRET),SECRET+' would be uploaded, and everybody could read the secrets');
   const inside=(dir,not=[])=>fs.readdirSync(path.join(root,dir)).filter(f=>f!=='.git'&&!not.includes(f)).flatMap(f=>all(dir?dir+'/'+f:f)),first=['src','backend','docs'];
-  const rounds=[['src, backend and docs',first.flatMap(all)],['everything else in the main folder',inside('',[...first,'games'])],['games without pool24z',inside('games',['pool24z'])],['games/pool24z/src',all('games/pool24z/src')],['the rest of games/pool24z',inside('games/pool24z',['src'])]];
+  const rounds=[['src, backend and docs',first.flatMap(all)],['everything else in the main folder',inside('',[...first,'games'])],['games without pool24z',inside('games',['pool24z'])],['games/pool24z/src',all('games/pool24z/src')],['the rest of games/pool24z',inside('games/pool24z',['src','SOLUTIONS.md'])]];
   for(const [name,files] of rounds)assert.ok(files.length<=100,name+': '+files.length+' files. Change the rounds here and in docs/PUBLISHING.md');
-  assert.deepEqual(rounds.flatMap(r=>r[1]).sort(),inside('').sort());
+  assert.deepEqual(rounds.flatMap(r=>r[1]).sort(),inside('').filter(f=>f!==SECRET).sort());
 });
 
-console.log(bad?'\n'+bad+' check'+(bad>1?'s':'')+' failed. Do not upload this.':'\nAll checks passed.');
-process.exitCode=bad?1:0;
+// pool24z is put together by a builder of its own, and that one needs a moment.
+require('../games/pool24z/build.cjs').build({write:false}).then(files=>check('games/pool24z was built from its sources',()=>{for(const f in files)assert.ok(files[f]===text('games/pool24z',f),f+' is old. Run: node games/pool24z/build.cjs')}),
+  e=>check('games/pool24z can be built',()=>{throw e})).then(()=>{
+  console.log(bad?'\n'+bad+' check'+(bad>1?'s':'')+' failed. Do not upload this.':'\nAll checks passed.');
+  process.exitCode=bad?1:0;
+});

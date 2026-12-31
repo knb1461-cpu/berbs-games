@@ -10,7 +10,7 @@ const builtIn=id=>UPDATES.updates.some(u=>u.id===id),ownEntry=id=>data.updates.s
 
 function entryRow(u){
   const mine=ownEntry(u.id),knob=(what,label)=>'<button type="button" class="btn ghost small" data-log-do="'+what+'" data-id="'+escText(u.id)+'">'+label+'</button>';
-  return '<article class="pane entry" data-row="'+escText(u.id)+'"><div><h3>'+escText(u.title)+'</h3><p>'+escText([gameName(u.game),u.version&&'version '+u.version,u.build&&'build '+u.build,u.date].filter(Boolean).join(' · '))+'</p><small>'+escText(LINES.filter(([k])=>u[k].length).map(([k,label])=>u[k].length+' '+label.toLowerCase()).join(', '))+(mine&&builtIn(u.id)?' · changed here':mine?'':' · built into the website')+'</small></div><div class="row-knobs">'+
+  return '<article class="pane entry" data-row="'+escText(u.id)+'"><div><h3>'+titleHTML(u.title)+'</h3><p>'+escText([gameName(u.game),u.version&&'version '+u.version,u.build&&'build '+u.build,u.date].filter(Boolean).join(' · '))+'</p><small>'+escText(LINES.filter(([k])=>u[k].length).map(([k,label])=>u[k].length+' '+label.toLowerCase()).join(', '))+(mine&&builtIn(u.id)?' · changed here':mine?'':' · built into the website')+'</small></div><div class="row-knobs">'+
     knob('edit','Edit')+(mine?knob('delete',builtIn(u.id)?'Back to the original':'Delete'):'')+'</div></article>';
 }
 const entryRows=()=>Logic.mixUpdates(UPDATES.updates,data.updates,allGames).map(entryRow).join('');

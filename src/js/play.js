@@ -8,7 +8,7 @@ let visit=0;               // goes up on every page change, so late answers can 
 
 // ---- from the launcher: open a game's tab, or bring it to the front if it is already open
 function openGame(g){
-  tone(g.launch.type==='frame'?[523,659,784,1047]:[494,659,988],.082);
+  tone(g.launch.type==='arcade'?[494,659,988]:[523,659,784,1047],.082);
   const address=location.href.split('#')[0]+'#'+g.launch.route;
   let tab=null;
   try{tab=window.open(address,tabName(g.id))}catch{}
@@ -63,7 +63,7 @@ async function begin(g,release,mine){
 function startGame(g){
   hold.hidden=true;hold.replaceChildren();
   remember(g.id);
-  if(g.launch.type==='frame')openFrame(g);else openArcade(g);
+  if(g.launch.type==='arcade')openArcade(g);else openFrame(g);
   goodbyeLast();   // behind the mini game's own "the page is closing"
 }
 // The lock is given back only when the game is really gone, so the next tab always finds a finished save.
@@ -78,20 +78,40 @@ function stopGame(){
   return closing;
 }
 
-// The two big games. The game file is decoded only when it is opened.
+// The big games run in a frame. SF Wheelie Life and Drift RNG travel inside this page and are decoded only when they are
+// opened. pool24z is a page of its own, in its own folder ("page" in games.json).
 function openFrame(g){
-  const game=new TextDecoder('utf-8').decode(decode64(document.getElementById(g.launch.payload).textContent));
+  const game=g.launch.page?'':new TextDecoder('utf-8').decode(decode64(document.getElementById(g.launch.payload).textContent));
   const frame=document.createElement('iframe'),label=document.createElement('span');
   frame.title=g.title+' '+g.launch.label;label.textContent=g.launch.label;
-  $('#playerTitle').replaceChildren(g.title+' ',label);
-  frame.allow='fullscreen; gamepad; autoplay';frame.allowFullscreen=true;
+  $('#playerTitle').innerHTML=titleHTML(g.title)+' ';$('#playerTitle').append(label);
+  // When everything was opened from a file, browsers treat a page of its own like one from another website. Only the stars
+  // let it go to full screen then, and copy its save.
+  frame.allow=g.launch.page?'fullscreen *; gamepad *; autoplay *; clipboard-write *':'fullscreen; gamepad; autoplay';frame.allowFullscreen=true;
   frame.addEventListener('load',()=>{if(!player.hidden)frame.focus()});
-  // srcdoc on purpose: both games check the page address, and served as a separate page they would
+  // srcdoc on purpose: SF Wheelie Life and Drift RNG check the page address, and served as a separate page they would
   // look for a server that isn't there.
-  frame.srcdoc=game;
+  if(g.launch.page)openPage(g,frame);else frame.srcdoc=game;
   document.body.classList.add('riding');player.hidden=false;
   screenBox.replaceChildren(frame);
 }
+// A page of its own may not be there: no connection, or somebody copied only index.html. So the game says hello as soon as
+// it runs (games/pool24z/src/main.js). Until then the frame is invisible, and when it has loaded without a hello, the
+// player gets a box with a way out instead of an error page.
+function openPage(g,frame){
+  frame.className='is-coming';screenBox.dataset.wait='Loading '+g.title+'...';
+  frame.addEventListener('load',()=>setTimeout(()=>{
+    if(!frame.isConnected||!frame.classList.contains('is-coming')||running!==g.id)return;
+    visit++;stopGame();showHold(g,'missing');
+  },1500));
+  frame.src=g.launch.page+'?b='+g.build;   // the build number, so a new version never starts from old files
+}
+window.addEventListener('message',e=>{
+  const frame=screenBox.querySelector('.is-coming');
+  if(!frame||e.source!==frame.contentWindow||!e.data||e.data.berb!=='hello')return;
+  frame.classList.remove('is-coming');delete screenBox.dataset.wait;
+  if(!player.hidden)frame.focus();
+});
 // The big games save when their page goes away. This tells them that it does.
 function tellFrame(){
   const frame=screenBox.querySelector('iframe');
@@ -101,7 +121,7 @@ function tellFrame(){
 // a few milliseconds to finish.
 async function closeFrame(){
   const frame=screenBox.querySelector('iframe');
-  player.hidden=true;document.body.classList.remove('riding');
+  player.hidden=true;document.body.classList.remove('riding');delete screenBox.dataset.wait;
   if(!frame)return;
   tellFrame();
   await new Promise(r=>setTimeout(r,250));
@@ -137,6 +157,7 @@ const HOLDS={
   slow:g=>({title:"The other tab isn't answering",text:'Close the other '+g.title+' tab. As soon as it is gone, the game starts here by itself.'}),
   closed:g=>g.launch&&g.access==='closed'&&g.status!=='maintenance'?{title:g.title+' is closed for now',text:g.note||'This test is not open at the moment. Your save is safe.'}
     :{title:g.title+(g.status==='maintenance'?' is under repair':" isn't ready"),text:g.status==='maintenance'?'It will be back when the repairs are done. Your save is safe.':'This one is not built yet, so there is nothing to play.'},
+  missing:g=>({title:g.title+' did not load',text:(location.protocol==='file:'?'It needs its folder '+g.launch.page.replace(/\/[^/]*$/,'')+' next to this page.':'Its files did not arrive. Check your connection and try again.')+' Your save is safe.',yes:'Try again',go:()=>enterGame(g)}),
   members:g=>({title:g.title+' needs an account',text:'This test is open to players who are signed in. An account is free and needs no email address.',yes:'Sign in or join',go:()=>{visit++;window.name='';location.hash=accountLink()}}),
   saving:g=>({title:'Saving your progress',text:'One second. It goes to your account, and then this tab closes.'}),
   fetching:g=>({title:'Getting your newest save',text:'One second. '+g.title+' starts right after.'}),
@@ -146,7 +167,7 @@ const HOLDS={
 function showHold(g,kind){
   const h=HOLDS[kind](g);
   hold.style.setProperty('--game',g.accent);
-  hold.innerHTML='<div class="hold-box">'+DRAWINGS.duck+'<h2 id="holdTitle" tabindex="-1">'+escText(h.title)+'</h2><p>'+escText(h.text)+'</p>'+(h.extra||'')+'<p class="wrong" id="holdWrong" role="alert" hidden></p><div class="hold-row">'+
+  hold.innerHTML='<div class="hold-box">'+DRAWINGS.duck+'<h2 id="holdTitle" tabindex="-1">'+titleHTML(h.title)+'</h2><p>'+escText(h.text)+'</p>'+(h.extra||'')+'<p class="wrong" id="holdWrong" role="alert" hidden></p><div class="hold-row">'+
     (h.yes?'<button type="button" class="btn go" id="holdYes">'+h.yes+'</button>':'')+'<button type="button" class="btn ghost" id="holdNo">Back to the games</button></div></div>';
   hold.hidden=false;
   if(h.yes)$('#holdYes').onclick=h.go||(()=>bringHere(g));

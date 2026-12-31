@@ -2,7 +2,7 @@
 // Helpers for the browser tests that need accounts. They use the real page and the real server function; only Supabase
 // itself is replaced by the stand-in in tools/standin.cjs. The page and the server are two different addresses, the way
 // GitHub Pages and Supabase will be. Every name and password is made up here and works nowhere else.
-const {standin}=require('./server.cjs'),{build,buildAdmin}=require('../tools/build.cjs'),{serve}=require('../tools/serve.cjs'),{sleep}=require('./driver.cjs');
+const {standin,source}=require('./server.cjs'),{build,buildAdmin}=require('../tools/build.cjs'),{serve}=require('../tools/serve.cjs'),{sleep}=require('./driver.cjs');
 
 async function world(options={},change=page=>page){
   const s=standin(options);await s.listen();
@@ -28,7 +28,7 @@ const saved=(p,k)=>p.eval('localStorage.getItem('+js(k)+')');
 const all=(p,start='')=>p.eval("Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("+js(start)+")).sort().map(k=>[k,localStorage.getItem(k)]))");
 // Only what was played, in a fixed order. Takes a page or a set of saves.
 function played(x){
-  const pick=o=>Object.fromEntries(Object.entries(o).filter(([k])=>/^(sfwl|portAzure|berbs\.games\.(best|fewest|name|equipped|favorites))/.test(k)).sort(([a],[b])=>a<b?-1:1));
+  const pick=o=>Object.fromEntries(Object.entries(o).filter(([k])=>/^(sfwl|portAzure|pool24z|berbs\.games\.(best|fewest|name|equipped|favorites))/.test(k)).sort(([a],[b])=>a<b?-1:1));
   return x.eval?all(x).then(pick):pick(x);
 }
 // Changes a website setting the way the dashboard does.
@@ -68,9 +68,10 @@ async function signIn(p,username,password){const wrong=await submit(p,'sign-in',
 const session=async p=>JSON.parse(await saved(p,'berbs.account.session')||'null');
 const signedIn=p=>p.until("!!(JSON.parse(localStorage.getItem('berbs.account.session')||'null')||{}).refresh&&location.hash==='#/profile'",40000);
 // Opens a big game from the launcher, in a tab of its own, the way a player does. leave() goes back with the Home button.
+const GAMES=JSON.parse(source('src/data/games.json')).games;
 async function play(b,home,id){
   await goTo(home,'#/home');await home.click('.shelf.main [data-game='+id+'] .btn');
-  return b.waitPage(p=>p!==home&&!p.closed&&p.eval('document.documentElement.dataset.mode==="game"&&location.hash==='+js(id==='drift'?'#drift-rng':'#wheelie-life')));
+  return b.waitPage(p=>p!==home&&!p.closed&&p.eval('document.documentElement.dataset.mode==="game"&&location.hash==='+js('#'+GAMES.find(g=>g.id===id).launch.route)));
 }
 async function leave(g){await g.click('#goHome');for(let i=0;i<250&&!g.closed;i++)await sleep(80);if(!g.closed)throw Error('the game tab stayed open')}
 // Holds back the answers to requests that fit, until open() is called. here() waits until the first one is being held.

@@ -22,6 +22,16 @@
       "find": ["bike", "bicycle", "san francisco", "stunt", "trick", "crew", "ragdoll", "sfwl"]
     },
     {
+      "id": "pool24z", "shelf": "main", "fresh": true, "title": "pool24z", "exact": true, "status": "beta",
+      "launch": { "type": "page", "route": "pool24z", "page": "games/pool24z/index.html", "label": "0.1 beta" },
+      "version": "0.1", "build": "2026.12.30.1", "released": "2026-12-30", "updated": "2026-12-30",
+      "tagline": "3D pool", "icon": "i-ball", "accent": "#7ff0bd", "back": "#1f6f8f", "cover": "poster",
+      "blurb": "Eight-ball in 3D. Then it gets weird.",
+      "pitch": "Beat three rivals by the real rules, survive Crazy, or let China Mode finish your break. Win coins, open seven rooms and hunt for 30 secrets.",
+      "categories": ["arcade"],
+      "find": ["billiards", "billiard", "eight ball", "8 ball", "snooker", "cue", "sport", "3d", "crazy", "china", "practice", "tutorial"]
+    },
+    {
       "id": "tennis", "shelf": "main", "title": "Table Tennis", "status": "beta",
       "launch": { "type": "arcade", "route": "table-tennis" },
       "version": "0.1", "build": "2026.12.28.1", "released": "2026-12-28", "updated": "2026-12-28",

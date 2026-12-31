@@ -1,6 +1,38 @@
 {
-  "launcher": { "version": "2.2", "channel": "beta", "build": "2026.12.28.1" },
+  "launcher": { "version": "2.3", "channel": "beta", "build": "2026.12.30.1" },
   "updates": [
+    {
+      "id": "pool24z-0.1", "game": "pool24z", "title": "New: pool24z", "version": "0.1", "build": "2026.12.30.1", "date": "2026-12-30",
+      "added": [
+        "A pool game in real 3D. The mouse alone is enough to play it, and so is the keyboard",
+        "Normal: eight-ball by the rules, against Rookie, Regular or Expert",
+        "Crazy: ten shots for points, and every third shot brings a new twist",
+        "China Mode: you break the rack, and one of six shows takes it from there",
+        "Practice puts the balls anywhere you like. The Tutorial has six short lessons and pays 200 coins",
+        "Seven rooms, eight ball sets, nine cues and six cloths, all for coins you win in the game",
+        "30 hidden secrets, three challenges every day and five new achievements"
+      ],
+      "changed": [], "fixed": [],
+      "known": [
+        "Multiplayer is not part of this version. In the game it has a padlock and says Coming Soon",
+        "Nobody has tried it on a real Chromebook yet. If it is slow there, choose the quality Chromebook in its settings"
+      ]
+    },
+    {
+      "id": "launcher-2.3-beta", "game": "launcher", "title": "Launcher 2.3: five big games", "version": "2.3 beta", "build": "2026.12.30.1", "date": "2026-12-30",
+      "added": [
+        "pool24z in the main row, in the search and on the big screen on Home",
+        "49 achievements instead of 44",
+        "A game that did not load says so, and you can try again"
+      ],
+      "changed": [
+        "The save backup also holds pool24z. Your account will too, once accounts are on"
+      ],
+      "fixed": [],
+      "known": [
+        "Accounts, cloud saves and the feedback box are not switched on yet. They need a server that the owner has to connect. Until then everything is saved in this browser only"
+      ]
+    },
     {
       "id": "table-tennis-0.1", "game": "tennis", "title": "New: Table Tennis", "version": "0.1", "build": "2026.12.28.1", "date": "2026-12-28",
       "added": [

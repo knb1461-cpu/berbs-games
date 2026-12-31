@@ -1,13 +1,13 @@
 'use strict';
 // The rules the website and the server share: which value belongs to which save, how two versions go together, who won what.
-const {suite}=require('../driver.cjs'),{Rules,Logic,source,wheelie,drift}=require('../server.cjs');
+const {suite}=require('../driver.cjs'),{Rules,Logic,root,source,wheelie,drift,pool}=require('../server.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
 (async()=>{const t=suite('Rules for saves and achievements'),games=JSON.parse(source('src/data/games.json')).games;
 
   await t('every saved value belongs to exactly one kind of save, and all of them are part of the backup too',async()=>{
-    const keys={wheelie:['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.my-rider_1','wheelie-rush.bay.v1'],drift:['portAzure.save.v3','portAzure.save.v3.backup'],tennis:[H+'tennis.save'],username:[H+'nameCollection',H+'equippedName',H+'username.save'],minis:[H+'fewestTurns.memory',H+'best.snake',H+'best.pig',H+'snake.save',H+'chess.save'],launcher:[H+'favorites',H+'recent',H+'setting.theme',H+'seenUpdate',H+'readNews']};
+    const keys={wheelie:['sfwl.save.2','sfwl.ranks','sfwl.bump.v1','sfwl.vault.my-rider_1','wheelie-rush.bay.v1'],drift:['portAzure.save.v3','portAzure.save.v3.backup'],pool24z:['pool24z.save.1','pool24z.save.1.backup'],tennis:[H+'tennis.save'],username:[H+'nameCollection',H+'equippedName',H+'username.save'],minis:[H+'fewestTurns.memory',H+'best.snake',H+'best.pig',H+'snake.save',H+'chess.save'],launcher:[H+'favorites',H+'recent',H+'setting.theme',H+'seenUpdate',H+'readNews']};
     for(const [slot,list] of Object.entries(keys))for(const k of list){t.same(Rules.SLOT_IDS.filter(s=>Rules.SLOTS[s].owns(k)),[slot],k);t.ok(Logic.ownsKey(k),k)}
-    for(const k of [H+'setting.fx',H+'profile',H+'best.',H+'best.memory',H+'best.tennis',H+'wheelie.save',H+'nope.save',H+'tennis.save.x','berbs.account.session','sfwl.vault.','sfwl.vault.A B','sfwl.save.3','toString','',null,5])t.same(Rules.slotOf(k),'',String(k));
+    for(const k of [H+'setting.fx',H+'profile',H+'best.',H+'best.memory',H+'best.tennis',H+'wheelie.save',H+'nope.save',H+'tennis.save.x','berbs.account.session','sfwl.vault.','sfwl.vault.A B','sfwl.save.3','pool24z.save.1.test','pool24z.save.2','toString','',null,5])t.same(Rules.slotOf(k),'',String(k));
   });
   await t('every game that can be played has a place for its save, and every achievement a real game',async()=>{
     for(const g of games.filter(g=>g.launch))t.ok(Rules.slotOfGame(g.id),g.id+' has no save');t.same(Rules.slotOfGame('evil'),'');
@@ -46,6 +46,19 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
     t.same([Rules.summary('tennis',s({best:{rally:23},count:{won:4,duck:2,love:1,pig:1}})),Rules.summary('tennis',s({count:{won:1,duck:1}})),Rules.summary('tennis',{})],['3 of 6 rivals beaten · rally of 23','1 of 6 rivals beaten','']);
     t.same(Rules.won('tennis',s({best:{rally:40},count:{won:6,clean:1,duck:1,love:1,pig:1,star:1,rage:1,shush:1}})).sort(),['tennis-all','tennis-clean','tennis-first','tennis-rally']);t.same(Rules.won('tennis',s({best:{rally:39},count:{won:0}})),[]);
     t.same(Rules.won('tennis',s({count:{won:1,shush:1}})),[],'the last rival before the first one');t.same(Rules.won('tennis',s({count:{won:1,duck:1,love:1}})),[],'two rivals with one win');
+  });
+  await t('pool24z: what counts as progress, what cannot be true, and what it wins',async()=>{
+    const S='pool24z',fresh=(await import(pathToFileURL(path.join(root,'games/pool24z/src/save.js')).href)).blank(),has=o=>Rules.hasProgress(S,pool(o)),won=o=>Rules.won(S,pool(o)).sort(),stats=(more={},won={})=>({...fresh.stats,...more,won:{...fresh.stats.won,...won}});
+    // The save these tests use has the shape of the real game, so a new player there looks like this one.
+    for(const [k,v] of Object.entries(read({[H+'x']:pool()['pool24z.save.1']},'x')))if(!['n','welcomed'].includes(k))t.same(v,fresh[k],k);
+    t.same([Rules.hasProgress(S,{}),has(),has({...fresh}),has({settings:{...fresh.settings,music:0},hints:{3:1}}),has({resume:{mode:'normal',match:{shots:0},balls:[]}}),has({resume:{mode:'crazy',run:{shot:0},balls:[]}})],Array(6).fill(false));
+    t.same([has({coins:99}),has({earned:5,coins:105}),has({secrets:{4:1}}),has({lessons:[0,1,0,0,0,0]}),has({stats:stats({china:1})}),has({best:{...fresh.best,run:3}}),has({resume:{mode:'normal',match:{shots:1}}}),has({resume:{mode:'crazy',run:{shot:2}}}),has({layouts:[null,{balls:[]},null]}),has({sets:[{name:'A',gear:fresh.gear}]})],Array(10).fill(true));
+    t.same([Rules.summary(S,{}),Rules.summary(S,pool()),Rules.summary(S,pool({coins:1,stats:stats({wins:1})})),Rules.summary(S,pool({coins:2350,stats:stats({wins:12}),secrets:{1:1,2:1,31:1}}))],['','100 coins','1 coin · 1 rack won','2,350 coins · 12 racks won · 2 of 30 secrets']);
+    const rich={coins:900,earned:4000,lessons:[1,2,1,1,1,1],best:{...fresh.best,crazy:2500},stats:stats({racks:9,wins:5,crazy:2},{rookie:3,regular:1,expert:1}),secrets:Object.fromEntries(Array.from({length:10},(_,i)=>[i+1,5]))};t.same(won(rich),['pool-crazy','pool-expert','pool-first','pool-lessons','pool-secrets']);
+    t.same([won(),won({...rich,best:{...fresh.best,crazy:2499},stats:stats({racks:9,wins:4,crazy:2},{rookie:3,regular:1}),lessons:[1,1,1,1,1,0],secrets:{1:1,2:1}})],[[],['pool-first']]);
+    for(const [say,o] of Object.entries({'more coins than earned':{coins:4101},'coins below zero':{coins:-1},'more wins than racks':{stats:stats({racks:4,wins:5,crazy:2})},'more rivals than wins':{stats:stats({racks:9,wins:5,crazy:2},{rookie:3,regular:2,expert:1})},'a best run that never was':{stats:stats({racks:9,wins:5})}}))t.same(won({...rich,...o}),[],say);
+    for(const odd of ['[]','5','null','"x"','{"secrets":5,"stats":"x","lessons":7,"best":[1],"resume":3,"sets":{},"layouts":"y"}']){const i={'pool24z.save.1':odd};t.same([Rules.won(S,i),Rules.hasProgress(S,i),typeof Rules.summary(S,i)],[[],false,'string'],odd)}
+    const a=pool({coins:120,earned:20}),b=pool({coins:150,earned:50});t.same([Rules.merge(S,pool(),a,pool()),Rules.merge(S,pool(),a,b)],[a,null]);t.same(Rules.sum(a),Rules.sum({...a,'pool24z.save.1.backup':'{}'}));
   });
   await t('saved names: all of them, two hundred at most, the rare ones, the finishes and the one you wear stay',async()=>{
     const list=(n,tier,p)=>Array.from({length:n},(_,i)=>({name:p+i,tier})),slot=(names,on)=>({[H+'nameCollection']:J(names),...(on?{[H+'equippedName']:J(on)}:{})});
@@ -86,7 +99,7 @@ const H='berbs.games.',J=JSON.stringify,read=(o,k)=>JSON.parse(o[H+k]);
   await t('achievements count up honestly and stop at the goal',async()=>{
     const p=Object.fromEntries(Rules.progress('wheelie',wheelie({best:54.9,distance:12345,owned:[0,0,3],trip39:{done:{1:1,2:1,99:1},found:Object.fromEntries(Array.from({length:50},(_,i)=>[i+1,1]))}})).map(x=>[x.id,x]));
     t.same([p['wheelie-100'].now,p['wheelie-100'].done,p['wheelie-10km'].now,p['wheelie-10km'].done,p['wheelie-bikes'].now,p['wheelie-story'].now,p['wheelie-secrets-all'].done],[54,false,10,true,2,2,true]);
-    t.ok(!Rules.progress('drift',drift({best:9000,total:1,runs:1})).some(x=>x.done),'a save that cannot be true wins something');for(const [slot,items] of [['wheelie',{'sfwl.save.2':'[]'}],['drift',{'portAzure.save.v3':'5'}],['username',{[H+'nameCollection']:'{}'}],['launcher',{[H+'recent']:'"x"'}],['minis',{}]]){t.same(Rules.won(slot,items),[],slot);t.ok(typeof Rules.summary(slot,items)==='string')}
+    t.ok(!Rules.progress('drift',drift({best:9000,total:1,runs:1})).some(x=>x.done),'a save that cannot be true wins something');for(const [slot,items] of [['wheelie',{'sfwl.save.2':'[]'}],['drift',{'portAzure.save.v3':'5'}],['pool24z',{'pool24z.save.1':'[7]'}],['username',{[H+'nameCollection']:'{}'}],['launcher',{[H+'recent']:'"x"'}],['minis',{}]]){t.same(Rules.won(slot,items),[],slot);t.ok(typeof Rules.summary(slot,items)==='string')}
   });
   await t('medals: three steps for eight games, fewer turns are better in Match Mix, and nothing for nothing',async()=>{
     t.same(Object.keys(Rules.MEDALS).sort(),[...Object.keys(Rules.TOP),'memory'].sort());
