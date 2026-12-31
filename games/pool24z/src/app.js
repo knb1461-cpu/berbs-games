@@ -1,6 +1,6 @@
 // The program around the table: start, picture loop, menus, changing rooms and modes. One "stage" is active at a time:
 // the title, the shop, a room visit or a mode. A stage has update(dt), goal(), speed(), scene(dt) and handles the hands.
-import {GAME,ITEMS,QUALITY,PAY,MODES,RIVALS} from './data.js';
+import {ITEMS,PAY,MODES,RIVALS} from './data.js';
 import {View} from './view.js';
 import {Camera} from './cameras.js';
 import {Bits} from './bits.js';
@@ -55,14 +55,18 @@ export class App{
     if(s.labels&&scene.sim&&!bare)s.labels(scene.sim,scene.at);if(s.hud&&!bare&&(!this.ui.hud.inert||this.ui.hud.hidden))this.ui.play(s.hud());
     if(!bare||this.paused)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
   }
-  // How long do pictures take? Auto makes them smaller step by step until they are smooth.
+  // How long do pictures take? Auto makes them smaller step by step until they are smooth, in big steps if they are very slow. When there
+  // is time to spare it carefully goes back up, and waits longer each time that was too much.
   measure(ms){
-    if(ms>400){this.slow.length=0;return}const l=this.slow;l.push(ms);if(l.length<90)return;const a=l.slice().sort((x,y)=>x-y),mid=a[45],high=a[80];this.pace=mid;l.length=0;if(this.data.settings.quality!=='auto')return;const v=this.view,now=v.soften||1;
-    if(mid>30||high>46){if(now>.7)v.soften=Math.max(.65,now-.12);else if(v.level!=='low'){v.soften=1;v.quality(v.level==='high'?'mid':'low')}else return;this.layout()}
-    else if(mid<14&&now<1&&(this.calmed=(this.calmed||0)+1)>4){this.calmed=0;v.soften=Math.min(1,now+.08);this.layout()}
+    if(ms>1200){this.slow.length=0;return}const l=this.slow;l.push(ms);if(l.length<90&&!(l.length>13&&l.reduce((a,b)=>a+b)>3500))return;const a=l.slice().sort((x,y)=>x-y),mid=a[l.length>>1],high=a[Math.floor(l.length*.9)];this.pace=mid;l.length=0;if(this.data.settings.quality!=='auto')return;
+    const v=this.view,now=v.soften||1,far=mid>60;
+    if(mid>30||high>46){
+      this.calm=0;if(this.tried){this.tried=false;this.patience=Math.min(16,this.patience*2)}
+      if(v.level!=='low'&&(far||now<=.7)){v.soften=1;v.quality(v.level==='high'&&!far?'mid':'low')}else if(now>.5)v.soften=far&&now>.65?.65:Math.max(.5,now-(far?.15:.12));else return;this.layout();
+    }else if(mid>17.6||high>21)this.calm=0;else if(now<1&&++this.calm>=7*this.patience){this.calm=0;this.tried=true;v.soften=Math.min(1,now+.09);this.layout()}
   }
   pickQuality(){
-    const q=this.data.settings.quality,v=this.view;v.soften=1;if(q!=='auto'){v.quality(q);return}let n='';try{n=v.gpu.name()}catch{}const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8,cros=/CrOS|Android/.test(navigator.userAgent),weak=/SwiftShader|llvmpipe|Mali|Adreno|PowerVR|Intel.*(HD|UHD)|Celeron|Pentium/i.test(n);
+    const q=this.data.settings.quality,v=this.view;v.soften=this.patience=1;this.calm=0;this.tried=false;if(q!=='auto'){v.quality(q);return}let n='';try{n=v.gpu.name()}catch{}const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8,cros=/CrOS|Android/.test(navigator.userAgent),weak=/SwiftShader|llvmpipe|Mali|Adreno|PowerVR|Intel.*(HD|UHD)|Celeron|Pentium/i.test(n);
     v.quality(cros&&(weak||mem<=4)||/SwiftShader|llvmpipe/i.test(n)||mem<=4&&cores<=4?'low':weak||cros?'mid':/RTX|RX [5-9]|GTX 1[06-9]|Apple M|Arc/i.test(n)?'high':'mid');
   }
   layout(){
@@ -77,7 +81,7 @@ export class App{
   // gear: {balls, cue, cloth, room}. Rooms that are not here yet are loaded, with a way out if that fails.
   async dress(gear,{quiet=false,thin=false}={}){
     const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
-    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
+    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.ui.caps.replaceChildren();this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
     else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
   }
   async fetchRoom(id,quiet,thin){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
@@ -144,4 +148,3 @@ export class App{
     if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k));
   }
 }
-export {GAME,QUALITY};

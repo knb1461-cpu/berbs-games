@@ -34,7 +34,8 @@ export class Wall extends Act{
   // ── light, lamp and board feel the new "down" ──
   // The lamp hangs on its cords, so it comes a moment later and swings for a while. Its light stays where the cloth needs it.
   lamp(t){const a=tipped(t-.14)+ring(t,T.flat+.1,-.2,2.2,6.5),x=HANG*Math.sin(a),h=HANG*(1-Math.cos(a)),u=part(0,1,Math.abs(tipped(t)));return [x,0,h,-h+.3*u,-x,a||1e-6]}
-  change(o){o.lampSeen=this.show.view!=='top'}
+  // The quiet camera stands where the lamp hangs while the floor is a wall
+  change(o,t){o.lampSeen=this.show.view!=='top';if(this.show.still&&t>T.up-.1&&t<T.back)o.noLamp=true}
   light(t){return level([[T.tip,1],[T.up,1.12],[T.last+.05,1.12],[T.look,1],[T.back,1],[T.flat,1]],t)}
   shades(t){return t>T.run-.1}
   jolt(t){let j=0;const hit=(at,k,q)=>{if(t>=at)j+=k*Math.exp(-(t-at)*q)};hit(0,.0035,9);hit(T.up,.016,7);hit(T.thud,.012,8);hit(T.flat,.02,7);for(const p of this.steps)hit(p.t,.004,13);return j+(t>T.slip&&t<T.go?.0016:0)}
@@ -65,7 +66,7 @@ export class Wall extends Act{
     ];
   }
   // The same without a turning room: a few pictures that stand still
-  calm(t){return t<T.up?super.calm(t):t<T.look-.06?look([[0,2.05,1.25,-.12,.0,1.25,-.16,1.1]],T.look):t<T.back?look([[0,1.42,1.45,.33,.02,1.43,.32,.64]],T.look):look([[0,-2.3,1.15,2.32,-.98,.27,-.2,.8]],99)}
+  calm(t){return t<T.up?super.calm(t):t<T.look-.06?look([[0,2.05,1.4,-.12,.0,1.4,-.16,1.34]],T.look):t<T.back?look([[0,1.42,1.45,.33,.02,1.43,.32,.64]],T.look):look([[0,-2.3,1.15,2.32,-.98,.27,-.2,.8]],99)}
   tall(){
     return [
       [-99,t=>look([[.6,1.4,.9,.62,-1.0,.0,-.04,1.02],[T.tip,1.6,.95,.62,-1.0,.1,-.04,1.05],[1.62,1.85,.85,.6,-.7,.5,-.02,1.12],[T.up,1.95,.8,.2,.0,1.0,.0,1.18],[2.6,1.92,.8,.0,.0,1.0,.0,1.2],[3.4,1.9,.95,.0,.0,1.35,.0,1.2],[T.slip,1.86,1.0,.0,.0,1.45,.0,1.16],[T.go,1.92,.85,.0,.0,1.0,.0,1.2],[T.look,1.9,.8,.0,.0,.9,.0,1.18]],t)],

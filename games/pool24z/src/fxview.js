@@ -1,11 +1,11 @@
 // How the eight twists look: glowing marks on the cloth and small solid things on the table. Crazy and China Mode both use it.
 // It only reads the twist (sim.fx) and draws; what a twist does to the balls is in twists.js.
-import {POCKETS,RAILS,HX,HZ} from './table.js';
-import {TRAIN,PLANET,PORTAL,plug} from './twists.js';
+import {POCKETS,RAILS,HZ} from './table.js';
+import {TRAIN,PLANET,PORTAL} from './twists.js';
 import {RAIL_TOP} from './model.js';
-import {Q,clamp,mix,smooth,TAU} from './math.js';
+import {Q,clamp,smooth} from './math.js';
 
-const ONE=[111,232,255],TWO=[186,140,255],GOLD=[255,205,96],MINT=[127,227,196],POST_C=[[255,205,96],[111,232,255],[186,140,255]],WIDE=TRAIN.half;
+const ONE=[111,232,255],TWO=[186,140,255],GOLD=[255,205,96],MINT=[127,227,196],POST_C=[[255,205,96],[111,232,255],[186,140,255]];
 // Small pictures for the cards
 const svg=s=>`<svg viewBox="0 0 64 64" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
 export const ART={
@@ -59,4 +59,3 @@ export class TwistLook{
     }
   }
 }
-export {plug,mix,TAU,HX,WIDE};

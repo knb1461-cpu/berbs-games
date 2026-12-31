@@ -1,10 +1,10 @@
 // The props of China Mode. Each one is drawn from the time alone, so shows can run forward, backward and stand still.
-import {Shape,Texture} from '../gl.js';
-import {Mesh,circle} from '../mesh.js';
+import {Texture} from '../gl.js';
+import {Mesh} from '../mesh.js';
 import {canvas,FONT,TEXT} from '../paint.js';
 import {M4,Q,TAU,add,mul,unit,clamp,mix,random,smooth} from '../math.js';
-import {R,HX,HZ,POCKETS,RAILS} from '../table.js';
-import {cushion,bed,clothMesh,roundBox,EX,EZ,FLOOR,RAIL_TOP} from '../model.js';
+import {HX,HZ,POCKETS,RAILS} from '../table.js';
+import {cushion,bed,roundBox,EX,EZ,FLOOR,RAIL_TOP} from '../model.js';
 import {RAMP,rampHigh} from './tape.js';
 import {Bones} from './pose.js';
 import * as S from '../shaders.js';
@@ -81,7 +81,6 @@ export function balls(v,list,mirror=true,pit=0){
   const n=list.length;if(!n)return;const d=v.big||(v.big=new Float32Array(16*12)),sh=v.balls.high;list.forEach((b,i)=>d.set([b.x,b.y,b.z,b.r,...(b.q||NUMBER),b.id,1,0,0],i*12));sh.fillEach(d,n*12);
   const o=(mirror&&v.detail>0?'#define MIRROR\n':'')+v.shade();v.gpu.blend('off');v.program('ball'+o,S.ballVS,S.ballFS(o)).use({uEnv:v.env,uNum:v.nums,uNoise:v.noise,uSet:v.set,uPal:v.pal,uBall:v.ballPos,uDots:0,uPit:pit,uBare:[1,1,1],...(v.shade()?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});sh.draw(sh.count,0,n);
 }
-export {NUMBER};
 
 // The same ball in twenty pieces: the faces of a twenty-sided die, bent onto the ball
 const G=(1+Math.sqrt(5))/2,TIPS=[[-1,G,0],[1,G,0],[-1,-G,0],[1,-G,0],[0,-1,G],[0,1,G],[0,-1,-G],[0,1,-G],[G,0,-1],[G,0,1],[-G,0,-1],[-G,0,1]].map(unit);
@@ -161,11 +160,10 @@ export function disc(v,kit,x,y,z,r){kit('').with({uModel:matrix(x,y,z,undefined,
 // ── cushions that jump ──
 const oneCushion=i=>()=>{const m=new Mesh();m.use('#ffffff');cushion(m,i);return m},onlyBed=()=>{const m=new Mesh();m.use('#ffffff');bed(m);return m};
 export const bare=v=>v.mesh('show bed',onlyBed);
-export const bedded=v=>v.mesh('show cloth',()=>clothMesh());
-export function cloth(v,shape,m,o={}){const sh=v.shade(),c=v.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:v.env,uFelt:v.felt,uModel:m,uWear:1,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{}),...o});shape.draw()}
+export function cloth(v,shape,m,o={}){const sh=v.shade(),c=v.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:v.env,uFelt:v.felt,uModel:m,uWear:1,uShade:v.white,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{}),...o});shape.draw()}
 // The cloth of the table as something that flies: every strip of it hangs on its own bone
 export const FOLD=S.FOLD,LINKS='#define BONES '+FOLD+'\n';               // LINKS: the same for solid things that bend
-export function folded(v,build,bones){const sh=v.shade();v.program('fold'+sh,S.foldVS,sh+S.clothFS).use({uEnv:v.env,uFelt:v.felt,uModel:v.one,uBone:bones,uWear:1,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});v.mesh('show fold',build).draw()}
+export function folded(v,build,bones){const sh=v.shade();v.program('fold'+sh,S.foldVS,sh+S.clothFS).use({uEnv:v.env,uFelt:v.felt,uModel:v.one,uBone:bones,uWear:1,uShade:v.white,...(sh?{uShadow:v.shadow.map,uSun:v.shadow.vp}:{})});v.mesh('show fold',build).draw()}
 // up(i) → [how high, how far tilted]
 export function cushions(v,up){
   for(let i=0;i<6;i++){const [y,a]=up(i),r=RAILS[i],q=Q.axis(r.tx,0,r.tz,a),mx=r.px+r.tx*r.l/2-r.nx*.05,mz=r.pz+r.tz*r.l/2-r.nz*.05,c=Q.spin(q,[mx,0,mz]);cloth(v,v.mesh('show cushion'+i,oneCushion(i)),matrix(mx-c[0],y-c[1],mz-c[2],q))}
@@ -192,4 +190,3 @@ export class Burst{
   // a soft puff of chalk or dust
   puff(p,t,n=8,k=1,c=[.75,.72,.62,.5],seed=1){const r=random(seed);for(let i=0;i<n;i++)this.add([...p],[(r()-.5)*.9*k,(r()*.4+.08)*k,(r()-.5)*.9*k],{t,life:.5+r()*.6,size:.012+r()*.014,grow:.08*k,drag:3.2,c});return this}
 }
-export {M,M2,Shape,circle,smooth};

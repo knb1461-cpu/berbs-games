@@ -165,7 +165,7 @@ void main(){mat4 m=uModel;
 // FOLD: a cloth that flies through the air, a chain of so many strips
 export const FOLD=40,clothVS=clothV(''),foldVS=clothV('#define BONES '+FOLD+'\n');
 export const clothFS=COMMON+`
-in vec3 vP,vN,vQ;out vec4 o;uniform sampler2D uFelt;uniform float uWear;
+in vec3 vP,vN,vQ;out vec4 o;uniform sampler2D uFelt,uShade;uniform float uWear;   // uShade: the shadows of the balls, seen from above
 #ifdef SHADOW
 ${SUN}
 #endif
@@ -183,8 +183,11 @@ void main(){
   float marks=max(dot1(q,vec2(.635,0),.0062),dot1(q,vec2(-.635,0),.0045)*.7)*flat1,line=smoothstep(.0016,.0004,abs(q.x+.635))*flat1*.13;
   c=mix(c,c*.32,marks);c+=c*line;c*=1.+uWear*.09*(texture(uFelt,q*.37+.2).g-.5)*flat1;
   float nv=max(dot(n,v),0.);c+=Cloth.rgb*e*.22*pow(1.-nv,3.);
-  o=done(c,vP);
+  o=done(c,vP);o.rgb*=mix(1.,texture(uShade,q/vec2(2.6,1.3)+.5).r,step(vQ.y,.004));
 }`;
+// The sheet for uShade. Dark where a ball touches the cloth, soft around it.
+export const shadeVS=`layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;layout(location=2)in vec4 aS;out vec2 vU;flat out vec4 vS;void main(){vU=aU;vS=aS;gl_Position=vec4(aP.x/1.3,aP.z/.65,0,1);}`;
+export const shadeFS=`in vec2 vU;flat in vec4 vS;out vec4 o;void main(){float q=length(vU)/vS.y,h=vS.w,k=pow(1.+q*q*mix(1.,.5,h),-1.5)*mix(1.,.45,h);o=vec4(vec3(1.-vS.z*k*smoothstep(4.,2.6,q)),1);}`;
 
 // The balls. uSet: which of the eight finishes.
 export const ballVS=FRAME+`

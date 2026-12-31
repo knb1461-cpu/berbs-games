@@ -2,7 +2,7 @@
 import {GPU,Program,Shape,Texture,Target} from './gl.js';
 import {Mesh,hex,LAYOUT} from './mesh.js';
 import {M4,Q,clamp,mix} from './math.js';
-import {R,HX,HZ} from './table.js';
+import {R} from './table.js';
 import {QUALITY} from './data.js';
 import {FALLING,POTTED,OFF} from './physics.js';
 import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,FLAP,EZ} from './model.js';
@@ -20,9 +20,9 @@ export const SETS=['classic','seaglass','candy','marble','porcelain','neon','sol
 export const palette=id=>{const c=sets[id]||base;return Array.from({length:16},(_,i)=>c[i>8?i-8:i])};
 
 // Everything flat on the cloth, collected for one picture and drawn at once.
-const QUADS=700;
+const QUADS=700,SHEET=[1024,512];
 class Flats{
-  constructor(gpu){
+  constructor(gpu,QUADS){
     const idx=new Uint16Array(QUADS*6);for(let i=0;i<QUADS;i++)idx.set([0,1,2,0,2,3].map(k=>k+i*4),i*6);
     const layout=[[0,3,'float'],[1,2,'float'],[2,4,'float'],[3,4,'ubyte',true]];this.buf=new ArrayBuffer(QUADS*160);this.f=new Float32Array(this.buf);this.u=new Uint8Array(this.buf);
     this.shape=new Shape(gpu,{layout,index:idx,room:QUADS*160,moving:true});this.lists={dark:[],mix:[],add:[],top:[]};this.n=0;
@@ -58,15 +58,16 @@ export class View{
     const gpu=this.gpu=new GPU(el),gl=gpu.gl;this.el=el;this.time=0;this.frame=new Float32Array(68);this.vp=new Float32Array(16);this.back=new Float32Array(16);this.v=new Float32Array(16);this.p=new Float32Array(16);
     this.eye=[0,1,2];this.shift=[0,0];this.level='mid';this.wave=[0,0,0,0];this.glow=new Float32Array(16).fill(1);this.tint=[1,1,1,1];this.one=M4.one();this.lampSwing=[0,0,0,0,0,0];this.lampOn=1;this.flash=0;this.w=this.h=1;this.cloth=[.02,.2,.08];
     this.ubo={gpu,make:()=>{this.ub=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferData(gl.UNIFORM_BUFFER,272,gl.DYNAMIC_DRAW)},free(){}};gpu.keep(this.ubo);
-    this.programs={};this.flats=new Flats(gpu);this.sprites=new Sprites(gpu,QUALITY.high.particles+260);
+    this.programs={};this.flats=new Flats(gpu,QUADS);this.shades=new Flats(gpu,90);this.shaded=-1;this.sprites=new Sprites(gpu,QUALITY.high.particles+260);
     this.felt=new Texture(gpu,{w:256,h:256,repeat:true,source:felt()});this.noise=new Texture(gpu,{kind:'3d',w:32,h:32,d:32,repeat:true,source:noise3()});this.nums=new Texture(gpu,{w:1024,h:1024,source:numbers()});
     this.layers=new Texture(gpu,{kind:'array',w:LAYER_SIZE,h:LAYER_SIZE,d:LAYER_NAMES.length,repeat:true,source:LAYER_NAMES.map(layer)});
     this.noEnv=new Texture(gpu,{kind:'cube',w:1,h:1,mips:false});this.noEnv.make=function(){Texture.prototype.make.call(this);const g=this.gpu.gl;for(let i=0;i<6;i++)g.texSubImage2D(g.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([40,40,46,255]))};this.noEnv.make();
     this.env=new Texture(gpu,{kind:'cube',w:128,h:128});this.envTarget=new Target(gpu,{color:this.env,w:128,h:128});this.white=new Texture(gpu,{w:2,h:2,source:new Uint8Array(16).fill(255)});
+    this.sheet=new Texture(gpu,{w:SHEET[0],h:SHEET[1],mips:false});this.sheetTarget=new Target(gpu,{color:this.sheet,w:SHEET[0],h:SHEET[1],plain:true});
     this.quad=new Shape(gpu,{layout:[[0,2,'float']],data:new Float32Array([-1,-1,3,-1,-1,3])});
     this.clothShape=new Shape(gpu,clothMesh().pack());this.cues={};this.meshes=new Map();this.balls={};for(const k in QUALITY)this.ballsFor(k);
     this.ballData=new Float32Array(40*12);this.ballPos=new Float32Array(64);this.setBalls('classic');this.quality('mid');this.resize(el.clientWidth||1280,el.clientHeight||720,1);
-    gpu.onback=()=>{this.capture()};
+    gpu.onback=()=>{this.shaded=-1;this.capture()};
   }
   ballsFor(k){const [a,b]=QUALITY[k].balls;return this.balls[k]=new Shape(this.gpu,{...ballShape(a,b),each:{layout:[[1,4,'float'],[2,4,'float'],[3,4,'float']],room:40*48}})}
   program(name,vs,fs){return this.programs[name]||(this.programs[name]=new Program(this.gpu,name,vs,fs))}
@@ -141,8 +142,9 @@ export class View{
   get reading(){return Math.atan2(this.v[8],this.v[0])}
   // What only some moments need. Made while nobody waits for it.
   early(){this.program('ink',S.inkVS,S.inkFS)}
-  // Soft light around a bulb. It stands a little closer to the camera, so the wall behind the bulb does not cut it.
-  halo(x,y,z,r,c,a=1){const e=this.eye,dx=e[0]-x,dy=e[1]-y,dz=e[2]-z,l=Math.hypot(dx,dy,dz)||1,k=Math.min(r*.6,l*.3)/l;this.sprites.add(x+dx*k,y+dy*k,z+dz*k,r,c[0],c[1],c[2],a,1)}
+  // Soft light around a bulb. It stands a little closer to the camera, so the wall behind the bulb does not cut it. Right beside the
+  // camera it fades out, instead of lying over the whole picture.
+  halo(x,y,z,r,c,a=1){const e=this.eye,dx=e[0]-x,dy=e[1]-y,dz=e[2]-z,l=Math.hypot(dx,dy,dz)||1,k=Math.min(r*.6,l*.3)/l,far=clamp((l/r-1.3)/1.3,0,1);if(far)this.sprites.add(x+dx*k,y+dy*k,z+dz*k,r,c[0],c[1],c[2],a*far,1)}
   drawPanes(eye){for(const p of this.room.panes){if(p.when&&!p.when(eye))continue;this.gpu.blend('glass');p.program.use({uEnv:this.env,uFelt:this.felt,uSign:this.room.sign||this.white,uModel:this.one,uP:this.params,uWaved:0});if(p.both)this.gpu.gl.disable(this.gpu.gl.CULL_FACE);p.shape.draw();this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}this.gpu.blend('off')}
 
   // A small picture of a few things in front of a plain color, for the shelves of the Shop. Call it before the real picture is drawn.
@@ -161,10 +163,11 @@ export class View{
   // scene: {sim, at(i), cue, ghost, hide…}. See game.js.
   draw(scene,area=null){
     const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
+    this.collect(scene);const sheet=!scene.bare&&!scene.noCloth&&this.shadeBalls();
     const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
     this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    this.collect(scene);if(scene.first)scene.first(this);
-    if(!scene.bare)this.drawTable(scene,o);
+    if(scene.first)scene.first(this);
+    if(!scene.bare)this.drawTable(scene,o,sheet);
     this.drawBalls(scene);this.drawCues(scene);
     const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&(scene.lampSeen||this.eye[1]<LAMP.y+.12+lift);   // lift: a lamp that swings far also rises
     if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y+lift,this.lampSwing[1],Q.euler(-this.lampSwing[1]*.7,0,this.lampSwing[5]||this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
@@ -177,10 +180,19 @@ export class View{
     this.drawSprites();gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
   }
-  drawTable(scene,o){
+  // sheet: the shadows of the balls are already in the sheet that the cloth wears
+  drawTable(scene,o,sheet=false){
     const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25))}
-    if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
-    g.blend('darken');this.drawFlats('dark');g.blend('off');
+    if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,uShade:sheet?this.sheet:this.white,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
+    if(!sheet){g.blend('darken');this.drawFlats('dark');g.blend('off')}
+  }
+  // Paints the soft shadows of the balls, seen from above, into a small sheet for the cloth. As large see-through squares on the screen
+  // they were the most expensive part of the picture. While nothing moves, the sheet of the last picture stays.
+  shadeBalls(){
+    const g=this.gpu,gl=g.gl,f=this.flats,l=f.lists.dark,s=this.shades,w=s.f,n=Math.min(l.length,90);let same=this.shaded===n;for(let i=0,k=0;i<n;i++)for(let j=l[i]*40,e=j+40;j<e;j++,k++)if(w[k]!==f.f[j]){w[k]=f.f[j];same=false}
+    if(same)return true;this.shaded=n;this.sheetTarget.begin();gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT);
+    if(n){s.shape.fill(w,n*40);g.blend('darken');gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);this.program('shade',S.shadeVS,S.shadeFS).use();s.shape.draw(n*6);gl.enable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);g.blend('off')}
+    this.sheetTarget.end();return true;
   }
   // The shadows of the big guests, if there are any in this picture. See show/shadow.js.
   shade(){return this.shadow&&this.shadow.on?'#define SHADOW\n':''}

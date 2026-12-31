@@ -108,11 +108,11 @@ export class Texture{
 
 // Something to draw into: a picture, one side of a cube, or only depth (for shadows).
 export class Target{
-  constructor(gpu,{color=null,depth=null,w,h}){Object.assign(this,{gpu,color,depth,w,h});gpu.keep(this)}
+  constructor(gpu,{color=null,depth=null,w,h,plain=false}){Object.assign(this,{gpu,color,depth,w,h,plain});gpu.keep(this)}   // plain: only color
   make(){
     const gl=this.gpu.gl;this.id=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.id);
     if(this.depth)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.depth.id,0);
-    else{this.rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,this.rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,this.w,this.h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.rb)}
+    else if(!this.plain){this.rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,this.rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,this.w,this.h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.rb)}
     if(this.color&&this.color.kind!=='cube')gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.color.id,0);
     if(!this.color){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);

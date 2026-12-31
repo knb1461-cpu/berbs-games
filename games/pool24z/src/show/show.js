@@ -61,10 +61,11 @@ export class Show{
   retune(){let w=null;for(const m of this.act.music)if(m[0]<=this.t)w=m;if(w)this.tune(w[1],this.t-w[0]);else this.tune(false)}
   // ── the picture ──
   get frame(){if(!this.tall)return null;const v=this.app.view,k=v.el.height/v.h,hh=v.h*.86,w=Math.min(v.w*.96,hh*9/16),H=w*16/9;return {x:(v.w-w)/2,y:(v.h-H)*.3,w,h:H,k}}
+  get still(){return !this.tall&&!this.app.data.settings.motion}              // reduced motion: one camera that stands still
   camera(t){
     const v=this.app.view,a=this.act,s=this.app.data.settings,walls=v.look().walls;let c;
     if(this.view==='top'){const l=this.lens;l.motion=false;l.size(v.w,v.h,[0,0,0,90]);l.sx=l.sy=0;l.jump(viewGoal(l,'top',{x:0,z:0}));l.step(0);const o=l.out(null);return {...o,near:.03,far:900}}
-    if(this.view==='low')c=a.low(t);else c=s.motion||this.tall?a.shot(t,this.tall):a.calm(t);
+    if(this.view==='low')c=a.low(t);else c=this.still?a.calm(t):a.shot(t,this.tall);
     // a room can be smaller than the shot: then the camera comes closer and sees wider
     if(walls){let k=1;for(let i=0;i<3;i++){const d=c.eye[i]-c.at[i],lo=walls[0][i],hi=walls[1][i],e=c.eye[i];if(i===1&&e<hi)continue;if(e<lo&&d<0)k=Math.min(k,(lo-c.at[i])/d);else if(e>hi&&d>0)k=Math.min(k,(hi-c.at[i])/d)}if(k<1&&k>.2){c={...c,eye:c.eye.map((e,i)=>c.at[i]+(e-c.at[i])*k),fov:Math.min(1.5,2*Math.atan(Math.tan(c.fov/2)/k))}}}
     // narrow windows see at least as much from left to right as a 4:3 picture
