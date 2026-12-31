@@ -207,11 +207,13 @@ check('no passwords, private keys or access tokens in any file',()=>{
 const own=spawnSync(process.execPath,[path.join(root,'sf-wheelie','check.cjs')],{encoding:'utf8'});
 check('SF Wheelie Life passes its own '+(own.stdout.match(/^PASS/gm)||[]).length+' checks',()=>assert.equal(own.status,0,own.stdout+own.stderr));
 
-// docs/PUBLISHING.md: GitHub takes 100 files at once in the browser, so the guide has three rounds.
-check('every round of the upload guide has less than 100 files',()=>{
-  const count=f=>{const p=path.join(root,f);return fs.statSync(p).isDirectory()?fs.readdirSync(p).reduce((n,x)=>n+count(path.join(f,x)),0):1};
-  const rounds=[['src'],['games','backend','docs']],rest=fs.readdirSync(root).filter(f=>f!=='.git'&&!rounds.flat().includes(f));
-  for(const r of [...rounds,rest]){const n=r.reduce((n,f)=>n+count(f),0);assert.ok(n<=100,r.join(', ')+': '+n+' files. Change the rounds here and in docs/PUBLISHING.md')}
+// docs/PUBLISHING.md: GitHub takes 100 files at once in the browser, so the guide has five rounds.
+check('every round of the upload guide has at most 100 files, and every file is in one of them',()=>{
+  const all=f=>fs.statSync(path.join(root,f)).isDirectory()?fs.readdirSync(path.join(root,f)).flatMap(x=>all(f+'/'+x)):[f];
+  const inside=(dir,not=[])=>fs.readdirSync(path.join(root,dir)).filter(f=>f!=='.git'&&!not.includes(f)).flatMap(f=>all(dir?dir+'/'+f:f)),first=['src','backend','docs'];
+  const rounds=[['src, backend and docs',first.flatMap(all)],['everything else in the main folder',inside('',[...first,'games'])],['games without pool24z',inside('games',['pool24z'])],['games/pool24z/src',all('games/pool24z/src')],['the rest of games/pool24z',inside('games/pool24z',['src'])]];
+  for(const [name,files] of rounds)assert.ok(files.length<=100,name+': '+files.length+' files. Change the rounds here and in docs/PUBLISHING.md');
+  assert.deepEqual(rounds.flatMap(r=>r[1]).sort(),inside('').sort());
 });
 
 console.log(bad?'\n'+bad+' check'+(bad>1?'s':'')+' failed. Do not upload this.':'\nAll checks passed.');

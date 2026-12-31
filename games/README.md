@@ -7,6 +7,7 @@
 | `table-tennis/` | Table Tennis 0.1 beta. [Its own guide](table-tennis/README.md) | Inside the page, started by `src/js/play.js` |
 | `username/` | Roll a Username 0.2 beta. [Its own guide](username/README.md) | Inside the page, started by `src/js/play.js` |
 | `mini/` | The ten mini games 2.0 beta. [Their own guide](mini/README.md) | Inside the page, started by `src/js/play.js` |
+| `pool24z/` | pool24z 0.1 beta, a 3D pool game. [Its own guide](pool24z/README.md) | A page of its own, `games/pool24z/`. Not in the menu yet |
 | `shared/people.js` | The duck, the pig and the other characters, so that games can draw them on a canvas | Used by the games inside the page |
 
 `sf-wheelie/` in the main folder holds SF Wheelie Life's changelog, checks and crew server. It stays where it is because its commands and links use that place.
@@ -27,6 +28,7 @@ All progress is in the browser's `localStorage`. These names must never change:
 | `berbs.games.fewestTurns.memory` | Match Mix record on the small field |
 | `berbs.games.nameCollection`, `berbs.games.equippedName` | Roll a Username |
 | `berbs.games.favorites`, `.sounds`, `.recent`, `.profile`, `.setting.*`, `.hiddenNews`, `.readNews`, `.seenUpdate` | The launcher |
+| `pool24z.save.1`, `pool24z.save.1.backup` | pool24z. Not part of the website's backups and cloud saves yet. The game has its own **Copy save** in its settings |
 | `berbs.account.*` | Who is signed in, notes for the cloud, and the guest's saves while somebody is signed in. Never part of a backup |
 
 SF Wheelie Life also keeps music files in an IndexedDB database called `sf-wheelie-audio`. Backups and the cloud don't include it.

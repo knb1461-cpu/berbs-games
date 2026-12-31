@@ -1,0 +1,81 @@
+# pool24z 0.1 beta
+
+A 3D pool game for the browser, made for Chromebooks and Windows PCs. Five ways to play, seven rooms, coins and a shop, and 30 hidden secrets.
+
+It needs a current browser with WebGL 2, such as Chrome or Edge. It needs no account, no server, no library and no other website.
+
+| Mode | What it is |
+| --- | --- |
+| Normal | Eight-ball by the rules, against Rookie, Regular or Expert. One rack or best of three |
+| Crazy | Ten shots for points. Every third shot brings a new twist |
+| China Mode | Break the rack, and one of six shows takes it from there |
+| Practice | Put the balls anywhere, see where a shot is going to end, try it again |
+| Tutorial | Six short lessons, 200 coins and a cue |
+| Multiplayer | Not in this version. It has a padlock and says "Coming Soon" |
+
+## Start it
+
+| Where | How |
+| --- | --- |
+| On this computer | Double-click `index.html` in this folder |
+| On this computer, with the whole website | `node tools/serve.cjs` in the main folder, then open http://localhost:8080/games/pool24z/ |
+| Online | The folder is ready for any place that hands out files, such as GitHub Pages. It works from any subfolder, because all paths are relative |
+
+The game itself is `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and the folder `parts/`. Everything else here is the workshop, and players never load it.
+
+## Controls
+
+The mouse alone is enough, one finger on a trackpad too, and so is the keyboard. The game shows the same list under **Pause → Controls**.
+
+| With the pointer | What happens |
+| --- | --- |
+| Move | Aim |
+| Press, pull back, let go | Shoot. The farther you pull, the harder. A click without pulling does nothing |
+| Drag the dot on the small cue ball | Spin |
+| Drag beside the table | Turn the camera |
+| Wheel, or + and − at the edge | Zoom |
+| **Settings → Click to aim** | A click holds the line, then use the power bar and **Shoot**. Good for trackpads |
+
+| Key | What it does |
+| --- | --- |
+| A, D | Turn the aim a little. With Shift a tiny bit |
+| W, S | More or less power |
+| Hold Space, let go | Charge and shoot |
+| Enter | Shoot with the power on the bar |
+| Arrow keys | Spin: where the tip hits the cue ball |
+| X, P | Tip back to the middle. Keep the spin for the next shot |
+| Tab | Next pocket for the 8 |
+| C | Next camera |
+| Q, E, +, − | Turn the camera, zoom |
+| Escape | Cancel a shot you have started to pull, or pause |
+| F, M | Full screen. Sound on and off |
+| R | Practice and Tutorial: back to before the shot |
+| B, T | Practice: move balls. A circle for the cue ball |
+| Ctrl + Z, Ctrl + Y, Delete | Practice: undo, redo, take the chosen ball away |
+| H | Tutorial: show me |
+
+## The save
+
+Coins, items, secrets and the match you are in stay in this browser, on this computer. **Settings → Copy save** gives you a text, and **Load a save** takes it on another computer. There is no cloud save, and nothing personal is stored.
+
+The keys are `pool24z.save.1` and `pool24z.save.1.backup`. The game never touches the saves of other games on the same website.
+
+## Change something
+
+1. Names, prices, coins, texts and how the balls behave are in [src/data.js](src/data.js). The title of the game is there too.
+2. `node games/pool24z/build.cjs` puts the game together again. Never change `pool24z.js` or `parts/` by hand, because the next build would undo it.
+3. Give it a new `build` number and a line in `CHANGES`. Both are at the top of the same file.
+4. Test it:
+
+| Command | What it does | Time |
+| --- | --- | --- |
+| `node tests/run.cjs pool-physics pool-rules pool-twists pool-lessons pool-china pool-secrets pool-save pool-rooms` | The game without pictures: balls, rules, points, shows, saves, cameras | About two minutes |
+| `node tests/run.cjs pool-hunt pool-match pool-hands pool-shop pool-learn pool-modes pool-windows pool-screens pool-safe` | The whole game in an invisible Chrome, with real clicks and keys | About 15 minutes |
+
+The commands need [Node.js](https://nodejs.org) 22 or newer. Playing doesn't.
+
+## More
+
+- [TEST-REPORT.md](TEST-REPORT.md): what was tested, on which computer, and what nobody has checked yet
+- [DESIGN.md](DESIGN.md): how it is built, and where online play would go in
+- `SOLUTIONS.md`, the list with all 30 secrets, is not on GitHub, so that the surprises survive. Only the owner has it
