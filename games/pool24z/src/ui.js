@@ -147,7 +147,9 @@ export class UI{
     this.dot.setAttribute('cx',(s.side*52).toFixed(1));this.dot.setAttribute('cy',(-s.up*52).toFixed(1));this.set('tip',[Math.round(s.side*20),Math.round(s.up*20)],()=>this.spin.setAttribute('aria-valuetext',s.side||s.up?`${s.up>0?'top':'bottom'} ${Math.abs(Math.round(s.up*200))}%, ${s.side>0?'right':'left'} ${Math.abs(Math.round(s.side*200))}%`:'middle'));
     this.set('hint',[s.hint??null],()=>{const on=s.hint!=null;this.tipHint.toggleAttribute('hidden',!on);if(on)this.tipHint.setAttribute('cy',(-s.hint*52).toFixed(1))});
     this.set('shoot',[s.shoot],()=>{this.shootB.disabled=!s.shoot});
-    this.set('foot',[(s.foot||[]).map(f=>[f[0],f[2],f[3]])],()=>{this.foot.replaceChildren();put(this.foot,(s.foot||[]).map(([t,act,c,ic])=>button(t,e=>{this.sound.play('click');act();if(!this.byKeys&&e.currentTarget)e.currentTarget.blur()},{class:c||'',icon:ic})))});
+    // A message that fades out keeps its place, or the buttons beside it would jump away from under somebody's hand. It gives the
+    // place free when the buttons change anyway.
+    this.set('foot',[(s.foot||[]).map(f=>[f[0],f[2],f[3]])],()=>{if(!this.line.classList.contains('on'))this.line.classList.add('gone');this.foot.replaceChildren();put(this.foot,(s.foot||[]).map(([t,act,c,ic])=>button(t,e=>{this.sound.play('click');act();if(!this.byKeys&&e.currentTarget)e.currentTarget.blur()},{class:c||'',icon:ic})))});
   }
   hideHud(){this.hud.hidden=true;this.sideBox.replaceChildren();this.foot.replaceChildren();this.hudKey={};this.say('')}
   // How much of the window the buttons need: left, top, right, bottom

@@ -104,7 +104,8 @@ export class Practice extends Session{
   ownKey(e,k){
     if(k==='r'&&!e.repeat){this.reset();return true}if(k==='b'&&!e.repeat){this.mode(!this.edit);return true}if(k==='t'&&!e.repeat){this.circle();return true}if(!this.edit)return false;
     const d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k],i=this.sel,s=this.play.sim;
-    if(d){if(i>=0&&s.on(i)){const a=this.app.cam.now.yaw,m=e.shiftKey?.001:.01,x=(d[0]*Math.cos(a)-d[1]*Math.sin(a))*m,z=(-d[0]*Math.sin(a)-d[1]*Math.cos(a))*m,[u,w]=nearestFree(s,clamp(s.x[i]+x,-HX+R,HX-R),clamp(s.z[i]+z,-HZ+R,HZ-R),{ball:i});this.carry(i,u,w);this.push('k'+i);this.preset=''}return true}
+    // along the edges of the table, whichever of them is closest to what the key says on the screen
+    if(d){if(i>=0&&s.on(i)){const a=Math.round(this.app.cam.now.yaw/(Math.PI/2))*Math.PI/2,m=e.shiftKey?.001:.01,x=(d[0]*Math.cos(a)-d[1]*Math.sin(a))*m,z=(-d[0]*Math.sin(a)-d[1]*Math.cos(a))*m,[u,w]=nearestFree(s,clamp(s.x[i]+x,-HX+R,HX-R),clamp(s.z[i]+z,-HZ+R,HZ-R),{ball:i});this.carry(i,u,w);this.push('k'+i);this.preset=''}return true}
     if((k==='Delete'||k==='Backspace')&&i>0){this.remove(i);return true}if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
   }
   act(name,v){if(name==='confirm'){super.act(name,v);if(this.play.phase==='aim')this.push();return}super.act(name,v)}
@@ -137,7 +138,9 @@ export class Practice extends Session{
   }
   hud(){this.tools();const o=super.hud();if(this.edit)o.hide=['spin','power'];return o}
   cards(){
-    const p=PRESETS.find(q=>q.id===this.preset),l=this.last;return {left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
+    const p=PRESETS.find(q=>q.id===this.preset),l=this.last,i=this.sel,s=this.play.sim,out={left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null};
+    if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['Arrow keys','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball: the arrow keys move it a little.'}};
+    return {...out,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
   }
   foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push(['Again (R)',()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}
 

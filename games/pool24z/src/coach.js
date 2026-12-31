@@ -62,8 +62,8 @@ export function challenge(rnd){
 export function rebound(film,id,rail){
   const l=film.log.filter(e=>(e.a===id||e.type==='hit'&&e.b===id)&&['hit','rail','jaw','pot'].includes(e.type)),i=l.findIndex(e=>e.type==='rail'&&e.a===id&&e.b===rail);if(i<0)return null;const n=RAILS[rail],at=l[i],a=i?l[i-1]:{x:film.start.x[id],z:film.start.z[id]},b=l[i+1]||film.rest&&film.rest[id];if(!b)return null;const one=p=>{const dx=p.x-at.x,dz=p.z-at.z;return Math.atan2(Math.abs(dx*n.tx+dz*n.tz),Math.abs(dx*n.nx+dz*n.nz))*180/Math.PI};return {x:at.x,z:at.z,a,b,in:one(a),out:one(b)};
 }
-// Places in diamonds, the way players say it: eight along the table, four across
-export const diamonds=(x,z)=>`${((x+HX)/(2*HX)*8).toFixed(1)} · ${((z+HZ)/(2*HZ)*4).toFixed(1)}`;
+// Places in diamonds, the way players say it: eight along the table, four across. 0 · 0 is the far left corner.
+export const diamonds=(x,z,digits=1)=>`${((x+HX)/(2*HX)*8).toFixed(digits)} · ${((z+HZ)/(2*HZ)*4).toFixed(digits)}`;
 // Too thick or too thin? Compares where the ball was hit with where it should have been hit for the way u.
 export function thickness(o,u){const d=o.dir,ang=n=>wrap(Math.atan2(n[1],n[0])-Math.atan2(d[1],d[0])),need=ang(u),got=ang(o.push)*Math.sign(need||1),off=got-Math.abs(need);return {off,side:Math.abs(off)<deg(.35)?'right':off<0?'thick':'thin'}}
 
