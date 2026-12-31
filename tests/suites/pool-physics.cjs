@@ -4,7 +4,7 @@ const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFil
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 
 (async()=>{
-  const {Sim,Ticker,cueSpeed,look,STILL,POTTED,OFF}=await src('physics.js'),{rack,HX,HZ,HEAD,FOOT,R,POCKETS,SIDE_OF}=await src('table.js'),t=suite('pool24z: the physics');
+  const {Sim,Ticker,cueSpeed,look,STILL,POTTED,OFF}=await src('physics.js'),{rack,HX,HZ,HEAD,FOOT,R,POCKETS,SIDE_OF}=await src('table.js'),{random}=await src('math.js'),t=suite('pool24z: the physics');
   const table=(...balls)=>{const s=new Sim();for(const [i,x,z] of balls)s.put(i,x,z);return s},kinds=(s,k)=>s.log.filter(e=>e.type===k),near=(a,b,by,what)=>t.ok(Math.abs(a-b)<=by,what+': '+a.toFixed(4)+' instead of '+b.toFixed(4));
   const full=(seed,z=0)=>{const s=table([0,HEAD-.05,z]);for(const b of rack(seed))s.put(b.id,b.x,b.z);return s},breakIt=s=>s.strike(Math.atan2(-s.z[0],FOOT-2*R-s.x[0]),cueSpeed(1),0,.05);
   // Shoots ball 0 straight at ball 5 and takes ball 5 away before it comes back. Where does the cue ball end up?
@@ -31,6 +31,18 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
     t.ok(deepest<1e-6,'balls overlap by '+deepest);t.ok(pots/150>.4&&pots/150<1.6,'balls per break: '+pots/150);t.ok(rails/150>9,'balls that reach a cushion: '+rails/150);
     return (pots/150).toFixed(2)+' balls per break, '+(rails/150).toFixed(1)+' balls to a cushion, longest '+longest.toFixed(1)+' s';
   });
+  // About one hard break in fifty used to knock the same balls together hundreds of times without any time going by.
+  await t('600 hard breaks: the rack spreads at once, and a copy taken in the middle ends in the same places',async()=>{
+    const rnd=random(3);let most=0,events=0,settled=0;
+    for(let n=0;n<600;n++){
+      const z=rnd()<.4?0:rnd.range(-.5,.5),x=rnd()<.6?HEAD:rnd.range(-1.2,HEAD),s=table([0,x,z]);for(const b of rack(rnd.int(1e9)))s.put(b.id,b.x,b.z);
+      const {crash,settle}=s;let hits=0,used=0;s.crash=function(...a){hits++;crash.apply(this,a)};s.settle=function(p){used=1;settle.call(this,p)};
+      s.strike(Math.atan2(rnd.range(-.04,.04)-z,FOOT-x),cueSpeed(rnd.range(.6,1)),rnd.range(-.3,.3),rnd.range(-.3,.35));let e=s.energy(),twin=null;
+      for(let k=0;k<110;k++){if(k===18+n%30)twin=new Sim().copy(s);hits=0;s.step();if(twin)twin.step();most=Math.max(most,hits);const now=s.energy();t.ok(now<=e+1e-9,'energy went up from '+e+' to '+now);e=now}
+      t.same([...twin.x,...twin.z],[...s.x,...s.z],'the copy');events=Math.max(events,s.log.length);settled+=used;
+    }
+    t.ok(most<=60,'contacts in one step: '+most);t.ok(events<200,'things written down: '+events);t.ok(settled>20,'this never happened: '+settled);return `at most ${most} contacts in one step, ${settled} breaks with a cluster that had to be calmed`;
+  });
   await t('balls that nobody touches do not move',async()=>{
     const s=full(3);s.put(0,HEAD,-.5);const before=[...s.x,...s.z];s.strike(Math.PI/2*-1,cueSpeed(.3));s.run();t.same([...s.x].slice(1),before.slice(1,16));t.same([...s.z].slice(1),before.slice(17));
   });
@@ -55,7 +67,8 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
     // The same lines, once soft and once hard: from the side, along the cushion and off center
     const tries=power=>{let inn=0,out=0;for(let turn=-40;turn<=40;turn+=8)for(let k=-12;k<=12;k++){const a=Math.atan2(p.az,p.ax)+turn*Math.PI/180,dx=Math.cos(a),dz=Math.sin(a),s=table([0,p.mx-dx*.5-dz*k*.004,p.mz-dz*.5+dx*k*.004]);if(!s.wall||Math.abs(s.x[0])>HX-R||Math.abs(s.z[0])>HZ-R)continue;s.strike(a,cueSpeed(power));while(s.busy&&!s.log.some(e=>e.type==='pot'||(e.type==='rail'&&e.t>.02)))s.step();if(!kinds(s,'jaw').length)continue;if(kinds(s,'pot').some(e=>e.b===2))inn++;else out++}return [inn,out]};
     const [si,so]=tries(.42),[hi,ho]=tries(.95);t.ok(hung>0,'no ball ever hung');t.ok(so+si>40&&ho>so*1.15&&hi>10,'soft: '+si+' in, '+so+' out. hard: '+hi+' in, '+ho+' out');return hung+' of 400 very soft balls hung. Balls that touched a jaw: soft '+si+' in, '+so+' out, hard '+hi+' in, '+ho+' out';
-  });  await t('every pocket takes a ball once, from the front, and writes it down once',async()=>{
+  });
+  await t('every pocket takes a ball once, from the front, and writes it down once',async()=>{
     POCKETS.forEach((p,k)=>{const s=table([0,p.mx-p.ax*.3,p.mz-p.az*.3],[7,p.mx-p.ax*.12,p.mz-p.az*.12]);s.strike(Math.atan2(p.az,p.ax),cueSpeed(.45),0,-.4);s.run();t.same(kinds(s,'pot').filter(e=>e.a===7).map(e=>e.b),[k],p.name);t.same(kinds(s,'down').filter(e=>e.a===7).length,1);t.same(s.state[7],POTTED)});
   });
   await t('what the aiming line promises is what the cue ball touches',async()=>{

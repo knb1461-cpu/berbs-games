@@ -7,7 +7,8 @@ import {WALLS,TIPS,POCKETS,HX,HZ,R} from './table.js';
 
 export const OFF=0,STILL=1,MOVING=2,FALLING=3,POTTED=4;
 // NEAR: balls closer together than this can feel the same hit. HARD: how stiff the balls are, from the stiffness of real ones.
-const NEAR=2.5e-4,HARD=4.4e9,NOSE=TABLE.noseHeight,CALM=Math.round(P.calmTime/P.step),DEEP=-.2;
+// CROWD: after so many contacts, each less than a MOMENT (seconds) after the one before, balls in a cluster stop bouncing.
+const NEAR=2.5e-4,HARD=4.4e9,CROWD=8,MOMENT=2e-5,NOSE=TABLE.noseHeight,CALM=Math.round(P.calmTime/P.step),DEEP=-.2;
 
 // How far the middle of a ball stays away from a cushion. The rubber sits a little higher than the middle of the ball.
 export const reach=r=>{const d=clamp((NOSE-r)/r,-.7,.7);return r*Math.sqrt(1-d*d)};
@@ -20,11 +21,11 @@ export class Sim{
     this.r=f().fill(R);this.m=f().fill(P.ballMass);this.wall=f().fill(reach(R));
     this.q=new Float64Array(64);for(let i=0;i<16;i++)this.q[i*4+3]=1;
     this.state=new Uint8Array(16);this.calm=new Uint8Array(16);this.hole=new Int8Array(16).fill(-1);
-    this.time=0;this.log=[];this.fx=null;this.lite=false;this.stuck=0;
+    this.time=0;this.log=[];this.fx=null;this.lite=false;this.when=-1;this.rush=0;
   }
   copy(o){
     for(const k of ['x','y','z','vx','vy','vz','wx','wy','wz','r','m','wall','state','calm','hole'])this[k].set(o[k]);
-    if(!this.lite)this.q.set(o.q);this.time=o.time;this.log=[];this.fx=o.fx?o.fx.copy(this):null;this.stuck=0;return this;
+    if(!this.lite)this.q.set(o.q);this.time=o.time;this.log=[];this.fx=o.fx?o.fx.copy(this):null;this.when=o.when;this.rush=o.rush;return this;
   }
   size(i,r){this.r[i]=r;this.m[i]=P.ballMass*(r/R)**3;this.wall[i]=reach(r);if(this.state[i]===STILL)this.y[i]=r}
   put(i,x,z){this.x[i]=x;this.z[i]=z;this.y[i]=this.r[i];this.vx[i]=this.vy[i]=this.vz[i]=this.wx[i]=this.wy[i]=this.wz[i]=0;this.state[i]=STILL;this.hole[i]=-1;this.calm[i]=0}
@@ -37,7 +38,7 @@ export class Sim{
   strike(angle,speed,side=0,up=0){
     const l=Math.hypot(side,up);if(l>P.tipLimit){side*=P.tipLimit/l;up*=P.tipLimit/l}
     const v=2*speed/(1+P.ballMass/P.cueMass+2.5*(side*side+up*up)),dx=Math.cos(angle),dz=Math.sin(angle),w=2.5*v/this.r[0];
-    this.time=0;this.log=[];this.stuck=0;this.vx[0]=v*dx;this.vz[0]=v*dz;this.wx[0]=w*up*dz;this.wz[0]=-w*up*dx;this.wy[0]=w*side;this.state[0]=MOVING;this.calm[0]=0;
+    this.time=0;this.log=[];this.when=-1;this.rush=0;this.vx[0]=v*dx;this.vz[0]=v*dz;this.wx[0]=w*up*dz;this.wz[0]=-w*up*dx;this.wy[0]=w*side;this.state[0]=MOVING;this.calm[0]=0;
     if(this.fx&&this.fx.struck)this.fx.struck(this);this.note('cue',0,0,-1,v);
   }
 
@@ -151,13 +152,15 @@ export class Sim{
       const dx=x[j]-x[i],dz=z[j]-z[i],d=Math.hypot(dx,dz);
       pairs.push({i,j,nx:dx/d,nz:dz/d,d:2*Math.sqrt(r[i]*r[j]),k:1/(1/m[i]+1/m[j]),hard:HARD*Math.sqrt(r[i]*r[j]/(r[i]+r[j])),J:0,most:0,on:false,v0:1});
     }
-    const p=pairs[0],v=(vx[p.i]-vx[p.j])*p.nx+(vz[p.i]-vz[p.j])*p.nz;
-    if(group.length===2||v<.01){const J=(1+P.ballBounce)*Math.max(0,v)*p.k;p.J=J;p.most=v;vx[p.i]-=J*p.nx/m[p.i];vz[p.i]-=J*p.nz/m[p.i];vx[p.j]+=J*p.nx/m[p.j];vz[p.j]+=J*p.nz/m[p.j]}
+    const p=pairs[0],v=(vx[p.i]-vx[p.j])*p.nx+(vz[p.i]-vz[p.j])*p.nz;if(t-this.when>MOMENT)this.rush=0;this.when=t;this.rush++;
+    if(group.length===2||v<.01){p.most=v;this.push(p,(1+P.ballBounce)*Math.max(0,v)*p.k)}
+    else if(this.rush>CROWD)this.settle(pairs);
     else this.squeeze(group,pairs);
     for(const p of pairs)if(p.J>0)this.grip(p);
     for(const i of group)if(this.state[i]===STILL&&(vx[i]||vz[i])){this.state[i]=MOVING;this.calm[i]=0}
     for(const p of pairs)if(p.J>1e-7)this.note('hit',t,p.i,p.j,p.most);
   }
+  push(p,J){const {vx,vz,m}=this;p.J+=J;vx[p.i]-=J*p.nx/m[p.i];vz[p.i]-=J*p.nz/m[p.i];vx[p.j]+=J*p.nx/m[p.j];vz[p.j]+=J*p.nz/m[p.j]}
   squeeze(group,pairs){
     const {vx,vz,m}=this,h=4e-6,loss=.75*(1-P.ballBounce**2),px=new Float64Array(16),pz=new Float64Array(16);for(const i of group){px[i]=this.x[i];pz[i]=this.z[i]}
     for(let n=0,met=false;n<2500;n++){
@@ -171,7 +174,14 @@ export class Sim{
       }
       if(!touch&&(met||n>5))break;
     }
-  }  // Friction between two balls: throws the object ball a little and hands over some spin.
+  }
+  // A few hard breaks would knock the same balls together hundreds of times in one moment, and everything would stand still for it.
+  // So after a while the balls that touch only push each other, until none of them comes closer to another one.
+  settle(pairs){
+    const {x,z,vx,vz}=this,near=pairs.filter(p=>Math.hypot(x[p.j]-x[p.i],z[p.j]-z[p.i])-p.d<1e-7);
+    for(let n=0,go=true;go&&n<2000;n++){go=false;for(const p of near){const v=(vx[p.i]-vx[p.j])*p.nx+(vz[p.i]-vz[p.j])*p.nz;if(v<=0)continue;go=true;p.most=Math.max(p.most,v);this.push(p,(v+1e-7)*p.k)}}
+  }
+  // Friction between two balls: throws the object ball a little and hands over some spin.
   grip({i,j,nx,nz,J}){
     const ri=this.r[i],rj=this.r[j],sx=ri*this.wx[i]+rj*this.wx[j],sy=ri*this.wy[i]+rj*this.wy[j],sz=ri*this.wz[i]+rj*this.wz[j];
     let ux=this.vx[i]-this.vx[j]+sy*nz,uy=sz*nx-sx*nz,uz=this.vz[i]-this.vz[j]-sy*nx;const n=ux*nx+uz*nz;ux-=n*nx;uz-=n*nz;const u=Math.hypot(ux,uy,uz);if(u<1e-9||J<=0)return;

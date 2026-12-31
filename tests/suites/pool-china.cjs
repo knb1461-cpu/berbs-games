@@ -29,7 +29,7 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
   // breaks as people play them, and tables where balls fall right away
   const laid=(cue,three,cmd)=>{const s=new Sim(),w=rack(5);s.put(0,...cue);three.forEach((b,i)=>s.put(i+1,...b));for(let i=4;i<16;i++)s.put(i,w[i-4].x-1.5,w[i-4].z);return [s,shot(cmd[0],1,cmd[1],cmd[2])]};
   const cases=[];for(let n=0;n<14;n++){const rnd=random(n+3),s=full(n*7+1,(rnd()-.5)*.5);cases.push([`break ${n}`,s,shot(Math.atan2(-s.z[0]+(rnd()-.5)*.03,FOOT-s.x[0]),[1,.9,.75,.5,.3,1][n%6],(rnd()-.5)*.3,(rnd()-.5)*.4)])}
-  {const s=full(28,-.3008,-.6368);cases.push(['scratch',s,shot(.25989,1,.226,.332)]);const q=full(483,-.286,-.696);cases.push(['one ball falls in the break',q,shot(.23885,1,-.029,-.092)])}
+  {const s=full(28,-.3008,-.6368);cases.push(['scratch',s,shot(.25989,1,.226,.332)]);const q=full(392,-.228,-.75);cases.push(['one ball falls in the break',q,shot(.14912,1,.241,.076)]);const c=full(854,-.318,-.643);cases.push(['one ball falls, and the cluster had to be calmed',c,shot(.23404,1,-.176,.107)])}
   cases.push(['two balls fall at once',...laid([.3798,.2021],[[-.0217,-.5862],[1.1955,-.569],[1.2168,.5709]],[.45414,-.03677,.36938])],['two others fall at once',...laid([.566,-.2355],[[1.2014,.5502],[1.2134,-.5808],[-.0052,.6129]],[.92999,-.14601,-.29659])],['three balls fall at once',...laid([.8043,.2173],[[-.005,.6221],[1.1734,.577],[.0113,-.5941]],[2.63833,-.05641,.19892])]);
   const kinds=Object.keys(MOVES);
   for(const scene of kinds)await T(`${scene}: every ball goes down exactly once, nobody jumps, real pots stay down, the 8 comes last`,()=>{
