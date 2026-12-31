@@ -144,4 +144,3 @@ export class China extends Session{
   restart(){this.app.start('china',{force:true})}
   leave(){if(this.reel){this.reel.close();this.reel=null}else if(this.show.on)this.show.tune('room');this.closeShow();super.leave()}
 }
-export {Guests,Show,Finale};

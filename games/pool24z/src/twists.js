@@ -1,8 +1,8 @@
 // Crazy mode: eight twists that plug into the physics from outside, and the points of a run. The physics themselves stay the
 // same: take the twist away (sim.fx = null, cue ball back to its size) and it is an ordinary table again.
 import {CRAZY} from './data.js';
-import {random,clamp,TAU} from './math.js';
-import {POCKETS,RAILS,HX,HZ,R,free,nearestFree} from './table.js';
+import {random} from './math.js';
+import {POCKETS,HX,HZ,R,free,nearestFree} from './table.js';
 import {STILL,MOVING,FALLING,timeTo} from './physics.js';
 import {facts} from './rules.js';
 

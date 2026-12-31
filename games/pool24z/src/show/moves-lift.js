@@ -1,6 +1,6 @@
 // The freight elevator as movements of the balls: a second table arrives upside down, and fourteen balls fall up. One stays.
 import {R,POCKETS} from '../table.js';
-import {ease,part,unit,clamp,mix} from '../math.js';
+import {ease,part,unit,clamp} from '../math.js';
 import {returnWay,calmSpin} from './finale-times.js';
 import {way,settle,schedule,carry,hop,DT} from './tape.js';
 
@@ -49,4 +49,3 @@ export function build(rig,o){
 }
 export const rate=(rig,m,o)=>rig.down.length*10+(m.last===8||!o.had8?8:0)+m.flights.length-(m.back&&!o.scratch?8:0);
 export const good=(rig,m,o)=>(m.last===8||!o.had8)&&(m.flights.length>9||rig.down.length<13)&&(!m.back||o.scratch);
-export {mix};

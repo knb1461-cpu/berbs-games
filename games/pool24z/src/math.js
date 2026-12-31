@@ -76,5 +76,3 @@ export function track(keys,t,how=ease.both){
   if(t<=keys[0][0])return keys[0].slice(1);const last=keys[keys.length-1];if(t>=last[0])return last.slice(1);
   let i=1;while(keys[i][0]<t)i++;const a=keys[i-1],b=keys[i],k=how((t-a[0])/(b[0]-a[0]));return a.slice(1).map((v,n)=>mix(v,b[n+1],k));
 }
-// A curve that starts and ends with a given speed
-export const curve=(p0,v0,p1,v1,d,t)=>{const s=clamp(t/d,0,1),s2=s*s,s3=s2*s;return (2*s3-3*s2+1)*p0+(s3-2*s2+s)*d*v0+(3*s2-2*s3)*p1+(s3-s2)*d*v1};

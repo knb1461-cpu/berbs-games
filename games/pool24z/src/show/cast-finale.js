@@ -1,7 +1,7 @@
 // Who does what in the signature break: every step of the tiger and of the skeleton. The balls are in moves-finale.js.
 // dir: 1 runs from the head of the table to the foot, -1 the other way round (the second version).
 import {R,POCKETS} from '../table.js';
-import {ease,mix,part,add,sub,mul,dot,unit} from '../math.js';
+import {ease,mix,part,sub,dot,unit} from '../math.js';
 import {T,CHALK,slideAt} from './finale-times.js';
 import {ARM} from './skeleton.js';
 import {run,join,posture,makeBones} from './skeleton-moves.js';

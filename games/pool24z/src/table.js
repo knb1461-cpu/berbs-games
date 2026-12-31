@@ -30,8 +30,6 @@ noses.forEach(([px,pz,qx,qz],rail)=>{
   RAILS.push({rail,px,pz,qx,qz,tx,tz,nx,nz,l,a,b,from,to});
 });
 
-// Diamonds, for guides and for banks
-export const railPoint=(rail,at)=>{const r=RAILS[rail];return [r.px+r.tx*r.l*at,r.pz+r.tz*r.l*at]};
 
 // The rack: the 8 in the middle, one solid and one stripe in the back corners, the rest in any order.
 export function rack(seed){

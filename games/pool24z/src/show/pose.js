@@ -1,6 +1,6 @@
 // Joints, bones and footsteps. Every pose is worked out fresh from the time alone, nothing is remembered from the picture before.
 // So a show can run forward and backward, stand still, or be skipped, and always looks the same.
-import {Q,add,sub,mul,dot,cross,unit,size,clamp,mix,blend,ease,part} from '../math.js';
+import {Q,add,sub,mul,dot,cross,unit,size,clamp,blend,ease,part} from '../math.js';
 
 const back=q=>[-q[0],-q[1],-q[2],q[3]];
 // The turn of something whose x axis points along d while its y axis points roughly along s

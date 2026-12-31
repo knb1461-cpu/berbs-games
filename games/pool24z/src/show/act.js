@@ -1,11 +1,10 @@
 // One scene of China Mode in pictures. The balls come from a finished take; everything else is worked out from the time alone,
 // so a scene can run forward and backward, slowly, or stand still, and always looks the same.
-import {Q,clamp,mix,ease,part,smooth} from '../math.js';
+import {Q,clamp,mix,part,smooth} from '../math.js';
 import {flow} from './pose.js';
-import {Burst,BOARD,board} from './things.js';
+import {Burst,BOARD} from './things.js';
 import {count} from './take.js';
 
-export const DEG=Math.PI/180;
 // A camera: where it is, where it looks, how wide
 export const cam=(eye,at,fov=.8,up=[0,1,0])=>({eye,at,fov,up,near:.03,far:900,shift:[0,0]});
 // A camera that moves: [[time, eye x y z, look at x y z, field of view], …]. dir -1 is the same in a mirror.
@@ -59,4 +58,3 @@ export class Act{
 }
 // Turns around the upright axis
 export const facing=a=>Q.axis(0,1,0,a);
-export {Q,clamp,mix,ease,part,smooth,board};

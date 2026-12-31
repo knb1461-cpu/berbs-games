@@ -1,6 +1,5 @@
 // The title: the real table in the room you use, balls that turn slowly, and your cue, whose tip follows the menu.
-import {TAU,Q,clamp,mix,sub,unit,smooth,deg} from './math.js';
-import {R,HEAD,FOOT} from './table.js';
+import {Q,clamp,mix,sub,unit,smooth,deg} from './math.js';
 import {FLAP,FLOOR,EZ} from './model.js';
 import {h} from './dom.js';
 
@@ -72,4 +71,3 @@ export class Title{
     const p=h('div',{class:'peek','aria-hidden':'true'},h('span',{class:'note'},'still buffering.'),h('i',{class:'c1'}),h('i',{class:'c2'}));tile.append(p);tile.scrollIntoView({block:'nearest'});setTimeout(()=>p.remove(),11000);
   }
 }
-export {TAU,R,HEAD,FOOT};

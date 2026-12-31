@@ -1,7 +1,7 @@
 // What all modes at the table have in common: aiming with pointer and keys, cameras, pause, messages, replays.
 // A mode adds its own rules on top (normal.js, crazy.js, practice.js, lessons.js, china.js).
-import {clamp,wrap,deg} from './math.js';
-import {EX,EZ,RAIL_TOP} from './model.js';
+import {clamp,wrap} from './math.js';
+import {RAIL_TOP} from './model.js';
 import {R,HX,HZ,POCKETS} from './table.js';
 import {pocketNear} from './play.js';
 import {VIEWS,viewGoal,watchGoal} from './cameras.js';
@@ -137,4 +137,3 @@ export class Session{
   openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=this.ui.foot.hidden=true;this.ui.say('');this.app.layout()}
   closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.ui.foot.hidden=false;this.app.layout()}
 }
-export {EX,EZ,deg};

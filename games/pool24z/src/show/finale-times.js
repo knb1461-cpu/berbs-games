@@ -1,6 +1,6 @@
 // The clock of the signature break. Balls, guests, cameras and sounds all read it, so they always fit together.
 import {R,FOOT} from '../table.js';
-import {Q,clamp,mix,ease,part} from '../math.js';
+import {Q,mix,ease,part} from '../math.js';
 import {hop} from './tape.js';
 import {FLAP} from '../model.js';
 
@@ -26,4 +26,3 @@ export function lampAt(t){const z=t<.62?0:t<T.hit?-WIDE*ease.both(part(.62,T.hit
 export const giantAt=t=>t<T.hit?GIANT.r+6.6*(1-part(.7,T.hit,t)**2):GIANT.r+bounce(0,t);
 // While it falls it turns: first the 8 looks down at you, then at the people beside the table
 export const giantTurn=t=>Q.mul(Q.axis(1,0,0,-Math.PI/2*(1-.86*ease.both(part(1.0,1.32,t)))),Q.axis(0,0,1,-.12));
-export {clamp};

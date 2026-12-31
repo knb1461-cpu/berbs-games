@@ -4,7 +4,7 @@ import {clamp,mix,deg,wrap,dot,sub,cross} from './math.js';
 import {EX,EZ,RAIL_TOP} from './model.js';
 import {HX,HZ} from './table.js';
 
-export const VIEWS=['cue','wide','top'],VIEW_NAMES={cue:'Down the cue',wide:'Broadcast',top:'Overhead'};
+export const VIEWS=['cue','wide','top'];
 const CORNERS=[];for(const x of [-1,1])for(const z of [-1,1])CORNERS.push([x*(EX+.012),RAIL_TOP,z*(EZ+.012)]);
 export const back=(yaw,pitch)=>[Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw)];
 const top=(yaw,pitch)=>[-Math.sin(pitch)*Math.sin(yaw),Math.cos(pitch),-Math.sin(pitch)*Math.cos(yaw)];
@@ -52,5 +52,3 @@ export function viewGoal(cam,kind,o){
 }
 // While the balls roll after a shot from down the cue: rise slowly behind the table and watch.
 export function watchGoal(cam,angle,o={}){const yaw=Math.atan2(-Math.cos(angle),-Math.sin(angle)),g=cam.fit(yaw+(o.yaw||0),deg(30),deg(40),CORNERS,[0,0,0],.94);g.dist=Math.min(g.dist,3.1);return g}
-// Around a point, for the title, the shop and room visits
-export const orbit=(t,yaw,pitch,dist,fov=deg(40),extra={})=>({t,yaw,pitch,dist,fov,...extra});

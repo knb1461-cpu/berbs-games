@@ -3,7 +3,7 @@
 import {TABLE} from './data.js';
 import {Mesh,circle,ears} from './mesh.js';
 import {R,HX,HZ,POCKETS,RAILS} from './table.js';
-import {clamp,deg,mix,unit,TAU} from './math.js';
+import {clamp,deg,mix,TAU} from './math.js';
 
 export const RAIL_TOP=.043,OUT=TABLE.cushion+TABLE.rail,EX=HX+OUT,EZ=HZ+OUT,TRAY={y:-.17,z:EZ-.062,x:-.4286},FLOOR=-TABLE.height;
 export const trayPlace=k=>[TRAY.x+R+k*2*R,TRAY.y+R,TRAY.z];           // where the k-th potted ball ends up, behind the little window

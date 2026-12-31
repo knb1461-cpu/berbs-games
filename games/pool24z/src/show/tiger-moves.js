@@ -1,7 +1,7 @@
 // How the tiger moves. A plan says where the body is at certain times and where each paw stands from when to when; everything
 // between that is worked out here: legs that reach the ground, shoulder blades that rise under weight, a tail that follows.
-import {Q,add,sub,mul,unit,size,clamp,mix,smooth,blend,part,ease} from '../math.js';
-import {REST,LEG,TAIL,TAILS,TAILLONG,TOE,COUNT} from './tiger.js';
+import {Q,add,sub,mul,unit,size,clamp,mix,smooth} from '../math.js';
+import {REST,LEG,TAIL,TAILS,TAILLONG,TOE} from './tiger.js';
 import {Bones,aim,bend,flow,foot,yaw,pitch,roll,turns} from './pose.js';
 
 export const SIZE=1.12;                                                 // the resting animal is 1 unit = 1 m; on the table it is a little bigger
@@ -54,4 +54,3 @@ export function gallop(from,to,x0,v,{y=.045,z=0,lane=.11,yaw:ya=0}={}){
 const TAU2=Math.PI*2;
 // The same animal in the other direction, or somewhere else: puts its whole pose into one matrix for the drawing
 export function place(o,dir=1,x=0,y=0,z=0){const s=SIZE*dir;o.fill(0);o[0]=s;o[5]=SIZE;o[10]=s;o[12]=x;o[13]=y;o[14]=z;o[15]=1;return o}
-export {COUNT,blend,ease,part};

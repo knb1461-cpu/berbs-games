@@ -2,7 +2,7 @@
 // player uses, choose one, and then shoot it with the small mistakes of a human hand. They get no other help.
 // think() works in small bites (yield), so the picture keeps moving while they plan.
 import {PHYSICS as P} from './data.js';
-import {clamp,wrap,deg} from './math.js';
+import {clamp,deg} from './math.js';
 import {POCKETS,HX,HZ,R,HEAD,FOOT,free,nearestFree} from './table.js';
 import {Sim,look,reach} from './physics.js';
 import {facts,kind} from './rules.js';
@@ -97,6 +97,4 @@ export function* think(sim,ctx,level,rnd){
   return err({angle:Math.atan2(sim.z[b]-q[1],sim.x[b]-q[0]),power:.5,side:0,up:0,place,ball:b,pocket:ctx.eight?nearestPocket(sim,8):-1,sure:0,value:-1,why:'hope'});
 }
 const nearestPocket=(sim,b)=>{let k=0,d=1e9;POCKETS.forEach((p,i)=>{const l=Math.hypot(sim.x[b]-p.mx,sim.z[b]-p.mz);if(l<d){d=l;k=i}});return k};
-export const accepts=(sim,level)=>level!=='expert'||true;                 // after an illegal break they gladly take ball in hand
 export const contextOf=match=>{const p=match.turn,e=match.onEight(p);return {legal:match.legal(p),eight:e,mine:match.group[p],theirs:match.legal(1-p),hand:match.hand,breaking:match.breaking}};
-export {wrap};

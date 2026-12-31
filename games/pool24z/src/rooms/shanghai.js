@@ -1,7 +1,7 @@
 // Shanghai Midnight: a glass lounge on a roof, a river far below, and a skyline that never goes to bed.
 import {TAU,Q,clamp,mix,smooth,random} from '../math.js';
 import {FONT,TEXT} from '../paint.js';
-import {F,brass,black,at,wall,reveal,floor,stool,roundTable,glass,bottles,framed,neon,arcLine,plant} from '../props.js';
+import {F,brass,at,wall,reveal,floor,stool,roundTable,glass,bottles,framed,neon,arcLine,plant} from '../props.js';
 import {light} from '../light/shanghai.js';
 
 const X=5.6,Z0=-4.5,Z1=4.2,TOP=2.6,RIVER=-26,BANK=-336,SHIP=-150,GOLD='#c99b46',PINK='#ff3f86',LACK='#4a0f18';

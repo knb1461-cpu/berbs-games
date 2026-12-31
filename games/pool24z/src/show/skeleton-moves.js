@@ -1,10 +1,10 @@
 // How the skeleton moves. A plan names places for hips, feet, hands and head at certain times; knees and elbows are worked out.
-import {Q,add,sub,mul,unit,size,clamp,mix,smooth,part,ease,blend} from '../math.js';
+import {Q,add,sub,unit,size,clamp,mix,smooth,part,ease,blend} from '../math.js';
 import {REST,ARM,LEG,FINGER,BALL} from './skeleton.js';
 import {Bones,aim,axes,back,bend,flow,foot,yaw,pitch,roll,turns} from './pose.js';
 
 const Z=[0,0,1],J=REST,d=(a,b)=>size(sub(J[a],J[b])),UP=d(ARM[0],ARM[0]+1),LOW=d(ARM[0]+1,ARM[0]+2),THIGH=d(LEG[0],LEG[0]+1),SHIN=d(LEG[0]+1,LEG[0]+2);
-export const makeBones=()=>new Bones(REST),STAND=.43;                     // hips above the ground, legs straight
+export const makeBones=()=>new Bones(REST);
 // A track of places: each entry is {t, p} in the world, {t, r} measured from the chest, or {t, run} for arms that swing by themselves
 function reach(list,t,world){
   const n=list.length;if(t<=list[0].t)return world(list[0]);for(let i=1;i<n;i++)if(t<list[i].t){const a=list[i-1],b=list[i],u=part(a.t,b.t,t),k=(b.how||ease.both)(u),q=blend(world(a),world(b),k);if(b.lift)q[1]+=b.lift*Math.sin(Math.PI*u);return q}return world(list[n-1]);
@@ -46,4 +46,3 @@ export function run(from,to,a,b,{pace=.17,y=0,first=0,up=.018,lean=-.24,lane=.03
 }
 // Puts plans that follow each other into one
 export const join=(...l)=>({body:l.flatMap(p=>p.body||[]).sort((a,b)=>a[0]-b[0]),feet:[0,1].map(i=>l.flatMap(p=>p.feet?p.feet[i]:[]).sort((a,b)=>(a.from??a.at)-(b.from??b.at)))});
-export {clamp,mul};

@@ -2,7 +2,7 @@
 // or skipped. That is why playing, Skip and every replay end the same, and why each ball goes down exactly once.
 // Time 0 is the moment the cue ball touches the rack. Works without a browser.
 import {R,HX,HZ,POCKETS} from '../table.js';
-import {STILL,MOVING,FALLING,POTTED} from '../physics.js';
+import {STILL,MOVING,POTTED} from '../physics.js';
 import {Q,clamp,mix,ease,part,random} from '../math.js';
 import {axes} from './pose.js';
 
@@ -153,4 +153,3 @@ export function carry(rig,plan){
   }
   return rig;
 }
-export {HX,HZ,FALLING,POTTED};

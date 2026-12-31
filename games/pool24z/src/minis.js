@@ -39,7 +39,6 @@ class Pen{
   // A person made of chalk: only for the train
   figure(x,y,k,lean=0,arm=.6){this.at(x,y,lean,k,()=>{this.disc(0,-31,5.5,'#e8cfa4');this.path('M-6-24h12l2 24h-16Z','#26324f');this.line([[-3,0],[-3.500,14]],4,'#1a2238');this.line([[3,0],[4,14]],4,'#1a2238');this.line([[4,-20],[12,-20+arm*14],[20,-13+arm*4]],3.4,'#26324f')})}
 }
-const tag=(p,x,y,w,q,c,s,size,ink)=>{p.box(x-w/2,y-q/2,w,q,c,3);p.text(s,x,y+size*.36,size,ink)};
 const wheel=(p,x,y,r,a,c='#15171c')=>{p.disc(x,y,r,c);p.disc(x,y,r*.6,'#9aa4b5');for(let i=0;i<5;i++){const b=a+i/5*TAU;p.line([[x,y],[x+cos(b)*r*.55,y+sin(b)*r*.55]],r*.12,'#3a4152')}p.disc(x,y,r*.16,'#22262e')};
 
 const COIN=(p,x,y,r,sy,turn=0)=>p.at(x,y,turn,1,()=>{p.disc(0,0,r,'#9c7424',r*sy);p.disc(0,-1,r*.96,'#e2b14e',r*.96*sy);p.disc(0,-1,r*.76,'#f3cf7c',r*.76*sy);if(sy>.3)p.at(0,0,0,1,()=>p.text('8',0,r*.38,r*1.05,'#b98a2e'),sy)});
@@ -201,4 +200,4 @@ export class Mini{
     if(!this.film){if(again)this.el.innerHTML=roller();return}if(this.calm&&!again){this.draw(this.length);return}const t0=performance.now(),run=this.run=(this.run||0)+1,step=()=>{const t=(performance.now()-t0)/1000;if(run!==this.run||t>.3&&!this.el.isConnected)return;this.draw(min(t,this.length));if(t<this.length)requestAnimationFrame(step)};step();
   }
 }
-export {FILMS,Pen};
+export {Pen};

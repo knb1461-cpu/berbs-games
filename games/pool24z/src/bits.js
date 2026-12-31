@@ -1,7 +1,7 @@
 // Chalk dust, sparks, glow and confetti. A fixed number of places, used again and again, so nothing is thrown away while playing.
 import {clamp} from './math.js';
 
-export const PUFF=0,GLOW=1,PAPER=2,RING=3,STREAK=4;
+export const PUFF=0,GLOW=1,PAPER=2,RING=3;
 const N=700,F=18;
 export class Bits{
   constructor(){this.d=new Float32Array(N*F);this.n=0;this.most=N;this.seed=1}

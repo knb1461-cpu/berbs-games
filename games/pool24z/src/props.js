@@ -1,7 +1,6 @@
 // Furniture and small things that more than one room uses. m is a Mesh, F the height of the floor. Everything is built around its
 // own middle on the floor and then put in place with m.in(…, x, F, z, 0, turn, 0).
 import {TAU,mix,random} from './math.js';
-import {circle} from './mesh.js';
 
 export const F=-.79;
 const BRASS='#c9993f',STEEL='#aab2ba';
@@ -70,4 +69,3 @@ export function house(m,x,z,ry,{w=8,d=6,h=3,wall:c='#b9a58c',roof='#4a3230',lit=
   m.use('#7d4b3a',{t:'brick',r:.9});m.box(w*.28,h,-.6,.7,d*.36+.7,.6,{cut:3});m.use(door,{r:.6});m.box(-w*.06,0,d/2,.95,2.1,.06,{cut:3});m.use('#d8cbb4',{r:.8});for(let i=0;i<4;i++){const X=[-w*.38,-w*.22,w*.16,w*.35][i];m.use('#e6dccb',{r:.7});m.box(X,.95,d/2,1.16,1.2,.05,{cut:3});m.use(lit[i]?'#ffc067':'#39424f',{r:.4,g:lit[i]?1.5:0});m.quad([X-.48,1.03,d/2+.04],[X+.48,1.03,d/2+.04],[X+.48,2.07,d/2+.04],[X-.48,2.07,d/2+.04],{cut:3});m.use('#e6dccb',{r:.7});m.box(X,1.53,d/2+.04,.96,.04,.02,{cut:3});m.box(X,1.03,d/2+.04,.04,1.04,.02,{cut:3})}
   m.use('#ffd9a0',{r:.8,g:3});m.ball(-w*.06+.75,1.95,d/2+.1,.09,.12,.09,{sides:8})},y)}
 export function tree(m,x,z,h=4,{leaf='#3d5a34',trunk='#4a3626',seed=1,y=F}={}){const r=random(seed);at(m,x,z,seed,()=>{m.use(trunk,{r:.95});m.rod([0,0,0],[.05,h*.5,0],h*.035,h*.02,{sides:7,caps:false});for(let i=0;i<5;i++){m.use(leaf,{r:.95});const a=i*1.3+r(),k=h*(.16+.1*r());m.ball(Math.cos(a)*h*.14,h*(.52+.1*i),Math.sin(a)*h*.14,k*1.15,k,k*1.1,{sides:9,rows:6})}},y)}
-export {circle};

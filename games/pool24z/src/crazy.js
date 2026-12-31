@@ -1,8 +1,8 @@
 // Crazy: ten shots, fifteen balls, a new twist every three shots. Points and twists are in twists.js, this is the evening around it.
 import {CRAZY} from './data.js';
-import {random,newSeed,mix,ease,wrap,smooth} from './math.js';
+import {random,newSeed,mix,ease,smooth} from './math.js';
 import {rack,HEAD,R,POCKETS,nearestFree} from './table.js';
-import {TWISTS,twist,setTwist,twistData,clearTwist,closePair,CrazyRun,Fx} from './twists.js';
+import {twist,setTwist,twistData,clearTwist,closePair,CrazyRun,Fx} from './twists.js';
 import {TwistLook,ART} from './fxview.js';
 import {payCrazy} from './save.js';
 import {viewGoal} from './cameras.js';
@@ -82,4 +82,3 @@ export class Crazy extends Session{
   restart(){this.app.start('crazy',{force:true})}
   leave(){clearTwist(this.play.sim);super.leave()}
 }
-export {TWISTS,wrap};

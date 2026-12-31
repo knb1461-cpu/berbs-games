@@ -9,7 +9,7 @@ import {T,UP} from './moves-lift.js';
 import {Paper,put,matrix,hole,second,flipped} from './things.js';
 import {Mesh} from '../mesh.js';
 
-const Z0=-2.16,WX=1.5,WZ=.8,DEEP=2.6,ARM=.05,HIGH=UP-RAIL_TOP-ARM,LOW=FLOOR-.94,SIDE=1.375,GREY=[.75,.74,.72,.42];
+const Z0=-2.16,WX=1.5,WZ=.8,DEEP=2.6,ARM=.05,HIGH=UP-RAIL_TOP-ARM,LOW=FLOOR-.94,SIDE=1.375;
 // ── where everything is ──
 const ring=(t,at,k,q,w)=>t<at?0:k*Math.exp(-(t-at)*q)*Math.sin((t-at)*w);
 const plate=t=>mix(LOW,HIGH,ease.both(part(T.rise,T.top,t)))+ring(t,T.top,.02,9,30);

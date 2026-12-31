@@ -45,4 +45,4 @@ export class Guests{
   }
   free(){for(const s of this.shapes)this.view.gpu.drop(s);this.shapes=[];this.shoes=null;this.view.shadow=null;this.shadow.free()}
 }
-export {cat,bony,tiger,skeleton,SOFT};
+export {tiger,skeleton,SOFT};

@@ -1,7 +1,6 @@
 // The miniature subway in pictures: six stations, one silver train, and a ball that has to walk.
 import {Act,cam,ride,level,felt} from './act.js';
-import {Q,TAU,random,clamp,ease,part,smooth} from '../math.js';
-import {R} from '../table.js';
+import {Q,TAU,random,clamp,ease,part} from '../math.js';
 import {RAIL_TOP} from '../model.js';
 import {FONT} from '../paint.js';
 import {T,STEP,beat,track,beside,wagon,head,LEN,FIRST,PITCH,CARS,STOP,SIDE} from './moves-subway.js';
@@ -99,4 +98,3 @@ export class Subway extends Act{
   }
   get music(){return [[0,false],[beat(0)-.25,true],[T.lip-.05,false],[T.go+.5,'room']]}
 }
-export {R};

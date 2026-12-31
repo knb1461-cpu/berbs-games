@@ -1,15 +1,14 @@
 // One table and one cue: from aiming to the moment the last ball lies still. All modes play on this. It knows no rules:
 // the mode says who shoots and what may be hit, and gets the log of the shot back.
-import {PHYSICS as P,TABLE} from './data.js';
+import {PHYSICS as P} from './data.js';
 import {clamp,mix,deg,wrap,random,Q,TAU,smooth} from './math.js';
 import {R,HX,HZ,HEAD,POCKETS,free,nearestFree} from './table.js';
-import {Sim,Ticker,look,cueSpeed,STILL,MOVING,POTTED} from './physics.js';
+import {Sim,Ticker,look,cueSpeed,MOVING,POTTED} from './physics.js';
 import {RAIL_TOP,trayPlace,TRAY,EX,EZ} from './model.js';
 import {Film,LEAD} from './replay.js';
 
-export const MINT=[127,227,196],HOT=[255,106,43],BRASS=[231,180,90],GOLD=[255,196,60];   // gold: what a ball really did
+export const MINT=[127,227,196],HOT=[255,106,43],GOLD=[255,196,60];   // gold: what a ball really did
 const GAP=.0085,DRAW=.3,STEEP=deg(42);
-export const rightOf=a=>[-Math.sin(a),Math.cos(a)];
 
 // Balls in the return: they roll in from the right and line up behind the little window, numbers to the front.
 export function inTray(sim,list,i,clock){
@@ -176,4 +175,3 @@ export class Play{
   scene(o={}){const s=this.sim,c=this.poseCue(o.dt||0);return {sim:s,at:(i,p)=>this.tick.at(i,p),cues:c?[c]:[],ghost:this.ghost||(o.top?null:this.touch),tray:i=>inTray(s,this.rolled,i,this.clock)}}
 }
 export const pocketNear=(x,z)=>POCKETS.findIndex(p=>Math.hypot(p.x-x,p.z-z)<(p.side?.1:.115));
-export {STILL,TABLE};

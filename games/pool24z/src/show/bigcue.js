@@ -1,11 +1,11 @@
 // The giant cue in pictures. It lives in the scoreboard, bends like a snake, and in the end it takes a shot at itself.
-import {Act,cam,ride,level,felt} from './act.js';
+import {Act,ride,level,felt} from './act.js';
 import {Q,TAU,add,sub,mul,dot,unit,size,random,mix,ease,part,smooth} from '../math.js';
 import {HZ} from '../table.js';
 import {RAIL_TOP} from '../model.js';
 import {Bones,axes,flow} from './pose.js';
 import {T,beat,HEAD} from './moves-cue.js';
-import {BOARD,CUBE,cube,put,matrix,FOLD,LINKS} from './things.js';
+import {BOARD,CUBE,cube,put,FOLD,LINKS} from './things.js';
 import {Mesh} from '../mesh.js';
 
 const H=[BOARD.x,BOARD.y+.02,BOARD.z+.004],LONG=3.4,DUST=[.62,.58,.5,.5],BLUE=[.36,.62,.92,.6],CHALK=[-.3,RAIL_TOP,-(HZ+.068)];

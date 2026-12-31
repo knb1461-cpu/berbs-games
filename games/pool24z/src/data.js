@@ -1,9 +1,9 @@
 // Everything that is likely to change: the name, prices, payouts, texts, and how the balls behave. No logic in here.
 // Lengths are meters, times are seconds, angles are degrees.
 
-export const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.28.1'};
+export const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.30.1'};
 
-export const CHANGES=[{version:'0.1 beta',date:'December 29, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
+export const CHANGES=[{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
 
 // How the balls behave. One set for every mode, every computer and every item: nothing in the shop changes these.
 export const PHYSICS={
