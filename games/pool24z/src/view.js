@@ -8,16 +8,18 @@ import {FALLING,POTTED,OFF} from './physics.js';
 import {tableMesh,clothMesh,lampMesh,cueShape,ballShape,LAMP,FLAP,EZ} from './model.js';
 import {blocks} from './cameras.js';
 import {layer,LAYER_NAMES,LAYER_SIZE,felt,noise3,numbers,cueSheets,CUE_SIZE,canvas} from './paint.js';
+import {quickLight} from './roomkit.js';
 import * as S from './shaders.js';
 
+const HOT=new Set(['molten','runway','afterhours','neoncue','galaxy','glitchcue','developer']);
 const NONE=[0,0,0,0],NONE3=[0,0,0];
 const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
 export const linear=c=>hex(c).map(lin);
 // Solid colors of the balls for each set. 0 is the cue ball.
 const base=['#f3ead2','#f3b50b','#1b45b0','#d0201d','#5a2f97','#ee6a14','#0c7a43','#8a1d24','#0b0b0c'];
 const sets={seaglass:['#f3f3ee','#e9c04a','#4a86c9','#d8625c','#8b6cbe','#ee955a','#4aa57c','#a34f59','#101a1a'],candy:['#f3ead2','#ffb700','#0f49e0','#ea0f1c','#7a21c9','#ff5a00','#00994a','#a10a2a','#101012'],
-  porcelain:['#f3f3f3','#d99a00','#143c9c','#bb2020','#59329a','#dc6312','#10764a','#7c1d2c','#0b0d18'],neon:['#f3f3f3','#ffc400','#1767ff','#ff2234','#a13cff','#ff7a1a','#12d67a','#d1224f','#c9d4e2'],space:['#f3f3f3','#ffb52a','#2a62ff','#ff3a3a','#9a4dff','#ff7d2a','#1fc487','#d93a68','#1a1c28']};
-export const SETS=['classic','seaglass','candy','marble','porcelain','neon','solar','space'];
+  porcelain:['#f3f3f3','#d99a00','#143c9c','#bb2020','#59329a','#dc6312','#10764a','#7c1d2c','#0b0d18'],neon:['#f3f3f3','#ffc400','#1767ff','#ff2234','#a13cff','#ff7a1a','#12d67a','#d1224f','#c9d4e2'],retro:['#efdcae','#d39a1c','#31508f','#a9382c','#5d3f74','#c8662a','#3f6d43','#6e2b2c','#1a1614'],minimal:['#f6f6f6','#ffc21a','#2158e8','#e8303a','#7c3fe0','#ff7a1f','#12a861','#a3263a','#15161a'],icecream:['#fbeccb','#f6cf62','#7fb2ea','#f0788c','#b58ae0','#f8a566','#8fd3a4','#c0566b','#4b2a1c'],metallic:['#eeeeee','#f0b020','#2458d8','#dc2a2a','#7a3ec8','#f0721c','#159a5a','#9a2038','#1c1d20'],clear:['#f5fbff','#ffcb2e','#2f7bff','#ff3d47','#9b55ff','#ff8a2e','#1fc97a','#c9304e','#2a2d33'],glitch:['#f3f3f3','#ffcf1a','#2a55ff','#ff2a3a','#a326ff','#ff7a14','#0fbf6a','#b01c46','#0b0b0c'],space:['#f3f3f3','#ffb52a','#2a62ff','#ff3a3a','#9a4dff','#ff7d2a','#1fc487','#d93a68','#1a1c28']};
+export const SETS=['classic','seaglass','candy','marble','porcelain','neon','solar','space','retro','minimal','icecream','metallic','clear','glitch'];
 export const palette=id=>{const c=sets[id]||base;return Array.from({length:16},(_,i)=>c[i>8?i-8:i])};
 
 // Everything flat on the cloth, collected for one picture and drawn at once.
@@ -85,17 +87,20 @@ export class View{
   // ── the room ──
   setRoom(room,light={}){
     const old=this.room;if(old)for(const s of old.shapes)this.gpu.drop(s);if(old&&old.sign)this.gpu.drop(old.sign);if(old)for(const p of old.own)this.gpu.drop(p);
-    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,make=(fn,l)=>{const m=new Mesh();fn(m);const s=keep(new Shape(g,m.pack(fits(m,l))));s.parts=m.parts||[];return s};
-    const o=this.room={def:room,shapes,own,baked:!!light.room,tableBaked:!!light.table};
-    o.main=make(m=>room.build(m),light.room);o.top=room.top?make(m=>room.top(m),light.top):null;
+    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,quick=room.quick&&!light.room,make=(fn,l,q=false)=>{const m=new Mesh();fn(m);const s=keep(new Shape(g,m.pack(fits(m,l)||(q?quickLight(room,m):null))));s.parts=m.parts||[];return s};
+    const o=this.room={def:room,shapes,own,baked:!!light.room||quick,tableBaked:!!light.table};
+    o.main=make(m=>room.build(m),light.room,quick);o.top=room.top?make(m=>room.top(m),light.top,quick):null;
     o.loose=[o.main,o.top].flatMap(s=>s?s.parts.map(p=>Object.assign(p,{shape:s,see:1})):[]);o.halos=(room.halos||[]).map(h=>[h,o.loose.find(p=>[0,1,2].every(k=>h[k]>p.lo[k]-.05&&h[k]<p.hi[k]+.05))]);
-    const t=tableMesh(room.style);if(light.table&&!fits(t,light.table))console.warn('The light of the room '+room.id+' is out of date: run bake.cjs');o.table=keep(new Shape(g,t.pack(fits(t,light.table))));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
+    const t=tableMesh({...room.style,...this.frameStyle});o.tableLight=light.table;if(light.table&&!fits(t,light.table))console.warn('The light of the room '+room.id+' is out of date: run bake.cjs');o.table=keep(new Shape(g,t.pack(fits(t,light.table))));o.lamp=keep(new Shape(g,lampMesh(room.lamp?.kind||'glass',room.lamp||{}).pack()));
     o.props={};for(const k in room.props||{})o.props[k]=make(room.props[k]);
     if(room.signs){const c=canvas(room.signSize||1024);room.signs(c.getContext('2d'),c.width,c);o.sign=new Texture(g,{w:c.width,h:c.height,source:c});o.signCanvas=c}
     o.sky=new Program(g,'sky '+room.id,S.skyVS,S.skyFS(room.sky||'vec3 sky(vec3 d){return vec3(.01);}'));own.push(o.sky);
     o.panes=(room.panes||[]).map(p=>{const pr=new Program(g,'pane '+room.id,S.kitVS(),S.paneFS(p.glsl));own.push(pr);return {...p,program:pr,shape:make(p.build)}});
     this.params=new Float32Array(16);this.glow.fill(1);const x=room.look&&room.look.fx;this.fx=x?x.v:null;this.fxColor=x?x.c:null;this.capture();return o;
   }
+  get share(){return this.crowd??QUALITY[this.level].crowd}
+  // Another frame around the same table. The stored light still fits, because every corner stays where it is.
+  setFrame(style){const k=JSON.stringify(style);if(k===this.frameKey)return;this.frameKey=k;this.frameStyle=style;const o=this.room;if(!o)return;const t=tableMesh({...o.def.style,...style}),l=o.tableLight,s=new Shape(this.gpu,t.pack(l&&l.length===t.count*3?l:null)),i=o.shapes.indexOf(o.table);this.gpu.drop(o.table);o.shapes[i]=s;o.table=s;this.fresh=true}
   // Lets a room or a show repaint a part of its signs
   repaint(){if(this.room?.sign)this.room.sign.put(this.room.signCanvas)}
   look(){return this.room?.def.look||{}}
@@ -200,8 +205,8 @@ export class View{
   }
   // sheet: the shadows of the balls are already in the sheet that the cloth wears
   drawTable(scene,o,sheet=false){
-    const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25))}
-    if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,uShade:sheet?this.sheet:this.white,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw()}
+    const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25));if(this.decor)this.decor.solid(this)}
+    if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,uShade:sheet?this.sheet:this.white,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw();if(this.decor&&!scene.clothShape)this.decor.ink(this)}
     if(!sheet){g.blend('darken');this.drawFlats('dark');g.blend('off')}
   }
   // Paints the soft shadows of the balls, seen from above, into a small sheet for the cloth. As large see-through squares on the screen
@@ -242,7 +247,7 @@ export class View{
   // cue: {id, x, y, z (the tip), dx, dy, dz (where it points), alpha, lit}
   drawCues(scene){
     if(!scene.cues||!scene.cues.length)return;const shape=this.cueMesh||(this.cueMesh=new Shape(this.gpu,cueShape(24))),p=this.program('cue',S.cueVS,S.cueFS),m=this.cm||(this.cm=new Float32Array(16));
-    for(const c of scene.cues){const [a,b]=this.cue(c.id),q=c.q||Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const see=(c.alpha??1)<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:c.alpha??1,uHot:c.id==='molten'||c.id==='runway'||c.id==='afterhours'?1:0,uLit:c.lit||0});shape.draw()}
+    for(const c of scene.cues){const [a,b]=this.cue(c.id),q=c.q||Q.mul(Q.between([1,0,0],[-c.dx,-c.dy,-c.dz]),Q.axis(1,0,0,c.roll||0));M4.set(m,c.x,c.y,c.z,q,c.size||1);const alpha=(c.alpha??1)*(c.id==='clearcue'?.62:1),see=alpha<.99;this.gpu.blend(see?'mix':'off');p.use({uEnv:this.env,uSkin:a,uSurf:b,uModel:m,uAlpha:alpha,uHot:HOT.has(c.id)?1:0,uLit:c.lit||0});shape.draw()}
     this.gpu.blend('off');
   }
   drawSprites(){const s=this.sprites;if(!s.n)return;const v=this.v;s.shape.fillEach(s.data,s.n*12);this.gpu.blend('glass');this.program('sprite',S.spriteVS,S.spriteFS).use({uRight:[v[0],v[4],v[8]],uTop:[v[1],v[5],v[9]]});this.gpu.gl.disable(this.gpu.gl.CULL_FACE);s.shape.draw(4,0,s.n);this.gpu.gl.enable(this.gpu.gl.CULL_FACE)}

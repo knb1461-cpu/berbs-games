@@ -682,7 +682,7 @@ if(!this.loud)return;const s=this.app.sound;for(const e of this.take.log)if(e.t>
 }
 rolling(){const k=this.take.tape,n=clamp(Math.floor((this.t-k.from)/DT),0,k.n-2),r=this.roll;for(let i=0;i<16;i++){const m=k.s[n*16+i]===MOVING,p=n*48+i*3,q=p+48;r.state[i]=m?MOVING:0;if(m){const x=(k.p[q]-k.p[p])/DT,z=(k.p[q+2]-k.p[p+2])/DT,l=Math.hypot(x,z);r.vx[i]=l>9?0:x;r.vz[i]=l>9?0:z}}return r}
 tune(on,late=0){
-const s=this.app.sound;if(on==='room'){s.music(this.app.musicName||this.app.worn.room);s.quiet(false,.5);return}if(!on||this.speed!==1){s.quiet(true);return}
+const s=this.app.sound;if(on==='room'){this.app.radio.band('room');s.quiet(false,.5);return}if(!on||this.speed!==1){s.quiet(true);return}
 s.tuneName='';s.music('show');if(late>0&&s.tune&&s.ctx){const q=60/s.tune.bpm/4,n=Math.max(0,Math.ceil((late-.19)/q));s.tune.step=n;s.tune.at=s.ctx.currentTime+n*q+.25-late}s.quiet(false);
 }
 retune(){let w=null;for(const m of this.act.music)if(m[0]<=this.t)w=m;if(w)this.tune(w[1],this.t-w[0]);else this.tune(false)}

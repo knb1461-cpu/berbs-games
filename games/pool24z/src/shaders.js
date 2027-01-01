@@ -1,4 +1,5 @@
 // What everything looks like up close. Light is added up in real proportions and turned into screen colors at the very end.
+import {CROWD_VS} from './crowd.js';
 
 // The same for every material: camera, lamp, surrounding light. 20 blocks of 4 numbers, filled once for each picture.
 export const FRAME=`
@@ -75,6 +76,9 @@ out vec3 vQ;uniform float uFur;
 #ifdef MANY
 layout(location=8)in vec4 iA;layout(location=9)in vec4 iB;layout(location=10)in vec4 iC;layout(location=11)in vec4 iTint;
 #endif
+#ifdef CROWD
+${CROWD_VS}
+#endif
 void main(){
   mat4 m=uModel;
 #ifdef BONES
@@ -86,14 +90,19 @@ void main(){
 #ifdef MANY
   m=m*transpose(mat4(iA,iB,iC,vec4(0,0,0,1)));
 #endif
-  vec3 at=aP;
+  vec3 at=aP,an=aN.xyz;
+#ifdef CROWD
+  int code=int(aN.w*127.+.5);person(code%16,iTint.w,Eye.w,at,an);
+#endif
 #ifdef COAT
   at+=(aN.xyz+vec3(-.7,-.35,0.)*uFur)*uFur*aUV.y*.013;
 #endif
   vec4 p=m*vec4(at,1);vP=p.xyz;if(uSway.x!=0.){float h=abs(vP.y-uSway.y),a=Eye.w*uSway.z+(vP.x*1.7+vP.z*2.3)*uSway.w;h=h*h/(1.+h)*uSway.x;vP+=vec3(sin(a)+.35*sin(a*2.3+h*3.),0,.6*cos(a*.83))*h;}
   if(uWaved>0.&&Wave.z!=0.){float d=distance(vP.xz,Wave.xy),t=Wave.w-d*.22;if(t>0.)vP.y+=uWaved*Wave.z*exp(-t*2.6)*exp(-d*.55)*-sin(t*15.);}
-  vN=mat3(m)*aN.xyz;vC=aC;vM=vec4(aM.xy/255.,aM.zw);vUV=aUV;vL=aL.rgb*aL.rgb*4.;
-#ifdef MANY
+  vN=mat3(m)*an;vC=aC;vM=vec4(aM.xy/255.,aM.zw);vUV=aUV;vL=aL.rgb*aL.rgb*4.;
+#ifdef CROWD
+  vC.rgb=paint(code/16,aC.rgb,iTint.rgb,iTint.w);
+#elif defined(MANY)
   vC.rgb*=iTint.rgb;vC.a*=iTint.a;
 #endif
 #ifdef COAT
@@ -204,10 +213,10 @@ uniform sampler2D uNum;uniform sampler3D uNoise;uniform int uSet;uniform vec3 uP
 #ifdef SHADOW
 ${SUN}
 #endif
-struct Skin{vec3 a;vec3 glow;float rough,metal,coat,soft;};
+struct Skin{vec3 a;vec3 glow;float rough,metal,coat,soft,thru;};
 float vein(vec3 p,float k){vec4 w=texture(uNoise,p*.55);float a=texture(uNoise,p*.9+w.xyz*.5).x;return pow(1.-abs(a*2.-1.),k);}
 Skin skin(int id,vec3 q,vec3 v){
-  Skin s;s.rough=.05;s.metal=0.;s.coat=1.;s.soft=0.;s.glow=vec3(0);vec3 col=uPal[id],ivory=vec3(.86,.8,.66);
+  Skin s;s.rough=.05;s.metal=0.;s.coat=1.;s.soft=0.;s.thru=0.;s.glow=vec3(0);vec3 col=uPal[id],ivory=vec3(.86,.8,.66);
   float w=max(fwidth(q.y),.001)*.75,ink=id==0?0.:id>8?smoothstep(.5+w,.5-w,abs(q.y)):1.;
   float r=length(q.xy),rw=max(fwidth(r),.001)*.75,spot=id==0?0.:smoothstep(.375+rw,.375-rw,r),ring=0.,num=0.;
   vec2 u=vec2(q.x*sign(q.z),-q.y)/.375*.36;num=texture(uNum,(vec2(id&3,id>>2)+.5+clamp(u,-.48,.48))/4.).r;num=smoothstep(.3,.7,num)*spot;
@@ -240,6 +249,22 @@ Skin skin(int id,vec3 q,vec3 v){
     vec3 hot=col*1.5+vec3(.12,.03,.0),fire=mix(col*.16,hot,k)+(hot+vec3(.55,.35,.12))*h*.75,crust=vec3(.52,.47,.42)*(.55+.6*n.y)+vec3(1.,.45,.12)*h*.25;
     if(id==8)fire=vec3(.012)+vec3(1.,.42,.08)*h*.85;s.a=mix(crust,fire*.5,ink);s.glow=fire*ink*(id==8?.9:.62);if(id==0){s.a=vec3(.9,.86,.78);s.glow=vec3(1.,.6,.25)*h*.14;}
     s.rough=.12;s.a=mix(s.a,vec3(.9,.86,.76),spot);s.glow*=1.-spot;s.a=mix(s.a,vec3(.01),num);}
+  else if(uSet==8){                                                     // Retro 74: warm, worn, a little yellow
+    float n=texture(uNoise,q*1.1).x,k=texture(uNoise,q*6.).z;vec3 cream=vec3(.74,.62,.4);s.a=mix(cream,col*.72+cream*.07,ink)*(.84+.22*n);if(id==0)s.a=cream*(1.02+.14*n);s.rough=.16+.14*k;s.a=mix(s.a,cream*1.06,spot);s.a=mix(s.a,vec3(.05,.03,.02),num);}
+  else if(uSet==9){                                                     // Minimalist: a full ball, or a white one with one thin ring
+    float y=abs(q.y),line=id>8?smoothstep(.34-w,.34+w,y)*smoothstep(.54+w,.54-w,y):1.;s.a=mix(vec3(.9),col,line);if(id==0)s.a=vec3(.93);s.rough=.3;s.coat=.55;s.a=mix(s.a,id>8?col*.8:id==1?vec3(.02):vec3(.96),num);}
+  else if(uSet==10){                                                    // Ice Cream: scoops with sprinkles
+    float n=texture(uNoise,q*2.4).x,m=texture(uNoise,q*5.5+.3).y;vec3 van=vec3(.88,.79,.6);s.a=mix(van,id==8?vec3(.09,.035,.018):mix(col,vec3(.95,.86,.78),.3),ink)*(.72+.36*n+.16*m);if(id==0)s.a=van*(.84+.24*n);
+    vec3 g=q*9.,c=floor(g),f=fract(g)-.5;float h=fract(sin(dot(c,vec3(12.98,78.23,37.72)))*43758.5);vec3 d=normalize(vec3(h-.5,fract(h*7.)-.5,fract(h*13.)-.5)+.001);float cap=length(f-d*clamp(dot(f,d),-.26,.26));
+    s.a=mix(s.a,.5+.5*cos(6.28*(h*5.+vec3(0,.33,.67))),step(.62,h)*smoothstep(.16,.1,cap)*(1.-spot));s.rough=.55;s.coat=.3;s.soft=.8;s.a=mix(s.a,van*1.05,spot);s.a=mix(s.a,vec3(.12,.04,.02),num);}
+  else if(uSet==11){                                                    // Metallic: brushed steel under lacquer
+    float an=atan(q.x,q.z),b=texture(uNoise,vec3(q.y*7.,an*.18,.2)).z;s.a=mix(vec3(.6,.62,.65),id==8?vec3(.05):col*1.25+.03,ink)*(.72+.5*b);if(id==0)s.a=vec3(.78,.79,.8)*(.82+.3*b);s.metal=.94;s.rough=.24+.12*b;s.a=mix(s.a,vec3(.82),spot);s.metal*=1.-spot*.9;s.a=mix(s.a,vec3(.015),num);}
+  else if(uSet==12){                                                    // Crystal Clear: you look through it
+    float in1=max(dot(normalize(vN),v),0.);vec3 tone=id==8?vec3(.045,.05,.06):mix(col,vec3(.6),.06);s.a=mix(vec3(.78,.86,.9),tone,ink);if(id==0)s.a=vec3(.9,.95,.97);s.rough=.02;s.thru=.8*(1.-spot*.94);s.glow=s.a*(.05+.2*pow(1.-in1,2.))*(1.-spot);s.a=mix(s.a,vec3(.88),spot);s.a=mix(s.a,vec3(.01),num);}
+  else if(uSet==13){                                                    // Glitch: the picture of the ball comes apart, slowly
+    float t=floor(Eye.w*1.6),b=floor(q.y*9.),h=fract(sin(b*41.3+t*7.7+float(id)*3.1)*43758.5),cut=step(.72,h);vec3 o=floor(q*6.+t*.37)/6.;float k=mod(floor(q.x*6.)+floor(q.y*6.)+floor(q.z*6.),2.),miss=step(.86,fract(sin(dot(o,vec3(12.9,78.2,37.7)))*43758.5));
+    s.a=mix(vec3(.8,.8,.82),col,ink);if(id==0)s.a=vec3(.9);if(id==8)s.a=vec3(.02);vec3 wrong=mix(vec3(0),vec3(.9,0.,.75),k);s.a=mix(s.a,s.a.brg*1.1,cut*.8);s.a=mix(s.a,wrong,miss);s.glow=vec3(0,.5,.55)*cut*.16+wrong*miss*.25;s.a*=.86+.14*step(.5,fract(q.y*26.));
+    s.rough=.2;s.a=mix(s.a,vec3(.86),spot);s.glow*=1.-spot;s.a=mix(s.a,vec3(.01),num);}
   else{                                                                 // Deep Space: every ball its own nebula
     vec3 p=q*.6+float(id)*.31;vec4 n=texture(uNoise,p),m=texture(uNoise,p*1.7+n.xyz*.45);float cl=smoothstep(.35,.9,m.x*.7+n.y*.45),st=pow(texture(uNoise,q*3.1+float(id)).w,22.)*9.+pow(texture(uNoise,q*5.3).z,26.)*7.;
     vec3 sp=vec3(.006,.008,.02)+col*(.1+1.1*cl*cl)+vec3(.25,.18,.4)*pow(m.y,4.)*.5;if(id==8)sp=vec3(.004,.004,.01)+vec3(.24,.3,.5)*pow(cl,3.)*.35;
@@ -273,6 +298,7 @@ void main(){
   if(hit>=0){vec3 h=vP+r*hitT,hn=normalize(h-uBall[hit].xyz);m=mix(m,uPal[hit]*(LampC.rgb*E*max(0.,hn.y*.6+.4)+.02)+LampC.rgb*lampSeen(h,reflect(r,hn),.03)*2.5,.92);}
   float spec=lampSeen(vP,r,s.rough*s.rough*1.6+.0015)*(1.-.0*nv)*near1;
   vec3 c=s.a*(1.-s.metal)*light+F*(m*mix(1.,near1,.6)+LampC.rgb*spec*(s.metal>.1?4.2:9.))*mix(.4,1.,s.coat);
+  if(s.thru>0.){vec3 k=refract(-v,n,.74),b=env(k,.06);if(k.y<0.&&onTable>.5){vec3 h=vP+k*(vP.y/-k.y);b=Cloth.rgb*(LampC.rgb*lampE(h,vec3(0,1,0))*1.5+Up.rgb*.5);}vec3 dye=mix(vec3(1),s.a*1.5,.9);c=mix(c,b*dye+dye*LampC.rgb*E*.14+F*m,s.thru*(1.-.5*pow(1.-nv,3.)));}
   if(s.soft>0.)c+=s.a*LampC.rgb*E*(.22*pow(1.-nv,2.)+.18*max(0.,-dl))*s.soft;
   if(s.metal>.1)c+=LampC.rgb*lampSeen(vP,r,.0015)*.35;
   c+=s.glow*mix(1.,.6,onTable);c*=mix(1.,.16,smoothstep(-.02,-.11,vP.y)*(1.-inside)*(1.-uPit))*mix(1.,exp(min(0.,vP.y)*1.1),uPit);c=mix(c,c*.55,inside);

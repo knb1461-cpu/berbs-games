@@ -6,7 +6,8 @@
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const HERE=__dirname,SRC=path.join(HERE,'src'),ENTRY='main.js';
 // These are loaded when needed. Everything they share with the game stays in the game.
-const PARTS=()=>[...fs.readdirSync(path.join(SRC,'rooms')).filter(f=>f.endsWith('.js')&&f!=='bay.js').map(f=>'rooms/'+f),...(fs.existsSync(path.join(SRC,'show/china.js'))?['show/china.js']:[])];
+const listed=(d,but=[])=>fs.existsSync(path.join(SRC,d))?fs.readdirSync(path.join(SRC,d)).filter(f=>f.endsWith('.js')&&!but.includes(f)).map(f=>d+'/'+f):[];
+const PARTS=()=>[...listed('rooms',['bay.js']),...listed('maps'),'show/china.js',...(fs.existsSync(path.join(SRC,'chaos/mayhem.js'))?['chaos/mayhem.js']:[])];
 
 const read=f=>fs.readFileSync(path.join(SRC,f),'utf8').replace(/\r\n/g,'\n');
 const IMPORT=/^import\s+(?:(\{[^}]*\})|\*\s+as\s+(\w+))\s+from\s+'([^']+)';?[ \t]*$/gm,LAZY=/import\('(\.[^']+)'\)/g;

@@ -107,21 +107,21 @@ export const ITEMS={
   // wood, metal and trim of the frame. wood: color of the wood, rail: color of the top of the rails, metal: color of the metal parts
   tables:[
     {id:'house',name:'House Walnut',price:0,line:'The table as it came.'},
-    {id:'oak',name:'Light Oak',price:100,line:'Bright wood, calm hands.',tint:{wood:[1.9,1.65,1.25]}},
-    {id:'ebony',name:'Ebony',price:150,line:'So dark it has its own night.',tint:{wood:[.3,.28,.3],metal:[1,1,1.05]}},
-    {id:'cherry',name:'Cherry',price:200,line:'Red wood, warm lamp.',tint:{wood:[1.65,.72,.55]}},
-    {id:'snow',name:'White Lacquer',price:250,line:'No drinks on this one. Really.',tint:{wood:[3.4,3.7,4.3],gloss:.5}},
-    {id:'arcade',name:'Arcade Violet',price:300,line:'Insert coin. Or do not.',tint:{wood:[1.15,.55,2.7],metal:[.8,.9,1.5],gloss:.5}},
-    {id:'chrome',name:'Brushed Chrome',price:400,line:'A kitchen, but fast.',tint:{wood:[2.2,2.5,3.1],metal:[.9,1,1.15],gloss:.35}},
-    {id:'royal',name:'Royal Gold',price:500,line:'The frame of a very serious painting.',tint:{wood:[2.9,1.9,.65],metal:[1.2,1.05,.7],gloss:.4}}
+    {id:'oak',name:'Light Oak',price:100,line:'Bright wood, calm hands.',style:{wood:'#b98d55',body:'#8f6636',rough:.36,trim:'#c9a45a'}},
+    {id:'ebony',name:'Ebony',price:150,line:'So dark it has its own night.',style:{wood:'#1d181a',body:'#131012',rough:.2,trim:'#b9bec6',inlay:'#f3eee0'}},
+    {id:'cherry',name:'Cherry',price:200,line:'Red wood, warm lamp.',style:{wood:'#8a2f1e',body:'#571a12',rough:.22,trim:'#d8a848'}},
+    {id:'snow',name:'White Lacquer',price:250,line:'No drinks on this one. Really.',style:{wood:'#e6e8ea',body:'#cfd3d8',layer:'plain',rough:.1,trim:'#aeb6bf',inlay:'#20242b'}},
+    {id:'arcade',name:'Arcade Violet',price:300,line:'Insert coin. Or do not.',style:{wood:'#4a2a9c',body:'#1c1338',layer:'plain',rough:.14,trim:'#20d8e8',trimMetal:.7,trimRough:.2,inlay:'#ff5fd2',inlayGlow:1.2}},
+    {id:'chrome',name:'Brushed Chrome',price:400,line:'A kitchen, but fast.',style:{wood:'#b4bcc4',body:'#7c858e',layer:'brushed',woodMetal:1,rough:.3,trim:'#e8edf2',trimRough:.14,inlay:'#14181d'}},
+    {id:'royal',name:'Royal Gold',price:500,line:'The frame of a very serious painting.',style:{wood:'#20141c',body:'#2c1a22',layer:'marble',rough:.08,trim:'#f0c352',trimRough:.12,inlay:'#ffe7a0',inlayGlow:.25}}
   ],
   pockets:[
     {id:'leather',name:'Brass and Leather',price:0,line:'The classic.'},
-    {id:'black',name:'Night Rings',price:100,line:'Dark metal, quiet corners.',color:[.12,.12,.15]},
-    {id:'copper',name:'Copper',price:125,line:'Goes green in fifty years.',color:[1.05,.52,.32]},
-    {id:'mint',name:'Mint Light',price:200,line:'Every pocket glows a little.',color:[.3,.95,.78],glow:.8},
-    {id:'purple',name:'Purple Light',price:200,line:'As if the pockets had a party.',color:[.62,.3,1],glow:.9},
-    {id:'portal',name:'Portals',price:350,line:'Nobody has come back to complain.',color:[1,.55,.15],glow:1.1,swirl:true}
+    {id:'black',name:'Night Rings',price:100,line:'Dark metal, quiet corners.',color:[.12,.12,.15],ring:{color:'#2b2d34',r:.24}},
+    {id:'copper',name:'Copper',price:125,line:'Goes green in fifty years.',color:[1,.52,.32],ring:{color:'#c8693c',r:.24}},
+    {id:'mint',name:'Mint Light',price:200,line:'Every pocket glows a little.',color:[.3,.95,.78],glow:.8,ring:{color:'#6ff5d2',glow:1.8}},
+    {id:'purple',name:'Purple Light',price:200,line:'As if the pockets had a party.',color:[.62,.3,1],glow:.9,ring:{color:'#b07aff',glow:1.9}},
+    {id:'portal',name:'Portals',price:350,line:'Nobody has come back to complain.',color:[1,.55,.15],glow:1.1,swirl:true,ring:{color:'#ff9a3a',glow:2.2}}
   ],
   lights:[
     {id:'none',name:'No extra light',price:0,line:'Just the lamp.'},
@@ -148,16 +148,45 @@ export const ITEMS={
     {id:'shock',name:'Shockwave',price:550,line:'A ring runs over the cloth.'},
     {id:'glitch',name:'Broken Pixels',price:750,line:'The pocket forgets how to draw.'}
   ],
+  // cat: the shelf in the menu of maps. part: the file in src/maps that holds the room. events: what China Mode does only here
   rooms:[
-    {id:'bay',name:'Bay Lights',price:0,cat:'Classic',line:'A late-night hall above San Francisco Bay.'},
-    {id:'garage',name:'Garage',price:0,cat:'Classic',line:'Open door, half a coupe, orange sunset.'},
-    {id:'train',name:'Last Train',price:300,cat:'Urban',line:'A closed platform. The trains did not get the note.'},
-    {id:'hangar',name:'Hangar 08',price:440,cat:'Classic',line:'A little airfield at blue hour.'},
-    {id:'shanghai',name:'Shanghai Midnight',price:600,cat:'Luxury',line:'Glass, red velvet, and the river below.'},
-    {id:'reef',name:'Glass Reef',price:840,cat:'Luxury',line:'The best seat under the sea.'},
-    {id:'lunar',name:'Lunar Club',price:1200,cat:'Space',line:'The Earth comes up behind the bar.'}
+    {id:'hall',name:'Classic Pool Hall',price:0,cat:'Classic',part:'town',line:'Green walls, old wood, a jukebox with opinions.',events:'The jukebox joins the chaos.'},
+    {id:'garage',name:'Garage',price:0,cat:'Classic',line:'Open door, half a coupe, orange sunset.',events:'The coupe is not the only car that fits in here.'},
+    {id:'bay',name:'Bay Lights',price:0,cat:'Classic',line:'A late-night hall above San Francisco Bay.',events:'Chaos with a view.'},
+    {id:'arcade',name:'Retro Arcade',price:100,cat:'Entertainment',part:'town',line:'Forty machines and no change.',events:'The machines win for once.'},
+    {id:'cafeteria',name:'School Cafeteria',price:150,cat:'Urban',part:'town',line:'Square pizza, round balls.',events:'Food leaves the trays.'},
+    {id:'basement',name:'Underground Basement',price:200,cat:'Urban',part:'town',line:'Do not touch the big pipe.',events:'The big pipe was touched.'},
+    {id:'rooftop',name:'Rooftop',price:250,cat:'Urban',part:'town',line:'Lights on a string, a city below.',events:'Helicopters have it easy up here.'},
+    {id:'japan',name:'Japanese Arcade',price:300,cat:'Entertainment',part:'city',line:'Claw machines, drums, and very bright tiles.',events:'The claw machines let go of everything.'},
+    {id:'train',name:'Last Train',price:300,cat:'Urban',line:'A closed platform. The trains did not get the note.',events:'The platform fills up.'},
+    {id:'mansion',name:'Luxury Mansion',price:350,cat:'Luxury',part:'city',line:'A fireplace, a piano, and a founder in oil.',events:'The guests were not invited.'},
+    {id:'mall',name:'Abandoned Mall',price:400,cat:'Urban',part:'city',line:'Closed forever. Back in five minutes.',events:'Shopping carts roll by themselves, and somebody walks upstairs.'},
+    {id:'hangar',name:'Hangar 08',price:440,cat:'Classic',line:'A little airfield at blue hour.',events:'Things take off.'},
+    {id:'club',name:'Neon Nightclub',price:450,cat:'Entertainment',part:'city',line:'The floor glows and the bar knows your name.',events:'The dancers take over the floor.'},
+    {id:'airport',name:'Airport Terminal',price:500,cat:'Urban',part:'city',line:'Gate 24. Boarding since 1998.',events:'Luggage carts, tiny airplanes and announcements nobody asked for.'},
+    {id:'lounge',name:'Casino Lounge',price:550,cat:'Luxury',part:'fun',line:'All glitter, no gambling. The machines are made of wood.',events:'Giant dice and a rain of paper money.'},
+    {id:'queen',name:'Dairy Queen',price:600,cat:'Entertainment',part:'fun',line:'A parody of an ice cream place. The table is the special.',events:'Talking mouths, flying ice cream and dancing employees.'},
+    {id:'shanghai',name:'Shanghai Midnight',price:600,cat:'Luxury',line:'Glass, red velvet, and the river below.',events:'The skyline watches.'},
+    {id:'chinatown',name:'Chinatown Rooftop',price:650,cat:'Urban',part:'fun',line:'Lanterns, noodles, and steam from the kitchen below.',events:'The lanterns come loose.'},
+    {id:'hub',name:'Backrooms Hub',price:750,cat:'Backrooms',part:'deep',line:'Many doors. None of them is the right one.',events:'The doors open.'},
+    {id:'lab',name:'Underwater Laboratory',price:800,cat:'Space',part:'far',line:'The pressure is on.',events:'Leaks, bubbles and something large outside.'},
+    {id:'reef',name:'Glass Reef',price:840,cat:'Luxury',line:'The best seat under the sea.',events:'The fish have questions.'},
+    {id:'stage',name:'Concert Stage',price:900,cat:'Entertainment',part:'fun',line:'Sold out. They came for the 8-ball.',events:'A very famous guest, concert lights, and a crowd that dances.'},
+    {id:'moonbase',name:'Moon Base',price:1000,cat:'Space',part:'far',line:'One small step, one long bank shot.',events:'Gravity takes a break, and balls float.'},
+    {id:'lunar',name:'Lunar Club',price:1200,cat:'Space',line:'The Earth comes up behind the bar.',events:'The bar floats away.'},
+    {id:'apartment',name:'Overcrowded Apartment',price:1250,cat:'Urban',part:'far',line:'One bathroom. Forty-one roommates.',events:'Everybody comes home at the same time.'},
+    {id:'broken',name:'Broken Reality',price:1500,cat:'Space',part:'far',line:'Seven rooms tried to be one room.',events:'Rooms merge, furniture doubles, and the world glitches.'},
+    {id:'level0',name:'Level 0: Yellow Rooms',price:100,cat:'Backrooms',part:'deep',line:'The hum. The carpet. The yellow.',events:'The table falls through the floor. Somebody very famous got lost here.'},
+    {id:'level1',name:'Level 1: Abandoned Warehouse',price:150,cat:'Backrooms',part:'deep',line:'Concrete, fog, and boxes without a name.',events:'The lights go out for a moment. Crates roll by.'},
+    {id:'level2',name:'Level 2: Pipe Dreams',price:200,cat:'Backrooms',part:'deep',line:'It is hot, and the pipes are talking.',events:'Steam, and hundreds of people who only wanted to find the exit.'},
+    {id:'level37',name:'Level 37: Poolrooms',price:250,cat:'Backrooms',part:'deep',line:'White tiles, warm water, no lifeguard.',events:'The table goes for a swim.'},
+    {id:'level94',name:'Level 94: Motion',price:300,cat:'Backrooms',part:'deep',line:'A cartoon town that waves back.',events:'The houses come closer.'},
+    {id:'level188',name:'Level 188: Endless Windows',price:350,cat:'Backrooms',part:'deep',line:'A courtyard. Somebody is always looking.',events:'All windows look at you.'},
+    {id:'levelrun',name:'Level !: Run For Your Life',price:400,cat:'Backrooms',part:'deep',line:'Red light, long hallway, short legs.',events:'A giant 8-ball chases everybody down the hallway.'},
+    {id:'exit',name:'The Exit',cat:'Secret',part:'home',secret:true,open:'Win a match on every Backrooms map',line:'Grass, wind, and no walls at all.',events:'Almost none. It is nice here.'},
+    {id:'kristoff',name:"Kristoff's Room",cat:'Developer',part:'home',secret:true,open:'Type the right name into the code box',line:'Four screens, one Concorde, and a table that just fits.',events:'The Concorde grows up. The screens start to talk.'}
   ]
-};
+};;
 
 // Coins. Paid once per finished rack or run, on the results screen. quick: a lost rack with fewer shots than this pays nothing,
 // so nobody gets rich by throwing matches away.

@@ -74,7 +74,7 @@ export function tableMesh(style={}){
   for(let k=1;k<8;k++)if(k!==4)for(const sz of [-1,1])gem(-HX+k*HX/4,sz*(HZ+wide+.053));for(let k=1;k<4;k++)for(const sx of [-1,1])gem(sx*(HX+wide+.053),-HZ+k*HZ/2);
   // pockets: a rim, leather walls, and a net of leather at the bottom
   for(const p of POCKETS){
-    trim();m.tube(pocketRing(p,hole+.0015),.0032,{sides:7});dark();
+    if(s.ring)m.use(s.ring.color,{r:s.ring.r??.3,m:s.ring.glow?0:1,g:s.ring.glow||0});else trim();m.tube(pocketRing(p,hole+.0015),.0032,{sides:7});dark();
     m.in(()=>m.lathe([[hole-.0005,.036],[hole-.0005,-.012]],{sides:26}),p.x,0,p.z);const near=p.side&&p.z>0;                                         // the ball return runs right below the near side pocket
     m.use('#050404',{r:.95});m.in(()=>m.lathe(near?[[hole-.0005,-.012],[hole*.94,-.078],[0,-.082]]:[[hole-.0005,-.012],[hole*.96,-.13],[hole*.72,-.2],[0,-.215]],{sides:26}),p.x,0,p.z);
     if(!near)m.use(s.leather,{r:.5,t:'leather'}).in(()=>m.lathe([[hole*.75,-.225],[hole+.004,-.13],[hole+.006,-.06]],{sides:22}),p.x,0,p.z);

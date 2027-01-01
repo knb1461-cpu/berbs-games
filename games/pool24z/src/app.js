@@ -6,7 +6,7 @@ import {Camera} from './cameras.js';
 import {Bits} from './bits.js';
 import {Save} from './save.js';
 import {Sound} from './sound.js';
-import {UI,button,fmt} from './ui.js';
+import {UI,button,fmt as money} from './ui.js';
 import {Hands} from './input.js';
 import {Play} from './play.js';
 import {Title} from './title.js';
@@ -15,6 +15,7 @@ import {Secrets} from './secrets.js';
 import {part,bytes} from './parts.js';
 import {h,logo} from './dom.js';
 import {Keys} from './keys.js';
+import {Decor,frameOf} from './gear.js';
 import {Radio} from './radio.js';
 import {RadioView} from './radioui.js';
 import * as bay from './rooms/bay.js';
@@ -34,7 +35,7 @@ export class App{
   async boot(){
     this.radio=new Radio(this);this.ui.fm=new RadioView(this.ui,this.radio);this.sound.onunlock=()=>this.radio.unlock();this.ui.cinema('Chalking the cues');this.ui.loading('The font on the signs',.06);try{await Promise.race([document.fonts.load('40px Pool24','8'),new Promise(r=>setTimeout(r,2500))])}catch{}
     this.ui.loading('The graphics',.18);await new Promise(r=>setTimeout(r,0));try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
-    if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
+    this.decor=this.view.decor=new Decor(this);if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
     this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
     this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.pickQuality();this.settings();this.ui.loading('Your save and your things',.42);
     addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
@@ -54,10 +55,10 @@ export class App{
   }
   // One picture. Tests call this directly with their own time.
   advance(dt){
-    const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);if(this.room&&this.room.live)this.room.live(dt,this.room.s,this);for(const w of this.watchers)w(dt)}
+    const s=this.stage,v=this.view,c=this.cam;if(!this.paused){v.time+=dt;s.update(dt);this.bits.step(dt);this.decor.step(dt);if(this.room&&this.room.live)this.room.live(dt,this.room.s,this);for(const w of this.watchers)w(dt)}
     const g=(s.reel&&s.reel.goal?s.reel:s).goal();if(g)c.go(g,(s.reel&&s.reel.speed?s.reel:s).speed());if(!this.paused||!c.now)c.step(dt);
     v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
-    const scene=s.scene(dt),bare=s.reel||s.showing;if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene,scene.frame||null);if(s.after)s.after(v,scene);
+    const scene=s.scene(dt),bare=s.reel||s.showing;this.decor.paint(v,scene);if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene,scene.frame||null);if(s.after)s.after(v,scene);
     if(s.labels&&scene.sim&&!bare)s.labels(scene.sim,scene.at);if(s.hud&&!bare&&(!this.ui.hud.inert||this.ui.hud.hidden))this.ui.play(s.hud());
     if(!bare||this.paused)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();this.radio.aiming(!this.paused&&!!s.mine&&(this.play.phase==='aim'||this.play.phase==='pull')&&s.began>1);if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
   }
@@ -86,11 +87,11 @@ export class App{
   // ── room, balls, cloth ──
   // gear: {balls, cue, cloth, room}. Rooms that are not here yet are loaded, with a way out if that fails.
   async dress(gear,{quiet=false,thin=false}={}){
-    const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
-    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.ui.caps.replaceChildren();this.sound.ambience(m.room);if(this.radio.bandName&&this.radio.bandName!=='show')this.radio.band(this.radio.bandName);this.radio.under(!!m.room.under);this.stage&&this.stage.moved&&this.stage.moved()}
-    else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
+    const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);this.decor.wear(gear);v.setFrame(frameOf(gear));const before=this.worn?.room;this.worn={...gear,room:before};
+    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,l?{room:bytes(l.room),top:bytes(l.top),table:bytes(l.table)}:{});this.worn.room=want;this.ui.caps.replaceChildren();this.sound.ambience(m.room);if(this.radio.bandName&&this.radio.bandName!=='show')this.radio.band(this.radio.bandName);this.radio.under(!!m.room.under);this.stage&&this.stage.moved&&this.stage.moved()}
+    else if(this.worn.cloth!==this.photographed||v.fresh)v.capture();v.fresh=false;this.photographed=gear.cloth;return true;
   }
-  async fetchRoom(id,quiet,thin){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
+  async fetchRoom(id,quiet,thin){if(id==='bay')return bay;const i=ITEMS.rooms.find(r=>r.id===id);if(i&&i.part){const m=await this.fetchPart('maps/'+i.part,'Opening '+i.name,quiet,thin),room=m&&m.rooms[id];return room?{room,light:null}:null}return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
   // Loads a part of the game. Asks what to do if it fails, instead of hanging.
   async fetchPart(name,text,quiet=false,thin=false){
     let k=.12,t;for(let turn=0;;turn++){
@@ -113,7 +114,7 @@ export class App{
   setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
   async leaveTo(where){
     if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
-    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.radio.go('shop');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
+    if(where==='maps'){const {Maps}=await import('./mapmenu.js');this.radio.go('shop');this.enter(()=>new Maps(this));this.stage.open()}else if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.radio.go('shop');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
   }
   async start(mode,o={}){
     const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
@@ -145,9 +146,9 @@ export class App{
   needPocket(){this.stage.needPocket&&this.stage.needPocket()}
   mayShoot(){const s=this.stage;return !(s&&s.mayShoot&&s.mayShoot()===false)}
   struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.play.sim;this.bits.chalk(s.x[0]-Math.cos(c.angle)*.03,.03,s.z[0]-Math.sin(c.angle)*.03,Math.round(3+c.power*7),.3+c.power*.6)}
-  heard(e,s){this.sound.hear(e);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
+  heard(e,s){this.sound.hear(e);this.decor.event(e,s);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
   track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
-  pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
+  pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';const fmt=n=>'$'+money(n);return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
 
   // Leaves a table that is being played, after a question if something would be lost
   async go(where){
