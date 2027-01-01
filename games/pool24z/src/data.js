@@ -3,9 +3,9 @@
 
 // title, version, stage and build also stand in the list of the website and have to be the same there. update and rev belong to the
 // game alone: rev goes up with every change.
-export const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.30.1',update:'The Massive Chaos Update',rev:'2026.12.31.1'};
+export const GAME={title:'pool24z',version:'0.2',stage:'beta',build:'2027.01.01.1',update:'The Massive Chaos Update',rev:'2027.01.01.1'};
 
-export const CHANGES=[{version:'The Massive Chaos Update',date:'December 31, 2026',list:['China Mode is now a whole match with 33 chaos events. The three breaks are still there as Break Show','28 new maps, among them seven Backrooms and two secret ones','Six soundtracks with 24Z FM, the radio','Every key can be changed, and the whole game works without a mouse','Cheaper shop, new cues, ball sets, tables, pockets, lights, decals and effects','Achievements, a raised cue for curved shots, and two more lessons']},{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
+export const CHANGES=[{version:'0.2 beta: The Massive Chaos Update',date:'January 1, 2027',list:['China Mode is now a whole match with 33 chaos events. The three breaks are still there as Break Show','28 new maps, among them seven Backrooms and two secret ones','Six soundtracks with 24Z FM, the radio','Every key can be changed, and the whole game works without a mouse','Cheaper shop, new cues, ball sets, tables, pockets, lights, decals and effects','Achievements, a raised cue for curved shots, and two more lessons']},{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
 
 // How the balls behave. One set for every mode, every computer and every item: nothing in the shop changes these.
 export const PHYSICS={

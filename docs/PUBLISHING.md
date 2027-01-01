@@ -14,10 +14,11 @@ Before every upload, run `node tools/check.cjs`. If it says a check failed, don'
 2. Open the `berbs-games` folder on your computer. Drag the folders `src`, `backend` and `docs` onto the page and press **Commit changes**.
 3. Do it again with everything else in the folder, but without `games`. If you see a folder called `.git`, leave that one out too.
 4. On github.com, open the folder `games`, then **Add file** and **Upload files** again. Drag everything from your own `games` folder onto the page, but without `pool24z`.
-5. On github.com, open `games` and then `pool24z`. Upload the folder `src` from your own `games/pool24z` there, and after that everything else in `games/pool24z`, but without `SOLUTIONS.md`. That list would give the secrets away.
-6. Wait a minute or two and reload the site with Ctrl+F5.
+5. On github.com, open `games`, `pool24z` and then `src`. From your own `games/pool24z/src`, upload the folders `show` and `chaos` there, and after that everything else in `src`.
+6. Go back to `games/pool24z` on github.com. Upload everything else from your own `games/pool24z`, but without `src` and without `SOLUTIONS.md`. That list would give the secrets away.
+7. Wait a minute or two and reload the site with Ctrl+F5.
 
-It takes five rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are more than 300.
+It takes six rounds because GitHub accepts [100 files at once](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), and there are more than 400.
 
 In a hurry? `index.html`, `admin.html` and the folder `games/pool24z` are the complete site. Upload the rest soon after, because the next update is built from it.
 

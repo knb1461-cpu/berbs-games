@@ -5,7 +5,7 @@ This file says what is done, what is not, and how the new parts fit together. A 
 ## Rules for this update
 
 - Work on the branch `beta/pool24z-chaos`. Nothing is pushed, merged or published without a clear yes.
-- No HTML file is changed: not `index.html` of the website, not `games/pool24z/index.html`. The builder leaves the page alone.
+- HTML files are only changed after a clear yes. On January 1, 2027 the owner allowed the changes to `games/pool24z/index.html` (build number and description) and to the main `index.html` (card and news). The builder of the game still leaves its page alone.
 - Other games stay as they are. No standalone page. No birds.
 - Saves keep their key `pool24z.save.1` and version 1. New things live in `more`. Before the first change the old save is copied to `pool24z.save.1.before-chaos`.
 - The track `zone-backrooms.mp3` plays only on loading screens.
@@ -142,14 +142,13 @@ January 1, 2027, in an invisible Chrome on the same computer as in [TEST-REPORT.
 
 ## Known issues
 
-- `games/pool24z/index.html` still asks for the old build number (`?b=202612301`). After publishing, returning players could get old files from their browser until that number changes. That is an HTML change and needs permission.
-- The card and the news in the menu of the website still describe the old version. Changing them rebuilds the main `index.html`, which also needs permission.
+- `admin.html`, the page for the owner, still shows version 0.1. It holds its own copy of the list of games and news and was not part of the permission. Until it is rebuilt with `node tools/build.cjs`, `tools/check.cjs` reports it as old.
 - Anybody could download the six songs once the game is published. The rights to them have to be cleared first.
 
 ## What is left
 
 1. Photos of Kristoff's room, without private messages, documents or names in them. Then the layout can be finished.
-2. Permission for the two HTML changes above
+2. Permission to rebuild `admin.html` too
 3. Repeat the tests marked as not repeated, and explain the two open ones
 4. A try on a real Chromebook
 5. Publishing, only after a clear yes

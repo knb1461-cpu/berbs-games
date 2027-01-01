@@ -67,6 +67,6 @@ The commands need [Node.js](https://nodejs.org) 22 or newer and nothing else. Pl
 | 1 | Launcher: menu, game cards, clock, announcements, themes, save guard, backups | Beta. [Report](docs/PHASE-1.md) |
 | 2 | Accounts, cloud saves, achievements, feedback box, admin dashboard | Beta. Built, but off until a server is connected. [Report](docs/PHASE-2.md) |
 | Games update | Table Tennis, Roll a Username for everybody, ten better mini games, Drift RNG! 2.0 | Beta. [Report](docs/GAMES-UPDATE.md) |
-| pool24z | A 3D pool game with five ways to play, seven rooms and 30 secrets | Beta. [Test report](games/pool24z/TEST-REPORT.md) |
+| pool24z | A 3D pool game with five ways to play, 35 maps and 30 secrets | Beta. [Test report](games/pool24z/TEST-REPORT.md) |
 | 3 to 8 | Skate Life, Airport Tycoon, 3D Chess, Restaurant Job Simulator, Arena Shooter, Berb OS | Not started. Shown as Coming soon |
 | 9 | More multiplayer, speed, polish | Not started |

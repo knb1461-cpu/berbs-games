@@ -1,14 +1,14 @@
 {
-  "updated": "2026-12-30T00:00:00-08:00",
+  "updated": "2027-01-01T00:00:00-08:00",
   "announcements": [
     {
-      "id": "pool24z-2026-12",
+      "id": "pool24z-chaos-2027-01",
       "type": "release",
       "icon": "party",
-      "title": "New game: pool24z",
-      "message": "3D pool with five ways to play and 30 secrets.",
-      "publishAt": "2026-12-30T00:00:00-08:00",
-      "expiresAt": "2027-01-20T00:00:00-08:00",
+      "title": "pool24z: The Massive Chaos Update",
+      "message": "79 events in China Mode, 35 maps and a radio.",
+      "publishAt": "2027-01-01T00:00:00-08:00",
+      "expiresAt": "2027-01-22T00:00:00-08:00",
       "dismissible": true,
       "link": { "label": "What is in it", "to": "#/whats-new/pool24z" }
     },

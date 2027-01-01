@@ -2,6 +2,29 @@
   "launcher": { "version": "2.3", "channel": "beta", "build": "2026.12.30.1" },
   "updates": [
     {
+      "id": "pool24z-0.2", "game": "pool24z", "title": "pool24z 0.2: The Massive Chaos Update", "version": "0.2", "build": "2027.01.01.1", "date": "2027-01-01",
+      "added": [
+        "China Mode is a whole match now, and 79 events try to get in the way. You decide how wild it gets, from 0 to 200 percent",
+        "28 new maps, 35 in all. Seven of them are Backrooms, and two are secret",
+        "Six soundtracks and 24Z FM, a radio with its own player",
+        "The whole game works with the keyboard alone, and every key can be changed",
+        "New cues, ball sets, cloths, tables, pockets, lights, decals and effects",
+        "42 achievements, $50 for coming back each day, and a new loading screen",
+        "Five picture qualities from Potato to Ultra, bigger text, and marks for color blindness"
+      ],
+      "changed": [
+        "Prices are much lower, and new players start with $250. Your coins, items and secrets stay as they are",
+        "The old China Mode is called Break Show now. You find it where China Mode starts"
+      ],
+      "fixed": [
+        "Very loud moments are no longer distorted"
+      ],
+      "known": [
+        "Multiplayer is not part of this version. In the game it has a padlock and says Coming Soon",
+        "Nobody has tried it on a real Chromebook yet. If it is slow there, choose the quality Low or Potato in its settings"
+      ]
+    },
+    {
       "id": "pool24z-0.1", "game": "pool24z", "title": "New: pool24z", "version": "0.1", "build": "2026.12.30.1", "date": "2026-12-30",
       "added": [
         "A pool game in real 3D. The mouse alone is enough to play it, and so is the keyboard",

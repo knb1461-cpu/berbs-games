@@ -1,11 +1,11 @@
-/* pool24z 0.1 beta, build 2026.12.30.1. Made from games/pool24z/src by build.cjs: change the files there. */
+/* pool24z 0.2 beta, build 2027.01.01.1. Made from games/pool24z/src by build.cjs: change the files there. */
 (()=>{'use strict';
-const BUILD='202612311';
+const BUILD='202701011';
 const defs={},made={};const def=(n,f)=>{defs[n]=f},$=n=>made[n]||(made[n]=defs[n]?defs[n]():(()=>{throw new Error('missing '+n)})());
 const P=globalThis.POOL24Z={add(name,f){f(def,$);waits[name]&&waits[name]($(name+'.js'))},load(name,turn){return new Promise((yes,no)=>{waits[name]=yes;const s=document.createElement('script');s.src='parts/'+name.split('/').pop()+'.js?b='+BUILD+(turn?'&t='+turn:'');s.onerror=()=>{s.remove();no(new Error('not loaded: '+name))};document.head.append(s)})}},waits={};
 def('data.js',()=>{
-const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.30.1',update:'The Massive Chaos Update',rev:'2026.12.31.1'};
-const CHANGES=[{version:'The Massive Chaos Update',date:'December 31, 2026',list:['China Mode is now a whole match with 33 chaos events. The three breaks are still there as Break Show','28 new maps, among them seven Backrooms and two secret ones','Six soundtracks with 24Z FM, the radio','Every key can be changed, and the whole game works without a mouse','Cheaper shop, new cues, ball sets, tables, pockets, lights, decals and effects','Achievements, a raised cue for curved shots, and two more lessons']},{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
+const GAME={title:'pool24z',version:'0.2',stage:'beta',build:'2027.01.01.1',update:'The Massive Chaos Update',rev:'2027.01.01.1'};
+const CHANGES=[{version:'0.2 beta: The Massive Chaos Update',date:'January 1, 2027',list:['China Mode is now a whole match with 33 chaos events. The three breaks are still there as Break Show','28 new maps, among them seven Backrooms and two secret ones','Six soundtracks with 24Z FM, the radio','Every key can be changed, and the whole game works without a mouse','Cheaper shop, new cues, ball sets, tables, pockets, lights, decals and effects','Achievements, a raised cue for curved shots, and two more lessons']},{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
 const PHYSICS={
 step:1/120,              // the fixed time step
 gravity:9.81,

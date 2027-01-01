@@ -27,7 +27,7 @@ const KEY='pool24z.save.1',js=JSON.stringify,HERE="!!document.querySelector('#sc
   let g;
   await t('Play opens it in a tab of its own, ready for the keyboard, and the menu stays where it is',async()=>{
     await go('#/home');await home.eval('localStorage.removeItem('+js('berbs.games.recent')+');1');await home.click('.shelf.main [data-game=pool24z] .btn');g=await b.waitPage(p=>p!==home&&p.eval("document.title==='pool24z | Berb\\'s Games'"));await g.size(1366,768);
-    await g.until(HERE,30000);await on(g,'welcome');t.same(await g.eval("[document.querySelector('#playerTitle').textContent,document.activeElement.tagName,document.querySelector('#screen').dataset.wait===undefined,location.hash]"),['pool24z 0.1 beta','IFRAME',true,'#pool24z']);
+    await g.until(HERE,30000);await on(g,'welcome');t.same(await g.eval("[document.querySelector('#playerTitle').textContent,document.activeElement.tagName,document.querySelector('#screen').dataset.wait===undefined,location.hash]"),['pool24z 0.2 beta','IFRAME',true,'#pool24z']);
     t.same(await g.game('[document.fullscreenEnabled,innerWidth,innerHeight,document.documentElement.scrollHeight<=innerHeight]'),[true,1366,716,true],'full screen, and the room under the bar');
     await home.until("document.querySelector('#continue .resume')&&document.querySelector('#continue .resume').dataset.game==='pool24z'");t.same(await home.eval('location.hash'),'#/home');t.same(await save(home),null,'saved something before anything was played');
   });

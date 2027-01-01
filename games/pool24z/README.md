@@ -1,4 +1,4 @@
-# pool24z 0.1 beta
+# pool24z 0.2 beta
 
 A 3D pool game for the browser, made for Chromebooks and Windows PCs. Five ways to play, 35 maps, a shop, a radio, 42 achievements and 30 hidden secrets.
 
