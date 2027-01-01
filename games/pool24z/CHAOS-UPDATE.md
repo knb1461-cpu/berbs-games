@@ -5,7 +5,7 @@ This file says what is done, what is not, and how the new parts fit together. A 
 ## Rules for this update
 
 - Work on the branch `beta/pool24z-chaos`. Nothing is pushed, merged or published without a clear yes.
-- HTML files are only changed after a clear yes. On January 1, 2027 the owner allowed the changes to `games/pool24z/index.html` (build number and description) and to the main `index.html` (card and news). The builder of the game still leaves its page alone.
+- HTML files are only changed after a clear yes. On January 1, 2027 the owner allowed the changes to `games/pool24z/index.html` (build number and description) to the main `index.html` (card and news), and to `admin.html` (the same list of games and news). The builder of the game still leaves its page alone.
 - Other games stay as they are. No standalone page. No birds.
 - Saves keep their key `pool24z.save.1` and version 1. New things live in `more`. Before the first change the old save is copied to `pool24z.save.1.before-chaos`.
 - The track `zone-backrooms.mp3` plays only on loading screens.
@@ -138,17 +138,15 @@ January 1, 2027, in an invisible Chrome on the same computer as in [TEST-REPORT.
 - A real Chromebook, a phone, Firefox, Safari. The speed of the Potato setting was not measured.
 - GitHub Pages itself, because nothing is published.
 - Memory after many China matches
-- `tools/check.cjs` and the cloud saves (`cloud-pool`) with the final files
+- The cloud saves (`cloud-pool`) with the final files. The quick check `tools/check.cjs` passes
 
 ## Known issues
 
-- `admin.html`, the page for the owner, still shows version 0.1. It holds its own copy of the list of games and news and was not part of the permission. Until it is rebuilt with `node tools/build.cjs`, `tools/check.cjs` reports it as old.
 - Anybody could download the six songs once the game is published. The rights to them have to be cleared first.
 
 ## What is left
 
 1. Photos of Kristoff's room, without private messages, documents or names in them. Then the layout can be finished.
-2. Permission to rebuild `admin.html` too
-3. Repeat the tests marked as not repeated, and explain the two open ones
-4. A try on a real Chromebook
-5. Publishing, only after a clear yes
+2. Repeat the tests marked as not repeated, and explain the two open ones
+3. A try on a real Chromebook
+4. Publishing, only after a clear yes
