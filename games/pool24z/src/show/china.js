@@ -4,7 +4,7 @@ import {CHINA,GAME} from '../data.js';
 import {newSeed} from '../math.js';
 import {rack,HEAD,FOOT,R} from '../table.js';
 import {Sim} from '../physics.js';
-import {payChina} from '../save.js';
+import {payBreaks} from '../save.js';
 import {Session} from '../session.js';
 import {fmt} from '../ui.js';
 import {BOARD} from './things.js';
@@ -90,7 +90,7 @@ export class China extends Session{
     const last=this.run.over;pointsCard(this.ui,{round:this.run.round,of:CHINA.breaks,points:this.points,buttons:[[last?'Results':'Next break',()=>this.go(),'main','next'],['Replay',()=>this.openReel(),'','replay'],['Highlight',()=>this.openReel({clip:true}),'','tall']],key:e=>{if(e.key==='Escape'){this.app.pause();return true}return false}});
   }
   finish(){
-    const r=this.run,app=this.app,s=app.save,best=s.data.best.china,record=r.hits>0&&r.score>best;this.done=true;this.step='end';this.paid={...s.pay(r.id,payChina({hits:r.hits,skill:r.skill})),record,best};
+    const r=this.run,app=this.app,s=app.save,best=s.data.best.china,record=r.hits>0&&r.score>best;this.done=true;this.step='end';this.paid={...s.pay(r.id,payBreaks({hits:r.hits,skill:r.skill})),record,best};
     if(this.paid.paid){s.data.stats.china++;if(record)s.data.best.china=r.score}s.write();app.sound.play(record||r.hits===3?'win':r.hits?'coin':'lose');this.results();
   }
   results(){

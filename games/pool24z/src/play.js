@@ -9,6 +9,7 @@ import {Film,LEAD} from './replay.js';
 
 export const MINT=[127,227,196],HOT=[255,106,43],GOLD=[255,196,60];   // gold: what a ball really did
 const GAP=.0085,DRAW=.3,STEEP=deg(42);
+export const MOST=deg(60);                                            // how far somebody can raise the back of the cue
 
 // Balls in the return: they roll in from the right and line up behind the little window, numbers to the front.
 export function inTray(sim,list,i,clock){
@@ -33,7 +34,7 @@ export const strokeGap=(t,power)=>{const back=GAP+DRAW*power*.9+.02,hit=.14-.07*
 export class Play{
   constructor(app){
     this.app=app;this.sim=new Sim();this.tick=new Ticker(this.sim);this.probe=new Sim();this.probe.lite=true;this.rolled=[];this.films=[];this.clock=0;this.steep=deg(3);
-    this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.until=null;this.line=null;this.key='';this.paths=null;
+    this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.tilt=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.until=null;this.line=null;this.key='';this.paths=null;
   }
   // ── the balls ──
   // face: the numbers look up and to the front, so everybody can tell the balls apart
@@ -50,7 +51,7 @@ export class Play{
   // ── a turn ──
   // o: {hand: false, 'any' or 'kitchen', legal: numbers, eight: must a pocket be called?, cue: id, keep: leave the aim}
   turn(o){
-    this.who=o;this.legal=o.legal||null;this.call=!!o.eight;this.pocket=-1;this.cueId=o.cue||'maple';this.pulled=0;this.key='';this.hand=o.hand||false;if(!this.pin){this.side=0;this.up=0}
+    this.who=o;this.legal=o.legal||null;this.call=!!o.eight;this.pocket=-1;this.cueId=o.cue||'maple';this.pulled=0;this.key='';this.hand=o.hand||false;if(!this.pin){this.side=0;this.up=0;this.tilt=0}
     if(o.hand){this.pick()}else{this.phase='aim';if(!o.keep)this.faceNearest()}
   }
   // Takes the cue ball into the hand
@@ -65,6 +66,8 @@ export class Play{
   aimAt(x,z){const s=this.sim,dx=x-s.x[0],dz=z-s.z[0];if(Math.hypot(dx,dz)>s.r[0]*.9)this.angle=Math.atan2(dz,dx)}
   nudge(a){if(this.phase==='aim')this.angle=wrap(this.angle+a)}
   spin(side,up){const l=Math.hypot(side,up),k=l>P.tipLimit?P.tipLimit/l:1;this.side=side*k;this.up=up*k}
+  // The back of the cue, up to 60 degrees
+  lean(a){this.tilt=clamp(a,0,MOST)}
   pull(p){if(this.phase!=='aim'&&this.phase!=='pull')return;this.phase='pull';this.pulled=clamp(p,0,1)}
   letGo(){if(this.phase!=='pull')return false;const p=this.pulled;this.charge=0;if(p<.03){this.cancel();return false}return this.shoot(p)}
   cancel(){if(this.phase==='pull'){this.phase='aim';this.pulled=0;this.charge=0;return true}return false}
@@ -73,13 +76,13 @@ export class Play{
   shoot(power=this.power){
     if(!this.aiming)return false;if(this.call&&this.pocket<0){this.cancel();this.app.needPocket&&this.app.needPocket();return false}
     if(this.app.mayShoot&&this.app.mayShoot()===false){this.cancel();return false}
-    this.shot={angle:this.angle,power:clamp(power,.03,1),side:this.side,up:this.up,pocket:this.pocket};this.gap0=Math.max(this.gap||GAP,GAP+.02);this.phase='stroke';this.t=0;return true;
+    this.shot={angle:this.angle,power:clamp(power,.03,1),side:this.side,up:this.up,tilt:this.tilt,pocket:this.pocket};this.gap0=Math.max(this.gap||GAP,GAP+.02);this.phase='stroke';this.t=0;return true;
   }
   // A shot somebody else planned: turn the cue there, draw it back, shoot. fast: without the show.
-  auto(cmd,{fast=false}={}){this.plan=cmd;this.phase='show';this.t=0;this.from=this.angle;this.fast=fast;this.pocket=cmd.pocket??-1;this.side=0;this.up=0}
+  auto(cmd,{fast=false}={}){this.plan=cmd;this.phase='show';this.t=0;this.from=this.angle;this.fast=fast;this.pocket=cmd.pocket??-1;this.side=0;this.up=0;this.tilt=0}
   hit(){
     const c=this.shot,s=this.sim;this.film=new Film(s,c,{cue:this.cueId,rolled:this.rolled.map(b=>({id:b.id,t:-99})),steep:this.steep,clock:this.clock});
-    s.strike(c.angle,cueSpeed(c.power),c.side,c.up);this.heard=0;this.tick.sync();this.phase='roll';this.t=0;this.quiet=0;this.where=[s.x[0],s.z[0]];this.paths=this.wantPaths?{cue:[[s.x[0],s.z[0]]],ball:[],id:0}:null;this.app.struck&&this.app.struck(c);
+    s.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);this.heard=0;this.tick.sync();this.phase='roll';this.t=0;this.quiet=0;this.where=[s.x[0],s.z[0]];this.paths=this.wantPaths?{cue:[[s.x[0],s.z[0]]],ball:[],id:0}:null;this.app.struck&&this.app.struck(c);
   }
   // ── time ──
   // until(sim): asked after every step of a rolling shot. If it says yes, the clock stops at exactly this step, on every computer.
@@ -94,7 +97,7 @@ export class Play{
     }else if(this.phase==='roll'){
       this.t+=dt;let n=0;this.tick.run(dt,()=>{this.film.step(s);if(this.paths&&++n%2===0)this.trace();return !(this.until&&this.until(s))});this.listen();if(this.phase!=='roll')return;
       if(this.t>38)for(let i=0;i<16;i++)if(s.state[i]===MOVING&&(this.t>48||Math.hypot(s.vx[i],s.vz[i])<.02))s.rest(i);
-      if(!s.busy){this.quiet+=dt;if(this.quiet>.32){this.phase='off';if(!this.pin){this.side=0;this.up=0}this.film.end(s.log);this.films.push(this.film);if(this.films.length>2)this.films.shift();const f=this.after;f&&f(s.log,this.shot,this.film)}}
+      if(!s.busy){this.quiet+=dt;if(this.quiet>.32){this.phase='off';if(!this.pin){this.side=0;this.up=0;this.tilt=0}this.film.end(s.log);this.films.push(this.film);if(this.films.length>2)this.films.shift();const f=this.after;f&&f(s.log,this.shot,this.film)}}
     }
     const see=this.aiming||this.phase==='show'||this.phase==='stroke'||(this.phase==='roll'&&this.t<.12);this.alpha=clamp(this.alpha+(see?dt*6:-dt*4.5),0,1);
   }
@@ -104,9 +107,9 @@ export class Play{
   // ── what the aim promises ──
   // The first contact, a short line for the ball, and roughly where the cue ball goes. Worked out with only these two balls.
   promise(long=1){
-    const s=this.sim,key=[this.angle.toFixed(5),this.power.toFixed(2),this.side.toFixed(2),this.up.toFixed(2),s.x[0].toFixed(4),s.z[0].toFixed(4),long,s.r[0]].join();if(key===this.key)return this.line;this.key=key;if(s.fx)return this.line=this.trail(long);
+    const s=this.sim,key=[this.angle.toFixed(5),this.power.toFixed(2),this.side.toFixed(2),this.up.toFixed(2),this.tilt.toFixed(2),s.x[0].toFixed(4),s.z[0].toFixed(4),long,s.r[0]].join();if(key===this.key)return this.line;this.key=key;if(s.fx||this.tilt*Math.abs(this.side)>.03)return this.line=this.trail(long);
     const h=look(s,s.x[0],s.z[0],this.angle),g=this.probe,o=this.line={...h,cue:[],obj:null,legal:h.ball<0||!this.legal||this.legal.includes(h.ball)};
-    for(let i=0;i<16;i++)g.take(i);g.r.set(s.r);g.m.set(s.m);g.wall.set(s.wall);g.put(0,s.x[0],s.z[0]);if(h.ball>0)g.put(h.ball,s.x[h.ball],s.z[h.ball]);g.fx=null;g.strike(this.angle,cueSpeed(this.power),this.side,this.up);
+    for(let i=0;i<16;i++)g.take(i);g.r.set(s.r);g.m.set(s.m);g.wall.set(s.wall);g.put(0,s.x[0],s.z[0]);if(h.ball>0)g.put(h.ball,s.x[h.ball],s.z[h.ball]);g.fx=null;g.strike(this.angle,cueSpeed(this.power),this.side,this.up,this.tilt);
     let met=-1,went=0,px=0,pz=0;const reach=.56*long;for(let n=0;n<1400&&g.on(0)&&g.busy;n++){
       const v=[g.vx[0],g.vz[0]];g.step();if(met<0){if(g.log.some(e=>e.type==='hit'||e.type==='rail'||e.type==='jaw')){met=n;o.cue.push([h.x,h.z]);px=h.x;pz=h.z;if(h.ball>0){const l=Math.hypot(g.vx[h.ball],g.vz[h.ball]);if(l>.001)o.obj=this.short([g.vx[h.ball]/l,g.vz[h.ball]/l,clamp(l/Math.hypot(...v)*.5,.08,.42)*long],h.ball)}}continue}
       const x=g.x[0],z=g.z[0],d=Math.hypot(x-px,z-pz);if(d>.02){went+=d;o.cue.push([x,z]);px=x;pz=z;if(went>reach)break}if(n-met>130)break;
@@ -117,7 +120,7 @@ export class Play{
   short(o,i){const s=this.sim,l=look(s,s.x[i],s.z[i],Math.atan2(o[1],o[0]),{r:s.r[i],skip:i});o[2]=Math.max(.012,Math.min(o[2],l.t-.004));return o}
   // With a twist on the table a straight line would lie. So the cue ball rolls on a copy until it touches something.
   trail(long){
-    const s=this.sim,g=this.probe,h={x:s.x[0],z:s.z[0],t:0,ball:-1,cue:[],obj:null,legal:true,lead:[[[s.x[0],s.z[0]]]]};g.copy(s);g.strike(this.angle,cueSpeed(this.power),this.side,this.up);let met=false,went=0,px=s.x[0],pz=s.z[0],after=0;
+    const s=this.sim,g=this.probe,h={x:s.x[0],z:s.z[0],t:0,ball:-1,cue:[],obj:null,legal:true,lead:[[[s.x[0],s.z[0]]]]};g.copy(s);g.strike(this.angle,cueSpeed(this.power),this.side,this.up,this.tilt);let met=false,went=0,px=s.x[0],pz=s.z[0],after=0;
     for(let n=0;n<1100&&g.on(0)&&g.busy;n++){
       const from=g.log.length,sp=Math.hypot(g.vx[0],g.vz[0]);g.step();
       if(!met){
@@ -130,15 +133,15 @@ export class Play{
   }
   // The whole shot with all balls, for Practice
   forecast(power=this.power){
-    const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
-    const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
+    const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2),this.tilt.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
+    const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up,this.tilt);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
     for(let n=0;n<1500&&g.busy;n++){g.step();if(n%4===0){if(g.on(0))o.cue.push([g.x[0],g.z[0]]);if(!o.id){const h=g.log.find(e=>e.type==='hit'&&e.a===0);if(h)o.id=h.b}if(o.id&&g.on(o.id))o.ball.push([g.x[o.id],g.z[o.id]])}}
     o.end=g.on(0)?[g.x[0],g.z[0]]:null;return o;
   }
 
   // ── the picture ──
   poseCue(dt){
-    const s=this.sim,id=this.cueId;if(this.alpha<=0||this.phase==='place')return null;const want=this.aiming||this.phase==='show'?steepness(s,s.x[0],s.z[0],this.angle,this.up):this.steep;this.steep=this.cueWas===undefined?want:mix(this.steep,want,1-Math.exp(-14*dt));this.cueWas=1;
+    const s=this.sim,id=this.cueId;if(this.alpha<=0||this.phase==='place')return null;const want=this.aiming||this.phase==='show'?Math.max(this.tilt,steepness(s,s.x[0],s.z[0],this.angle,this.up)):this.steep;this.steep=this.cueWas===undefined?want:mix(this.steep,want,1-Math.exp(-14*dt));this.cueWas=1;
     let gap=this.gap||0,x=s.x[0],z=s.z[0];if(this.aiming||this.phase==='show'){const p=this.pulled,sway=p>0?0:Math.sin(this.clock*1.7)*.0024;gap=this.gap=mix(this.gap??GAP,GAP+p*DRAW+sway,1-Math.exp(-28*dt))}
     else if(this.phase==='roll'){[x,z]=this.where;gap=-Math.min(.05,this.t*.6)*(this.shot.up<0?.35:1)}
     else if(this.phase==='off')return null;

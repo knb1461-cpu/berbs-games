@@ -5,5 +5,6 @@ export function part(name,turn=0){
   if(have.has(name))return have.get(name);const P=globalThis.POOL24Z,p=P&&P.load?P.load(name,turn):import('./'+name+'.js');have.set(name,p);p.catch(()=>have.delete(name));return p;
 }
 export const ready=name=>have.has(name);
+export const sleeping=ms=>new Promise(r=>setTimeout(r,ms));
 // Numbers packed as text
 export function bytes(text){if(!text)return null;const s=atob(text),o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return o}

@@ -1,4 +1,5 @@
-// Every sound and all music is calculated here, there are no sound files. Three volumes: music, effects, ambience.
+// Every sound is calculated here, there are no sound files. Each family of sounds has its own volume: balls, cue, menu, ambience,
+// special. Music from files comes from radio.js, the little band that is in here plays Crazy and China Mode.
 // Balls sound where they are: left and right follow the camera. Without sound the game says the same things in captions.
 import {clamp,mix,random} from './math.js';
 
@@ -15,29 +16,31 @@ export const TUNES={
   show:{bpm:148,swing:.5,chords:[[38,50,53,57],[38,50,53,58],[36,48,52,55],[41,53,57,60]],scale:[62,65,67,69,72,74],keys:'stab',lead:'',drums:'rush'}
 };
 
+const MENU=new Set(['move','click','back','no','coin','cash','buy','tap']);
 export class Sound{
-  constructor(settings){this.s=settings;this.ctx=null;this.ear=[1,0];this.voices=0;this.last=new Map();this.tune=null;this.room=null;this.oncaption=null;this.rnd=random(24);this.asleep=false}
+  constructor(settings,more){this.s=settings;this.a=more;this.way=null;this.ctx=null;this.ear=[1,0];this.voices=0;this.last=new Map();this.tune=null;this.room=null;this.oncaption=null;this.rnd=random(24);this.asleep=false}
   // Browsers allow sound only after the first click or key
   unlock(){
-    if(this.ctx){if(this.ctx.state==='suspended'&&!this.asleep)this.ctx.resume().catch(()=>{});return}
+    if(!this.opened){this.opened=true;setTimeout(()=>this.onunlock&&this.onunlock(),0)}if(this.ctx){if(this.ctx.state==='suspended'&&!this.asleep)this.ctx.resume().catch(()=>{});return}
     const A=typeof window!=='undefined'&&(window.AudioContext||window.webkitAudioContext);if(!A)return;
     try{
       const c=this.ctx=new A({latencyHint:'interactive'}),bus=(to)=>{const g=c.createGain();g.connect(to);return g};
-      const press=c.createDynamicsCompressor();press.threshold.value=-12;press.ratio.value=5;press.release.value=.18;press.connect(c.destination);this.all=bus(press);this.fx=bus(this.all);this.mu=bus(this.all);this.am=bus(this.all);
+      const press=c.createDynamicsCompressor();press.threshold.value=-12;press.ratio.value=5;press.release.value=.18;press.connect(c.destination);this.all=bus(press);this.fx=bus(this.all);this.mu=bus(this.all);this.am=bus(this.all);this.balls=bus(this.all);this.cue=bus(this.all);this.menu=bus(this.all);
       const n=c.sampleRate*2,b=this.noise=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=this.rnd()*2-1;
       // a small room: a short tail for clacks and music
       const l=Math.round(c.sampleRate*1.3),ir=c.createBuffer(2,l,c.sampleRate);for(let k=0;k<2;k++){const q=ir.getChannelData(k);for(let i=0;i<l;i++)q[i]=(this.rnd()*2-1)*(1-i/l)**3.4*(i<200?i/200:1)}this.hall=c.createConvolver();this.hall.buffer=ir;const wet=c.createGain();wet.gain.value=.16;this.hall.connect(wet);wet.connect(this.all);
-      const r=this.rollSrc=c.createBufferSource();r.buffer=b;r.loop=true;this.rollF=c.createBiquadFilter();this.rollF.type='bandpass';this.rollF.frequency.value=340;this.rollF.Q.value=.8;this.rollG=c.createGain();this.rollG.gain.value=0;r.connect(this.rollF);this.rollF.connect(this.rollG);this.rollG.connect(this.fx);r.start();
+      const r=this.rollSrc=c.createBufferSource();r.buffer=b;r.loop=true;this.rollF=c.createBiquadFilter();this.rollF.type='bandpass';this.rollF.frequency.value=340;this.rollF.Q.value=.8;this.rollG=c.createGain();this.rollG.gain.value=0;r.connect(this.rollF);this.rollF.connect(this.rollG);this.rollG.connect(this.balls);r.start();
       this.levels();if(this.wantTune)this.music(this.wantTune);if(this.room)this.ambience(this.room);
     }catch{this.ctx=null}
   }
-  levels(){if(!this.ctx)return;const s=this.s,t=this.ctx.currentTime,set=(g,v)=>g.gain.setTargetAtTime(v,t,.04);set(this.all,s.muted?0:.9);set(this.fx,s.effects**1.5*1.25);set(this.mu,(this.hush?0:1)*s.music**1.5*.5);set(this.am,s.ambience**1.5*.6)}
+  levels(){if(!this.ctx)return;const a=this.a(),t=this.ctx.currentTime,set=(g,v)=>g.gain.setTargetAtTime(v,t,.04);set(this.all,this.s.muted?0:a.master*1.1);set(this.fx,a.special**1.2*1.5);set(this.balls,a.balls**1.2*1.15);set(this.cue,a.cue**1.2*1.2);set(this.menu,a.menu**1.2*1.9);set(this.mu,this.song());set(this.am,a.ambience**1.2*1.3)}
+  song(){const a=this.a();return this.hush||a.muteMusic?0:a.music**1.2*.95}
   sleep(on){this.asleep=on;if(!this.ctx)return;if(on)this.ctx.suspend().catch(()=>{});else this.ctx.resume().catch(()=>{})}
   say(text){if(text&&this.oncaption)this.oncaption(text)}
   get on(){return !!this.ctx&&this.ctx.state==='running'&&!this.s.muted}
 
   // ── small building blocks ──
-  out(pan=0,gain=1,bus=this.fx,wet=0){const c=this.ctx,g=c.createGain();g.gain.value=gain;let to=g;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-.9,.9);g.connect(p);to=p}to.connect(bus);if(wet&&this.hall){const w=c.createGain();w.gain.value=wet;to.connect(w);w.connect(this.hall)}return g}
+  out(pan=0,gain=1,bus=this.way||this.fx,wet=0){const c=this.ctx,g=c.createGain();g.gain.value=gain;let to=g;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-.9,.9);g.connect(p);to=p}to.connect(bus);if(wet&&this.hall){const w=c.createGain();w.gain.value=wet;to.connect(w);w.connect(this.hall)}return g}
   tone(f,{t=0,d=.2,g=.2,type='sine',to=0,pan=0,a=.002,bus,wet=0,det=0,cut=0}={}){
     if(!this.on||this.voices>70)return;const c=this.ctx,at=c.currentTime+t,o=c.createOscillator(),e=c.createGain(),end=this.out(pan,1,bus,wet);o.type=type;o.frequency.setValueAtTime(f,at);if(to)o.frequency.exponentialRampToValueAtTime(Math.max(8,to),at+d);o.detune.value=det;
     e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(g,at+a);e.gain.exponentialRampToValueAtTime(.0001,at+a+d);if(cut){const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=cut;o.connect(f2);f2.connect(e)}else o.connect(e);e.connect(end);o.start(at);o.stop(at+a+d+.03);this.voices++;o.onended=()=>{this.voices--;end.disconnect()};
@@ -50,8 +53,9 @@ export class Sound{
 
   // ── the table ──
   // One entry of the physics log
-  hear(e){
-    if(!this.on)return;const p=this.pan(e.x||0,e.z||0),v=e.v||0,now=this.ctx.currentTime;
+  hear(e){if(!this.on)return;this.way=e.type==='cue'?this.cue:['portal','post','train'].includes(e.type)?this.fx:this.balls;this.sound(e);this.way=null}
+  sound(e){
+    const p=this.pan(e.x||0,e.z||0),v=e.v||0,now=this.ctx.currentTime;
     if(e.type==='cue'){const k=clamp(v/7,.08,1);this.hiss(1500+900*k,{d:.016+.012*k,g:.5*k**.7,q:.9,pan:p,wet:.4});this.tone(230-60*k,{d:.05,g:.4*k**.6,to:120,pan:p});this.tone(1150,{d:.02,g:.12*k,type:'triangle',pan:p})}
     else if(e.type==='hit'){
       const key=Math.round(now*160);if(this.last.get('h')===key&&(this.many=(this.many||0)+1)>3)return;if(this.last.get('h')!==key){this.last.set('h',key);this.many=0}
@@ -71,7 +75,7 @@ export class Sound{
 
   // ── signals of the game. Each has a name, and some have a caption. ──
   play(name,o={}){
-    if(o.say)this.say(o.say);if(!this.on)return;const T=(...a)=>this.tone(...a),H=(...a)=>this.hiss(...a),p=o.pan||0,k=o.k??1,t=o.t||0;
+    if(o.say)this.say(o.say);if(!this.on)return;this.way=MENU.has(name)?this.menu:this.fx;const T=(...a)=>this.tone(...a),H=(...a)=>this.hiss(...a),p=o.pan||0,k=o.k??1,t=o.t||0;
     const bell=(f,d=1.4,g=.16,at=0)=>{for(const [m,q] of [[1,1],[2.01,.5],[2.99,.32],[4.2,.2],[5.4,.1]])T(f*m,{t:t+at,d:d/(m**.6),g:g*q*k,pan:p,wet:.6})};
     ({
       move:()=>T(520,{d:.03,g:.05,type:'triangle'}),click:()=>{T(660,{d:.05,g:.1,type:'triangle'});H(2600,{d:.012,g:.1})},back:()=>T(430,{d:.07,g:.09,to:330,type:'triangle'}),no:()=>{T(170,{d:.14,g:.16,type:'square',cut:700});T(150,{t:.09,d:.16,g:.16,type:'square',cut:700})},
@@ -92,7 +96,7 @@ export class Sound{
       bones:()=>{for(let i=0;i<4;i++)T([620,820,700,930][(i+(o.n||0))%4],{t:i*.028,d:.035,g:.17*k,type:'triangle',pan:p})},slip:()=>{T(1700,{d:.5,g:.16,to:340,type:'triangle',pan:p});H(1100,{d:.45,g:.2,q:3,to:600,pan:p})},shoe:()=>{T(210,{d:.07,g:.36*k,to:150,pan:p});H(1300,{d:.04,g:.2*k,pan:p})},ramp:()=>{T(180,{d:.18,g:.16,to:420,type:'square',cut:900,pan:p});H(900,{d:.12,g:.2,pan:p})},
       plop:()=>T(note([62,65,69,72,74,77][(o.n||0)%6]),{t,d:.18,g:.2,type:'triangle',pan:p,wet:.4}),lift:()=>{H(170,{d:1.5,g:.35,q:.8,a:.3});for(let i=0;i<9;i++)H(900,{t:i*.16,d:.03,g:.12,q:3})},ding:()=>bell(1175,1.5,.22),rip:()=>H(1500,{d:.5,g:.5,q:.6,to:3800,a:.05}),creak:()=>{for(let i=0;i<16;i++)T(120+i*6,{t:i*.05,d:.04,g:.12,type:'sawtooth',cut:900})},
       punch:()=>{H(900,{d:.2,g:.6,q:.5});T(110,{d:.3,g:.7,to:45})},fingertap:()=>{T(2350,{d:.05,g:.34,wet:1});H(4600,{d:.01,g:.3})},hop:()=>T(260,{d:.1,g:.16,to:520,type:'triangle'})
-    }[name]||(()=>{}))();
+    }[name]||(()=>{}))();this.way=null;
   }
   // Somebody announces something. You cannot understand it, like in every real station.
   voice(syllables=9,o={}){
@@ -102,7 +106,7 @@ export class Sound{
 
   // ── music: a little band that improvises over four chords ──
   music(name){this.wantTune=name;if(!this.ctx)return;if(!name){this.tune=null;return}if(this.tuneName===name&&this.tune)return;this.tuneName=name;this.tune={...TUNES[name]||TUNES.bay,step:0,at:this.ctx.currentTime+.25,rnd:random(name.length*97+3),last:4,motif:[]}}
-  quiet(on,fast=.03){this.hush=on;if(!this.ctx)return;this.mu.gain.cancelScheduledValues(this.ctx.currentTime);this.mu.gain.setTargetAtTime(on?0:this.s.music**1.5*.5,this.ctx.currentTime,fast)}
+  quiet(on,fast=.03){this.hush=on;if(!this.ctx)return;this.mu.gain.cancelScheduledValues(this.ctx.currentTime);this.mu.gain.setTargetAtTime(this.song(),this.ctx.currentTime,fast)}
   // Called for every picture: writes the next notes a moment ahead
   pump(){
     const m=this.tune;if(!this.on||!m)return;const now=this.ctx.currentTime,q=60/m.bpm/4;if(m.at<now-.5)m.at=now+.1;

@@ -1,4 +1,4 @@
-// What Practice and the six lessons know about shots: layouts, what counts as done, a shot that works, and what a shot did.
+// What Practice and the lessons know about shots: layouts, what counts as done, a shot that works, and what a shot did.
 // No page and no pictures in here, so the tests can play every lesson.
 import {R,HX,HZ,HEAD,POCKETS,RAILS,rack,free} from './table.js';
 import {Sim,cueSpeed} from './physics.js';
@@ -33,7 +33,7 @@ export const PRESETS=[
 // ── what one shot did ──
 // film: the shot as stored for replays. Everything is read from the same simulation that was played.
 export function study(film){
-  const f=facts(film.log),s=new Sim().copy(film.start),c=film.cmd;s.strike(c.angle,cueSpeed(c.power),c.side,c.up);const o={facts:f,spin:null,from:[film.start.x[0],film.start.z[0]],rails:[f.cueRails,f.first?film.log.filter(e=>e.type==='rail'&&e.a===f.first).length:0]};
+  const f=facts(film.log),s=new Sim().copy(film.start),c=film.cmd;s.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);const o={facts:f,spin:null,from:[film.start.x[0],film.start.z[0]],rails:[f.cueRails,f.first?film.log.filter(e=>e.type==='rail'&&e.a===f.first).length:0]};
   if(f.first){while(s.time+P.step<f.firstT)s.step();const v=Math.hypot(s.vx[0],s.vz[0])||1e-6,dx=s.vx[0]/v,dz=s.vz[0]/v,r=s.r[0];o.speed=v;o.dir=[dx,dz];o.spin={roll:(s.wx[0]*dz-s.wz[0]*dx)*r/v,side:s.wy[0]*r/v};o.touch=[f.spot[0],f.spot[1]];const b=f.first;o.object=[film.start.x[b],film.start.z[b]];o.push=unit(o.object[0]-o.touch[0],o.object[1]-o.touch[1])}
   return o;
 }
@@ -67,13 +67,14 @@ export const diamonds=(x,z,digits=1)=>`${((x+HX)/(2*HX)*8).toFixed(digits)} · $
 // Too thick or too thin? Compares where the ball was hit with where it should have been hit for the way u.
 export function thickness(o,u){const d=o.dir,ang=n=>wrap(Math.atan2(n[1],n[0])-Math.atan2(d[1],d[0])),need=ang(u),got=ang(o.push)*Math.sign(need||1),off=got-Math.abs(need);return {off,side:Math.abs(off)<deg(.35)?'right':off<0?'thick':'thin'}}
 
-// ── the six lessons ──
+// ── the lessons ──
 // A step: text, balls, start of the aim, what is shown, and judge(study, end, step) → {ok, say}. demo: a shot that passes.
-const L1=before(2,.4,-10),L2=before(2,.22),L3=before(2,.4),L4=before(2,.8,-15),L6=before(3,.45,-6);
-const A1=shotLine(...L1,2,.4),A2=shotLine(...L2,2,.35,28),A3=shotLine(...L3,2,.4,32),A4=shotLine(...L4,2,.35),A6=shotLine(...L6,3,.45,10);
+const L1=before(2,.4,-10),L2=before(2,.22),L3=before(2,.4),L4=before(2,.8,-15),L6=before(3,.45,-6),L7=before(2,.34,-6);
+const A1=shotLine(...L1,2,.4),A2=shotLine(...L2,2,.35,28),A3=shotLine(...L3,2,.4,32),A4=shotLine(...L4,2,.35),A6=shotLine(...L6,3,.45,10),A7=shotLine(...L7,2,.42,7);
 const potted=(o,id)=>o.facts.pots.find(p=>p.ball===id),miss=o=>!o.facts.first?'You missed the ball completely. Try again.':o.facts.scratch?'The cue ball went in as well. Try a little softer.':'Not in yet. Try again.';
 // Lesson 5: from the ball to the cushion to the pocket. mark: where the ball has to meet the cushion
 const B5={cue:[.519,-.019],ball:[.4,-.44],angle:-1.8376,power:.5,mark:.353};
+const N7=[ball(0,...A7.cue),ball(3,...L7),ball(6,.1,.4),ball(11,.9,.38)];
 export const LESSONS=[
   {name:'Line it up',steps:[
     {text:'Aim until the see-through ball sits on the ring.',near:[.62,-.12],aimOnly:true,balls:[ball(0,...A1.cue),ball(1,...L1)],turn:.13,power:.3,ghost:A1.ghost,pocket:2,demo:{angle:A1.angle,power:.3,side:0,up:0}},
@@ -92,7 +93,17 @@ export const LESSONS=[
   {name:'Finish a rack',steps:[
     {text:'Watch: Regular sinks the cue ball, and that foul gives you ball in hand.',watch:true,legal:[10],balls:[ball(0,-.5,-.1),ball(10,...L6),ball(8,.3,-.36)],foul:{angle:Math.atan2(HZ-.0+.1,.5),power:.42,side:0,up:0}},
     {text:'You have the stripes: put the cue ball down where the 10 is easy, then sink it.',hand:true,balls:[ball(10,...L6),ball(8,.3,-.36)],power:.35,legal:[10],demo:{place:A6.cue,angle:A6.angle,power:.36,side:0,up:0},judge:(o,s)=>{const f=o.facts;if(f.pots.some(p=>p.ball===8))return {ok:false,say:'The 8 went in too early. In a match that loses the rack.'};if(potted(o,10)&&f.first===10)return f.scratch?{ok:false,say:'The 10 is in, but so is the cue ball. That is a foul.'}:{ok:true,say:'Your group is clear.'};return {ok:false,say:f.first===8?'The 8 may not be hit first while you still have a stripe.':miss(o)}}},
-    {text:'Only the 8 is left: click the pocket you want, then sink the 8 in it.',eight:true,balls:[ball(0,.62,.12),ball(8,.3,-.36)],stay:true,power:.35,legal:[8],demo:null,judge:(o,s,q,called)=>{const p=potted(o,8);if(!p)return {ok:false,say:o.facts.scratch?'The cue ball went in. In a match your rival would now have ball in hand.':miss(o)};if(o.facts.scratch)return {ok:false,say:'The 8 is in, but so is the cue ball. That loses a rack.'};return p.pocket===called?{ok:true,say:'That is how you win a rack.'}:{ok:false,say:'The 8 went into another pocket than the one you called. That loses a rack.'}}}]}
+    {text:'Only the 8 is left: click the pocket you want, then sink the 8 in it.',eight:true,balls:[ball(0,.62,.12),ball(8,.3,-.36)],stay:true,power:.35,legal:[8],demo:null,judge:(o,s,q,called)=>{const p=potted(o,8);if(!p)return {ok:false,say:o.facts.scratch?'The cue ball went in. In a match your rival would now have ball in hand.':miss(o)};if(o.facts.scratch)return {ok:false,say:'The 8 is in, but so is the cue ball. That loses a rack.'};return p.pocket===called?{ok:true,say:'That is how you win a rack.'}:{ok:false,say:'The 8 went into another pocket than the one you called. That loses a rack.'}}}]},
+  {name:'No mouse needed',steps:[
+    {text:K=>`Press ${K('ball3')}: the 3 is marked and the aim turns to it.`,near:[.6,0],balls:N7,aim:A7.angle+1.2,power:.35,pass:s=>s.sel===3,well:'That is ball selection. Shift and 1 to 6 are the balls 10 to 15, 0 is the cue ball.'},
+    {text:K=>`Hold ${K('powerUp')} until the power is above 80%, then hold ${K('powerDown')} until it is below 40%.`,near:[.6,0],balls:N7,keep:true,power:.35,pass:s=>{if(s.play.power>.8)s.flagged=true;return s.flagged&&s.play.power<.4},well:'With Shift both go slower.'},
+    {text:K=>`Press ${K('overhead')} to look from above, and once more to come back down.`,balls:N7,keep:true,pass:s=>{if(s.camera==='top')s.flagged=true;return s.flagged&&s.camera!=='top'},well:'C goes through all cameras. J and L turn them.'},
+    {text:K=>`Hold ${K('tiltUp')} to raise the back of the cue above 20°, then hold ${K('tiltDown')} to bring it down again.`,near:[.6,0],balls:N7,keep:true,pass:s=>{if(s.play.tilt>.35)s.flagged=true;return s.flagged&&s.play.tilt<.05},well:'A raised cue with side spin makes the cue ball curve.'},
+    {text:K=>`Now without the mouse: ${K('aimLeft')} and ${K('aimRight')} aim, hold ${K('shoot')} and let go. Sink the 3 in the lit pocket.`,near:[.6,0],balls:N7,keep:true,power:.35,pocket:2,ghost:A7.ghost,demo:{angle:A7.angle,power:.34,side:0,up:0},judge:o=>potted(o,3)?o.facts.scratch?{ok:false,say:'In, but the cue ball fell in too. A little softer.'}:{ok:true,say:'No mouse needed.'}:{ok:false,say:miss(o)}}]},
+  {name:'Fouls and rules',steps:[
+    {text:'You have the solids. Hit a solid ball first, and let any ball touch a cushion after that.',balls:[ball(0,-.5,.08),ball(2,.35,.2),ball(6,.5,-.3),ball(13,.05,.02),ball(9,.75,.05)],aim:.05,power:.4,legal:[2,6],demo:null,judge:o=>{const f=o.facts;if(!f.first)return {ok:false,say:'Nothing was hit. That is a foul.'};if(f.first>8)return {ok:false,say:`The ${f.first} is striped. Hitting it first is a foul.`};if(f.scratch)return {ok:false,say:'A solid first, but the cue ball fell in. That is a scratch, and a foul too.'};return f.pots.length||f.railed.size?{ok:true,say:'A legal shot: your ball first, then a cushion or a pocket.'}:{ok:false,say:'Right ball, but nothing touched a cushion afterwards. That is a foul too.'}}},
+    {text:'Now a foul on purpose: hit a striped ball first.',balls:[ball(0,-.5,.08),ball(2,.35,.2),ball(13,.05,.02),ball(9,.75,.05)],aim:.3,power:.3,legal:[2],demo:null,judge:o=>o.facts.first>8?{ok:true,say:'That is a foul. In a match your rival may now put the cue ball anywhere.'}:{ok:false,say:'That was not a foul on a stripe. Aim at the 13 or the 9.'}},
+    {text:'One more foul: sink the cue ball itself. That is a scratch.',balls:[ball(0,.6,.3),ball(4,-.5,-.2)],aim:-1.2,power:.4,pocket:5,demo:null,judge:o=>o.facts.scratch?{ok:true,say:'Scratch. Ball in hand for your rival, and on the 8 it costs the rack.'}:{ok:false,say:'The cue ball is still there. Send it straight into a pocket.'}}]}
 ];
 function spinJudge(way){return (o,s,q)=>{if(!potted(o,4))return {ok:false,say:miss(o)};if(o.facts.scratch)return {ok:false,say:way>0?'The cue ball ran into the pocket. Softer.':'The cue ball fell in. Try again.'};const l=q.line,d=(s.x[0]-l.ghost[0])*l.u[0]+(s.z[0]-l.ghost[1])*l.u[1];if(d*way>.06)return {ok:true,say:way>0?'That is follow.':'That is draw.'};return {ok:false,say:way>0?'In, but the cue ball stayed. Set the dot higher.':'In, but the cue ball did not come back. Lower, and with more speed.'}}}
 // A shot that sinks this ball from where the cue ball lies now, tried out before it is shown. null: there is no easy one.

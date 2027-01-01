@@ -1,5 +1,6 @@
 'use strict';
-// Puts src/ together into files a normal web page can load: index.html, pool24z.css, pool24z.js, icon.svg and parts/*.js.
+// Puts src/ together into files a normal web page can load: pool24z.css, pool24z.js, icon.svg and parts/*.js. The page itself,
+// index.html, is not made here: it stays exactly as it is. Only tests get their own copy of it.
 //   node games/pool24z/build.cjs           writes the public game
 //   build({test:true, out})                 the same game with its insides open, for tests only. It is never written into the project.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -28,32 +29,14 @@ const P=globalThis.POOL24Z={add(name,f){f(def,$);waits[name]&&waits[name]($(name
 `;
 
 async function build({test=false,out=HERE,write=true}={}){
-  const {GAME}=await import(pathToFileURL(path.join(SRC,'data.js')).href),{favicon}=await import(pathToFileURL(path.join(SRC,'dom.js')).href),files={},core=order(ENTRY),stamp=GAME.build.replace(/\D/g,'');
+  const {GAME}=await import(pathToFileURL(path.join(SRC,'data.js')).href),{favicon}=await import(pathToFileURL(path.join(SRC,'dom.js')).href),files={},core=order(ENTRY),stamp=(GAME.rev||GAME.build).replace(/\D/g,'');
   const body=[];for(const f of core)body.push(await wrap(f));
   files['pool24z.js']=`/* ${GAME.title} ${GAME.version} ${GAME.stage}, build ${GAME.build}. Made from games/pool24z/src by build.cjs: change the files there. */\n(()=>{'use strict';\nconst BUILD='${stamp}';\n${BASE}${body.join('')}${test?`globalThis.INSIDE={get:$};\n`:''}const app=$('main.js').begin();${test?'globalThis.INSIDE.app=app;':''}\n})();\n`;
   for(const p of PARTS()){const list=order(p,new Set(core)),b=[];for(const f of list)b.push(await wrap(f));files['parts/'+path.posix.basename(p)]=`POOL24Z.add('${p.replace(/\.js$/,'')}',(def,$)=>{'use strict';\n${b.join('')}});\n`}
   // The font travels inside of the style sheet, because browsers block font files when the page was opened with a double click.
-  files['pool24z.css']=read('style.css').replace('url(pool24z.ttf)',`url(data:font/ttf;base64,${fs.readFileSync(path.join(SRC,'pool24z.ttf')).toString('base64')})`);files['icon.svg']=favicon()+'\n';
-  files['index.html']=`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${GAME.title}</title>
-<meta name="description" content="${GAME.title}: a 3D pool game for Chromebook and Windows PC. Eight-ball against the computer, a score attack with eight twists, China Mode, practice and lessons.">
-<meta name="theme-color" content="#0b1326">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="pool24z.css?b=${stamp}">
-</head>
-<body>
-<canvas id="table" aria-label="The pool table"></canvas>
-<div id="ui"></div>
-<noscript><p style="padding:2rem;color:#f4ecd8">${GAME.title} is a game made with JavaScript. Please switch it on in your browser.</p></noscript>
-<script src="pool24z.js?b=${stamp}"></script>
-</body>
-</html>
-`;
-  if(write)for(const f in files){const to=path.join(out,f);fs.mkdirSync(path.dirname(to),{recursive:true});fs.writeFileSync(to,files[f])}
+  files['pool24z.css']=['style.css','chaos.css'].filter(f=>fs.existsSync(path.join(SRC,f))).map(read).join('\n').replace('url(pool24z.ttf)',`url(data:font/ttf;base64,${fs.readFileSync(path.join(SRC,'pool24z.ttf')).toString('base64')})`);files['icon.svg']=favicon()+'\n';
+  files['index.html']=fs.readFileSync(path.join(HERE,'index.html'),'utf8');
+  if(write)for(const f in files){const to=path.join(out,f);if(f==='index.html'&&path.resolve(out)===HERE)continue;fs.mkdirSync(path.dirname(to),{recursive:true});fs.writeFileSync(to,files[f])}
   return files;
 }
 module.exports={build};

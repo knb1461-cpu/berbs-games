@@ -1,5 +1,5 @@
 // Crazy: ten shots, fifteen balls, a new twist every three shots. Points and twists are in twists.js, this is the evening around it.
-import {CRAZY} from './data.js';
+import {CRAZY,PAY} from './data.js';
 import {random,newSeed,mix,ease,smooth} from './math.js';
 import {rack,HEAD,R,POCKETS,nearestFree} from './table.js';
 import {twist,setTwist,twistData,clearTwist,closePair,CrazyRun,Fx} from './twists.js';
@@ -23,7 +23,7 @@ export class Crazy extends Session{
   turn(){this.locked=false;this.rested=null;this.still=null;this.set1=false;if(this.run.over){this.finish();return}if(this.run.offer){this.offer();return}if(this.run.twist==='big'){this.grow=0;this.app.sound.play('charge')}else this.aim()}
   aim(){
     const r=this.run,y=this.play;this.mine=true;y.turn({hand:r.hand?(r.shot===0?'kitchen':'any'):false,legal:null,cue:this.gear.cue});
-    if(r.shot===0)this.say('Clear the rack in ten shots, in any order.','',5);
+    if(r.shot===0)this.say(`Ten shots, any order. ${num(PAY.crazy.goal)} points or an empty table win.`,'',5);
   }
 
   // ── choosing a twist ──
@@ -64,7 +64,7 @@ export class Crazy extends Session{
   finish(){
     const r=this.run,app=this.app,s=app.save,best=s.data.best.crazy,record=r.score>best;clearTwist(this.play.sim);this.done=true;const pay=s.pay(r.id,payCrazy({points:r.score,cleared:r.cleared}));
     if(pay.paid){s.data.stats.crazy++;if(record)s.data.best.crazy=r.score;if(r.cleared)app.track('crazyClear',1);app.track('crazyScore',r.score)}s.data.resume=null;s.write();app.sound.play(r.cleared||record?'win':'coin');
-    app.ui.results({over:record?'New personal best':null,title:r.cleared?'Table cleared':'Out of shots',score:num(r.score),text:r.cleared?`Fifteen balls, ${r.shot===1?'one shot':r.shot+' shots'}.`:`${r.down.length} of 15 balls. Personal best: ${num(Math.max(best,r.score))}.`,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),
+    app.ui.results({over:record?'New personal best':null,title:r.cleared?'Table cleared':r.score>=PAY.crazy.goal?'You win':'Out of shots',score:num(r.score),text:r.cleared?`Fifteen balls, ${r.shot===1?'one shot':r.shot+' shots'}.`:`${r.down.length} of 15 balls. Personal best: ${num(Math.max(best,r.score))}.`,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),
       buttons:[['Retry same layout',()=>app.start('crazy',{seed:r.seed}),'main','replay'],['New mix',()=>app.start('crazy',{}),'','play'],['Home',()=>app.leaveTo('home')]]});
   }
 
@@ -76,7 +76,7 @@ export class Crazy extends Session{
   }
   dressScene(o,sim,film){const f=film?sim.fx:this.peek||sim.fx;if(f)o.solid=v=>this.look.solids(v,f,v.time,film?1:this.show1);return o}
   cards(){
-    const r=this.run,t=r.twist&&!r.offer?twist(r.twist):null,left=Math.min(r.until,CRAZY.shots)-r.shot;return {left:{name:'Score',note:`Best ${num(Math.max(r.best,r.score))}`,big:num(r.score),cls:'lit'},mid:{big:String(r.left),text:r.left===1?'shot left':'shots left',dots:Array.from({length:CRAZY.shots},(_,i)=>i<r.shot?'on':'')},right:t?{name:t.name,note:left===1?'last shot':`${left} shots`,text:t.rule,cls:'lit'}:{name:'Twist',note:`${15-r.down.length} balls left`}};
+    const r=this.run,t=r.twist&&!r.offer?twist(r.twist):null,left=Math.min(r.until,CRAZY.shots)-r.shot;return {left:{name:'Score',note:r.score<PAY.crazy.goal?`${num(PAY.crazy.goal)} wins`:`Best ${num(Math.max(r.best,r.score))}`,big:num(r.score),cls:'lit'},mid:{big:String(r.left),text:r.left===1?'shot left':'shots left',dots:Array.from({length:CRAZY.shots},(_,i)=>i<r.shot?'on':'')},right:t?{name:t.name,note:left===1?'last shot':`${left} shots`,text:t.rule,cls:'lit'}:{name:'Twist',note:`${15-r.down.length} balls left`}};
   }
   pauseInfo(){return {text:'Your run is saved after every shot. You can leave and come back later.',restart:'New run',confirm:this.done?null:'This run is not finished. Its points will be lost.'}}
   restart(){this.app.start('crazy',{force:true})}

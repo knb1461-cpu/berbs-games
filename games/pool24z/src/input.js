@@ -1,4 +1,6 @@
 // Mouse, trackpad, finger and keyboard. It only says what the hands do; the running mode (app.stage) decides what it means.
+// What a key means is looked up in keys.js, so everybody can change it.
+import {spell} from './keys.js';
 // A stage may have: hover(p), down(p), drag(p), up(p), drop(), key(event), keyup(event). p: x, y, dx, dy, touch, sx, sy (start)
 export class Hands{
   constructor(app,el){
@@ -12,14 +14,15 @@ export class Hands{
     el.addEventListener('pointercancel',()=>this.drop());el.addEventListener('pointerleave',()=>{p.inside=false});el.addEventListener('contextmenu',e=>e.preventDefault());
     el.addEventListener('wheel',e=>{const s=stage();if(s&&s.wheel){s.wheel(e.deltaY);e.preventDefault()}},{passive:false});
     addEventListener('keydown',e=>{
-      const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
-      if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing&&(k==='z'||k==='y')){const s=app.stage;if(s&&s.undo&&!app.ui.open){s.undo(k==='y'||e.shiftKey?1:-1);e.preventDefault()}return}
-      if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();
-      if(!typing)this.held.add(k);if(app.key(e,k,typing))e.preventDefault();
+      const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key,say=spell(e);
+      if(app.grabKey&&say&&say!=='Shift'){app.grabKey(say);e.preventDefault();return}   // the settings wait for a new key
+      // with Ctrl or Alt only what the game really uses there; everything else belongs to the browser
+      if(e.ctrlKey||e.metaKey||e.altKey){const s=app.stage,a=!typing&&!app.ui.open&&s&&s.places&&app.keys.find(say,s.places());if(a){app.sound.unlock();s.perform(a,e);e.preventDefault()}return}
+      app.sound.unlock();if(!typing){this.held.add(k);app.keys.down(say)}if(app.key(e,k,typing,say))e.preventDefault();
     });
-    addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);const s=stage();if(s&&s.keyup)s.keyup(e,k)});
+    addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);app.keys.up(spell(e)||k);if(k==='Shift')app.keys.up('Shift');const s=stage();if(s&&s.keyup)s.keyup(e,k)});
     addEventListener('blur',()=>this.drop());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.drop()});
   }
   // The window lost the pointer or the focus: nothing may be shot by that
-  drop(){this.id=null;this.p.down=false;this.held.clear();const s=this.app.stage;s&&s.drop&&s.drop()}
+  drop(){this.id=null;this.p.down=false;this.held.clear();this.app.keys.clear();const s=this.app.stage;s&&s.drop&&s.drop()}
 }

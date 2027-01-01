@@ -36,8 +36,8 @@ export class Practice extends Session{
   // Exactly as before the last shot: the balls, the aim, the power and the spin
   reset(){
     const y=this.play,f=y.phase==='roll'?y.film:this.shown;if(!f||y.phase==='stroke'){this.app.sound.play('no');if(!f)this.say('Shoot first. Then R brings everything back.','',3);return}
-    const s=f.start,balls=[];for(let i=0;i<16;i++)if(s.on(i))balls.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)]});const c=f.cmd;this.edit=false;this.put({balls,tray:f.rolled.map(b=>b.id),target:f.target||this.target,task:f.task||null});this.push();
-    this.turn(true);y.angle=c.angle;y.power=c.power;y.spin(c.side,c.up);this.hold();this.app.sound.play('tap');
+    const s=f.start,balls=[];for(let i=0;i<16;i++)if(s.on(i))balls.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)]});const c=f.cmd;this.edit=false;this.sel=-1;this.put({balls,tray:f.rolled.map(b=>b.id),target:f.target||this.target,task:f.task||null});this.push();
+    this.turn(true);y.angle=c.angle;y.power=c.power;y.spin(c.side,c.up);y.lean(c.tilt||0);this.hold();this.app.sound.play('tap');
   }
   setUp(id,quiet){
     const p=PRESETS.find(q=>q.id===id),seed=newSeed(),y=this.play;this.preset=id;y.lay(p.balls(seed),seed,{face:!['rack','break'].includes(id)});y.power=p.power;y.side=0;y.up=p.up||0;this.target=null;this.task=null;this.shown=null;this.last=null;this.plan=null;this.sel=-1;this.edit=false;this.push();if(!quiet){this.app.sound.play('tap');this.turn();y.up=p.up||0;this.say(p.note)}
@@ -102,11 +102,22 @@ export class Practice extends Session{
 
   // ── keys and buttons ──
   ownKey(e,k){
-    if(k==='r'&&!e.repeat){this.reset();return true}if(k==='b'&&!e.repeat){this.mode(!this.edit);return true}if(k==='t'&&!e.repeat){this.circle();return true}if(!this.edit)return false;
-    const d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k],i=this.sel,s=this.play.sim;
+    if(!this.edit||this.app.keys.find(e.shiftKey?'Shift+'+k:k,['practice']))return false;
+    const K=this.app.keys,is=(...l)=>l.some(a=>K.of(a).includes(k)),d=is('spinUp','powerUp')?[0,1]:is('spinDown','powerDown')?[0,-1]:is('spinLeft','aimLeft')?[-1,0]:is('spinRight','aimRight')?[1,0]:null,i=this.sel,s=this.play.sim;
     // along the edges of the table, whichever of them is closest to what the key says on the screen
     if(d){if(i>=0&&s.on(i)){const a=Math.round(this.app.cam.now.yaw/(Math.PI/2))*Math.PI/2,m=e.shiftKey?.001:.01,x=(d[0]*Math.cos(a)-d[1]*Math.sin(a))*m,z=(-d[0]*Math.sin(a)-d[1]*Math.cos(a))*m,[u,w]=nearestFree(s,clamp(s.x[i]+x,-HX+R,HX-R),clamp(s.z[i]+z,-HZ+R,HZ-R),{ball:i});this.carry(i,u,w);this.push('k'+i);this.preset=''}return true}
-    if((k==='Delete'||k==='Backspace')&&i>0){this.remove(i);return true}if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
+    if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
+  }
+  places(){return ['practice','game']}
+  keys(dt){if(!this.edit)super.keys(dt);else{const k=this.app.keys,q=k.axis('camLeft','camRight');if(q)this.yaw+=q*dt*1.5}}
+  perform(a,e={}){if(a.id==='reset'){if(!e.repeat&&!this.paused)this.reset();return true}return super.perform(a,e)}
+  more(a,e){
+    if(e.repeat&&!['undo','redo'].includes(a.id))return true;const s=this.play.sim,i=this.sel;
+    if(a.id==='undo')this.undo(-1);else if(a.id==='redo')this.undo(1);else if(a.id==='edit')this.mode(!this.edit);else if(a.id==='circle')this.circle();
+    else if(a.id==='tableReset'){if(!this.busy)this.setUp(this.preset||'rack')}
+    else if(a.id==='remove'){if(!this.busy){if(i>0&&s.on(i))this.remove(i);else this.say('Choose a ball first: press its number.','',2.5)}}
+    else if(a.id==='spawn'){if(!this.busy){const n=[...Array(15).keys()].map(k=>k+1).find(k=>!s.on(k));if(n){this.toggle(n);this.say(`Ball ${n} is on the table.${this.edit?'':' Shift + B moves balls.'}`,'',2.5)}else this.say('All fifteen balls are on the table.','',2)}}
+    else return false;return true;
   }
   act(name,v){if(name==='confirm'){super.act(name,v);if(this.play.phase==='aim')this.push();return}super.act(name,v)}
   placed(){this.say('')}
@@ -130,7 +141,7 @@ export class Practice extends Session{
         h('select',{'aria-label':'Set up a shot',data:{k:'preset'},onchange:e=>{const v=e.target.value;e.target.blur();if(v&&!this.busy){this.folded=true;this.setUp(v)}}},h('option',{value:'',selected:!this.preset,disabled:!!this.preset},'Your own table'),PRESETS.map(p=>h('option',{value:p.id,selected:p.id===this.preset},p.name))),
         h('div',{class:'grid',role:'group','aria-label':'Balls on the table'},on.map((v,i)=>h('button',{type:'button',data:{k:'b'+(i+1)},class:'pip'+(this.sel===i+1?' at':''),'aria-pressed':String(v),'aria-label':`Ball ${i+1}, ${v?'on the table. Take away':'not on the table. Add'}`,title:v?'Take away':'Add',onclick:e=>{this.toggle(i+1);if(!this.ui.byKeys)e.currentTarget.blur()},onfocus:()=>{if(this.edit&&s.on(i+1))this.sel=i+1}},chip(i+1,{off:!v})))),
         h('div',{class:'two'},b('undo','Undo',()=>this.undo(-1),{icon:'undo',disabled:this.at<=0,title:'Ctrl + Z'}),b('redo','Redo',()=>this.undo(1),{icon:'redo',disabled:this.at>=this.hist.length-1,title:'Ctrl + Y'})),
-        h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
+        h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (Shift + T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
         h('h3',{},'Your layouts'),d.layouts.map((l,i)=>h('div',{class:'slot'},b('l'+i,l?`${i+1}: ${plural(l.balls.filter(q=>q.id).length,'ball')}`:`${i+1}: empty`,()=>this.load(i),{disabled:!l}),b('s'+i,'Save',()=>this.store(i),{'aria-label':`Save the table as layout ${i+1}`}))),
         flip('whole','Show the whole path',this.whole,v=>{this.whole=v;this.plan=null}),flip('marks','Dots on the cue ball',this.marks,v=>{this.marks=v}));
       const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.ui.sideBox.replaceChildren(box);box.scrollTop=y;if(was){const e=box.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}if(!this.fitted){this.fitted=true;this.app.layout()}
@@ -139,7 +150,7 @@ export class Practice extends Session{
   hud(){this.tools();const o=super.hud();if(this.edit)o.hide=['spin','power'];return o}
   cards(){
     const p=PRESETS.find(q=>q.id===this.preset),l=this.last,i=this.sel,s=this.play.sim,out={left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null};
-    if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['Arrow keys','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball: the arrow keys move it a little.'}};
+    if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['W A S D, arrows','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball or press its number. W, A, S, D or the arrow keys move it.'}};
     return {...out,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
   }
   foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push(['Again (R)',()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}

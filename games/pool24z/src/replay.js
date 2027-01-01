@@ -19,7 +19,7 @@ export class Projector{
     const f=this.film;this.t=clamp(t,-LEAD,f.length);const want=Math.max(0,Math.round(this.t/P.step));let key=null;for(const k of f.keys)if(k.stepNo<=want)key=k;
     this.sim.copy(key||f.start);this.n=key?key.stepNo:0;this.struck=!!key;if(!key&&this.t>=0)this.strike();while(this.n<want){this.sim.step();this.n++}this.tick.sync();return this;
   }
-  strike(){const c=this.film.cmd;this.sim.strike(c.angle,cueSpeed(c.power),c.side,c.up);this.struck=true}
+  strike(){const c=this.film.cmd;this.sim.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);this.struck=true}
   // Plays on. Gives back what is heard in this moment.
   run(dt){
     if(!this.playing)return [];const from=this.t,f=this.film;let t=this.t+dt*this.speed;if(t>=f.length){t=f.length;this.playing=false}

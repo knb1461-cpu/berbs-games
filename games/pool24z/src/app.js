@@ -1,6 +1,6 @@
 // The program around the table: start, picture loop, menus, changing rooms and modes. One "stage" is active at a time:
 // the title, the shop, a room visit or a mode. A stage has update(dt), goal(), speed(), scene(dt) and handles the hands.
-import {ITEMS,PAY,MODES,RIVALS} from './data.js';
+import {ITEMS,PAY,MODES,RIVALS,START} from './data.js';
 import {View} from './view.js';
 import {Camera} from './cameras.js';
 import {Bits} from './bits.js';
@@ -14,26 +14,32 @@ import {Normal} from './normal.js';
 import {Secrets} from './secrets.js';
 import {part,bytes} from './parts.js';
 import {h,logo} from './dom.js';
+import {Keys} from './keys.js';
+import {Radio} from './radio.js';
+import {RadioView} from './radioui.js';
 import * as bay from './rooms/bay.js';
 
 export class App{
   constructor(canvas,root,o={}){
     this.canvas=canvas;this.o=o;let store=null;try{store=window.localStorage}catch{}
-    this.save=new Save(store);this.sound=new Sound(this.save.data.settings);this.ui=new UI(this,root);this.sound.oncaption=t=>this.ui.caption(t);this.save.onblocked=()=>this.ui.say('This browser stopped saving. Your progress lasts until you close the page. Settings can copy it.','foul',8);
+    this.save=new Save(store);this.sound=new Sound(this.save.data.settings,()=>this.more.audio);this.ui=new UI(this,root);this.sound.oncaption=t=>this.ui.caption(t);this.save.onblocked=()=>this.ui.say('This browser stopped saving. Your progress lasts until you close the page. Settings can copy it.','foul',8);
     this.cam=new Camera();this.bits=new Bits();this.stage=null;this.hearer=null;this.paused=false;this.slow=[];this.watchers=[];
+    this.keys=new Keys(()=>this.more.controls,()=>this.save.write());
   }
+  // Everything that came with the Massive Chaos Update lies together in the save
+  get more(){return this.save.data.more}
   get data(){return this.save.data}
   get gear(){return this.save.data.gear}
 
   async boot(){
-    this.ui.loading('Chalking the cues',.1);try{await Promise.race([document.fonts.load('40px Pool24','8'),new Promise(r=>setTimeout(r,2500))])}catch{}
-    try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
+    this.radio=new Radio(this);this.ui.fm=new RadioView(this.ui,this.radio);this.sound.onunlock=()=>this.radio.unlock();this.ui.cinema('Chalking the cues');this.ui.loading('The font on the signs',.06);try{await Promise.race([document.fonts.load('40px Pool24','8'),new Promise(r=>setTimeout(r,2500))])}catch{}
+    this.ui.loading('The graphics',.18);await new Promise(r=>setTimeout(r,0));try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
     if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
     this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
-    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.pickQuality();this.settings();
+    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.pickQuality();this.settings();this.ui.loading('Your save and your things',.42);
     addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
     addEventListener('storage',e=>{if(e.key&&e.key.startsWith('pool24z.save'))this.save.refresh()});addEventListener('pointerdown',()=>this.sound.unlock(),true);
-    this.ui.loading('Switching on the lamp',.55);await this.dress(this.gear);this.layout();this.ui.loading('Ready',1);
+    this.ui.loading('The room: '+(ITEMS.rooms.find(r=>r.id===this.gear.room)||{}).name,.55);await new Promise(r=>setTimeout(r,0));await this.dress(this.gear);this.layout();this.ui.loading('Ready',1);
     this.last=performance.now();this.loop=t=>{this.frame(t);if(!this.stop)requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop);
     if(!this.data.welcomed)this.welcome();else this.home();this.ui.loaded();setTimeout(()=>this.view.gpu.lost||this.view.early(),1500);return true;
   }
@@ -53,7 +59,7 @@ export class App{
     v.flats.clear();v.sprites.n=0;const box=v.look().walls,o=c.out(box);v.camera(o);const e=this.sound.ear,yaw=c.now.yaw;e[0]=Math.cos(yaw);e[1]=-Math.sin(yaw);
     const scene=s.scene(dt),bare=s.reel||s.showing;if(this.over)this.over.paint(v,dt,scene);this.bits.paint(v.sprites);v.draw(scene,scene.frame||null);if(s.after)s.after(v,scene);
     if(s.labels&&scene.sim&&!bare)s.labels(scene.sim,scene.at);if(s.hud&&!bare&&(!this.ui.hud.inert||this.ui.hud.hidden))this.ui.play(s.hud());
-    if(!bare||this.paused)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
+    if(!bare||this.paused)this.sound.rolling(this.play.phase==='roll'&&!this.paused?this.play.sim:null);this.sound.pump();this.radio.aiming(!this.paused&&!!s.mine&&(this.play.phase==='aim'||this.play.phase==='pull')&&s.began>1);if(!this.paused)this.sound.life(dt,this.play.phase==='roll'||this.play.phase==='pull');
   }
   // How long do pictures take? Auto makes them smaller step by step until they are smooth, in big steps if they are very slow. When there
   // is time to spare it carefully goes back up, and waits longer each time that was too much.
@@ -72,16 +78,16 @@ export class App{
   layout(){
     if(!this.view)return;const w=innerWidth,h=innerHeight;this.view.resize(w,h,devicePixelRatio||1);this.cam.size(w,h,this.stage&&this.stage.area?this.stage.area():this.ui.area());this.stage&&this.stage.resize&&this.stage.resize();this.ui.place();
   }
-  settings(){const s=this.data.settings,c=document.documentElement.classList;this.cam.motion=s.motion;this.cam.shakes=s.shake;this.sound.s=s;this.sound.levels();c.toggle('still',!s.motion);c.toggle('midnight',s.board==='midnight'&&this.save.found>=20)}
+  settings(){const s=this.data.settings,c=document.documentElement.classList;this.cam.motion=s.motion;this.cam.shakes=s.shake;this.sound.s=s;this.sound.levels();this.radio.levels();c.toggle('marks',this.more.access.marks);c.toggle('big',this.more.access.big);c.toggle('still',!s.motion);c.toggle('midnight',s.board==='midnight'&&this.save.found>=20)}
   changed(k){if(k==='all'){this.settings();this.pickQuality();this.dress(this.gear);this.home();return}if(k==='quality'){this.pickQuality();this.layout()}this.settings()}
-  hidden(on){this.sound.sleep(on);this.last=performance.now();this.slow.length=0;if(on&&this.stage&&this.stage.hud&&!this.ui.open&&this.stage.pauseInfo)this.pause()}
+  hidden(on){this.sound.sleep(on);this.radio.sleep(on);this.last=performance.now();this.slow.length=0;if(on&&this.stage&&this.stage.hud&&!this.ui.open&&this.stage.pauseInfo)this.pause()}
   fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>this.ui.say('This browser does not allow full screen here.'))}
 
   // ── room, balls, cloth ──
   // gear: {balls, cue, cloth, room}. Rooms that are not here yet are loaded, with a way out if that fails.
   async dress(gear,{quiet=false,thin=false}={}){
     const v=this.view,cloth=ITEMS.cloth.find(c=>c.id===gear.cloth)||ITEMS.cloth[0];if(this.worn?.balls!==gear.balls)v.setBalls(gear.balls);if(this.worn?.cloth!==gear.cloth)v.setCloth(cloth.color);const before=this.worn?.room;this.worn={...gear,room:before};
-    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.ui.caps.replaceChildren();this.sound.ambience(m.room);this.sound.music(this.musicName||want);this.stage&&this.stage.moved&&this.stage.moved()}
+    if(before!==gear.room){const want=this.wanted=gear.room,m=await this.fetchRoom(want,quiet,thin);if(!m||this.wanted!==want)return false;this.room=m.room;m.room.s=m.room.state?m.room.state():{};const l=m.light;v.setRoom(m.room,{room:l&&bytes(l.room),top:l&&bytes(l.top),table:l&&bytes(l.table)});this.worn.room=want;this.ui.caps.replaceChildren();this.sound.ambience(m.room);if(this.radio.bandName&&this.radio.bandName!=='show')this.radio.band(this.radio.bandName);this.radio.under(!!m.room.under);this.stage&&this.stage.moved&&this.stage.moved()}
     else if(this.worn.cloth!==this.photographed)v.capture();this.photographed=gear.cloth;return true;
   }
   async fetchRoom(id,quiet,thin){if(id==='bay')return bay;return this.fetchPart('rooms/'+id,'Opening '+(ITEMS.rooms.find(r=>r.id===id)||{}).name,quiet,thin)}
@@ -96,9 +102,9 @@ export class App{
   // ── where to ──
   // make: a stage, or a function that makes one. The old stage tidies up first. Otherwise it would switch off what the new one has just set.
   enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=null;this.stage=typeof make==='function'?make():make;this.paused=false;this.layout()}
-  welcome(){this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+  welcome(){this.radio.go('menu');this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
   home(){
-    this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
+    this.sound.quiet(false);this.radio.go('menu');if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
     if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
     this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
   }
@@ -107,24 +113,26 @@ export class App{
   setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
   async leaveTo(where){
     if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
-    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
+    if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.radio.go('shop');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
   }
   async start(mode,o={}){
     const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
-    if(!o.resume){this.data.resume=null}await this.dress(this.gear);this.ui.close();this.bits.clear();
-    let m=Normal;if(mode!=='normal'){m=await this.modeOf(mode);if(!m){this.home();return}if(m.prepare)await m.prepare(this)}
+    if(!o.resume){this.data.resume=null}const name=(MODES.find(x=>x.id===mode)||{}).name;let m=null;
+    this.ui.cineHold=true;try{this.ui.cinema(name);this.ui.loading('The room: '+(ITEMS.rooms.find(r=>r.id===this.gear.room)||{}).name,.1);await this.dress(this.gear);this.ui.close();this.bits.clear();this.ui.loading(name,.55);m=await this.modeOf(mode);if(m&&m.prepare)await m.prepare(this);this.ui.loading(name,.95)}finally{this.ui.cineHold=false}
+    if(!m){this.ui.loaded();this.home();return}
     try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
     catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
-    this.ui.hud.inert=false;this.layout();
+    this.ui.hud.inert=false;this.layout();this.radio.go(mode);this.ui.loaded();
   }
-  async modeOf(mode){if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
+  async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
   resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
 
   // ── pause ──
-  pause(){
+  // then: 'settings' or 'keys' opens that at once
+  pause(then=''){
     const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
     const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
-    const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();
+    const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
   }
 
   // Buttons at the edge of the screen: the running stage decides
@@ -141,10 +149,24 @@ export class App{
   track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
   pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
 
+  // Leaves a table that is being played, after a question if something would be lost
+  async go(where){
+    const s=this.stage;if(s&&s.pauseInfo&&!s.done){if(!this.paused)this.pause();if(!this.paused)return;const i=s.pauseInfo();if(!await this.ui.ask({title:'Leave the table?',text:i.leave||(this.data.resume?'This game is saved. Continue brings you back to it.':'This table will be cleared.'),buttons:[['Leave',true,'main'],['Keep playing',false]]}))return;this.paused=false;s.quit&&s.quit()}this.leaveTo(where);
+  }
+
   // ── keys that work everywhere ──
-  key(e,k,typing){
+  everywhere(id){
+    const playing=!!(this.stage&&this.stage.pauseInfo&&!this.stage.done),open=!this.ui.screen.hidden;
+    if(id==='full')this.fullscreen();else if(id==='muteAll'){const s=!this.data.settings.muted;this.save.set('muted',s);this.settings();this.ui.say(s?'All sound off':'Sound on','',1.5)}
+    else if(id==='mute'){const a=this.more.audio;a.muteMusic=!a.muteMusic;this.save.write();this.settings();this.ui.say(a.muteMusic?'Music off':'Music on','',1.5)}
+    else if(id==='help'){if(playing&&!this.paused)this.pause('keys');else this.ui.controls()}
+    else if(id==='settings'){if(playing){if(!this.paused)this.pause('settings')}else if(this.ui.name==='home'||!open)this.ui.settings({back:()=>this.home()})}
+    else if(id==='shop'){if(this.ui.name!=='shop')this.go('shop')}else if(id==='maps'){if(this.ui.name!=='maps')this.go('maps')}
+    else if(this.radio){if(id==='track')this.radio.next(true);else if(id==='music')this.radio.toggle()}
+  }
+  key(e,k,typing,say=k){
     if(typing&&k!=='Escape')return false;if(this.stop)return false;if(this.ui.key(e))return true;if(this.typed(k))return true;
-    if(!this.ui.modal.hidden)return false;if(k==='f'&&!e.repeat){this.fullscreen();return true}if(k==='m'&&!e.repeat){const s=!this.data.settings.muted;this.save.set('muted',s);this.settings();this.ui.say(s?'Sound off':'Sound on','',1.5);return true}
-    if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k));
+    if(!this.ui.modal.hidden)return false;const a=this.keys.find(say,['all']);if(a){if(!e.repeat)this.everywhere(a.id);return true}
+    if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k,say));
   }
 }

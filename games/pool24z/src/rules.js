@@ -21,9 +21,9 @@ export function facts(log){
 
 export class Match{
   constructor(o={}){
-    Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false},o);if(!o.down)this.fresh();
+    Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false,took:[99,99],perfect:false},o);if(!o.down)this.fresh();   // took: shots of each player in this rack. A match from an older save does not know, so it counts as many
   }
-  fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';return this}
+  fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';this.took=[0,0];this.perfect=false;return this}
   get rackId(){return this.id+'.'+this.rack}
   left(p=this.turn){const g=this.group[p];return g?ballsOf(g).filter(b=>!this.down.includes(b)):[]}
   onEight(p=this.turn){return !this.breaking&&!!this.group[p]&&!this.left(p).length}
@@ -31,12 +31,12 @@ export class Match{
   legal(p=this.turn){const up=b=>!this.down.includes(b);if(this.breaking)return [...SOLIDS,8,...STRIPES].filter(up);if(!this.group[p])return [...SOLIDS,...STRIPES].filter(up);const l=this.left(p);return l.length?l:[8]}
   // The next rack of a series. The players take turns with the break.
   next(){this.rack++;this.starter=1-this.starter;this.turn=this.starter;return this.fresh()}
-  save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}))}
+  save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line,took,perfect}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line,took,perfect}))}
 
   // log: from the physics. called: pocket for the 8, or -1. Gives back what to do and says it in one line.
   judge(log,called=-1){
     const f=facts(log),p=this.turn,them=1-p,me=this.names[p],you=p===0,mine=this.group[p],eight=f.pots.find(q=>q.ball===8),balls=f.pots.filter(q=>q.ball!==8),wasEight=this.onEight(p),r={facts:f,foul:null,respot:[],cue:false,keep:false,assigned:null,win:-1,line:''};
-    const has=you?'You':me;this.shots++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
+    const has=you?'You':me;this.shots++;this.took[p]++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
     const give=(line)=>{this.turn=them;this.hand='any';r.cue=true;r.line=line;this.streak=0},stop=()=>{this.line=r.line;return r};
     if(f.scratch)this.scratches[p]++;
 
@@ -45,7 +45,7 @@ export class Match{
       if(!f.scratch&&f.first)for(const q of balls)this.by[q.ball]=p;
       if(f.scratch){r.foul='scratch';this.breaking=false;give(`The cue ball went in on the break. Ball in hand for ${you?this.names[1]:'you'}.`)}
       else if(!f.first||!legal){r.foul='break';r.line=!f.first?`${has} missed the rack.`:'Not enough balls reached a cushion on the break.';this.turn=them;this.offer='break';r.cue=true;this.streak=0}
-      else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;r.line=eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
+      else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;if(you&&balls.length>1)this.perfect=r.perfect=true;r.line=r.perfect?`Perfect break: ${count(balls.length).toLowerCase()} down, and the table is open.`:eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
       return stop();
     }
 

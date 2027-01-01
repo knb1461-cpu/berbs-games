@@ -1,20 +1,21 @@
 // The save file: settings, coins, things you own, lessons, secrets, challenges. It lives in this browser only.
 // Every change keeps the save before it as a second copy. Every payout has a number and is paid once.
-import {START,ITEMS,PAY,CHALLENGES} from './data.js';
+import {START,ITEMS,PAY,CHALLENGES,KINDS,QUALITY} from './data.js';
+import {blankMore,repairMore} from './more.js';
 import {random,hash,clamp} from './math.js';
 import {openGame,lastMode,layout} from './stored.js';
 
-export const KEY='pool24z.save.1',BACKUP=KEY+'.backup',VERSION=1;
+export const KEY='pool24z.save.1',BACKUP=KEY+'.backup',BEFORE=KEY+'.before-chaos',VERSION=1;   // BEFORE: the save as it was before the Massive Chaos Update, written once
 const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>v&&typeof v==='object'&&!Array.isArray(v);
 export const blank=()=>({
   v:VERSION,n:0,coins:START.coins,earned:0,
   settings:{quality:'auto',music:.55,effects:.85,ambience:.6,muted:false,captions:true,shake:true,flashes:true,motion:true,guide:'full',aim:'drag',numbers:false,fast:false,camera:'cue',board:'classic'},
-  owned:{balls:[START.balls],cues:[START.cue],cloth:['green','blue'],rooms:[START.room]},gear:{balls:START.balls,cue:START.cue,cloth:START.cloth,room:START.room},
+  owned:Object.fromEntries(Object.keys(KINDS).map(k=>[k,ITEMS[k].filter(i=>i.price===0).map(i=>i.id)])),gear:Object.fromEntries(Object.entries(KINDS).map(([k,g])=>[g,START[g]||ITEMS[k][0].id])),
   sets:[{name:'Loadout 1',gear:null},{name:'Loadout 2',gear:null},{name:'Loadout 3',gear:null}],pin:null,paid:[],
-  lessons:[0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
-  stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false
+  lessons:[0,0,0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
+  stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false,more:blankMore()
 });
-const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'},CHOICES={quality:['auto','low','mid','high'],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
+const CHOICES={quality:['auto',...Object.keys(QUALITY)],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
 export const item=(kind,id)=>Array.isArray(ITEMS[kind])?ITEMS[kind].find(i=>i.id===id):undefined;
 
 // Takes what is usable from a stored save and fills the gaps. Anything strange becomes the normal value.
@@ -24,14 +25,14 @@ export function repair(raw){
   if(is(raw.settings))for(const k in o.settings){const v=raw.settings[k];if(typeof o.settings[k]==='number')o.settings[k]=num(v,o.settings[k],0,1);else if(CHOICES[k]?CHOICES[k].includes(v):typeof v==='boolean')o.settings[k]=v}
   for(const k in o.owned)if(is(raw.owned)&&Array.isArray(raw.owned[k]))for(const id of raw.owned[k])if(item(k,id)&&!o.owned[k].includes(id))o.owned[k].push(id);
   for(const k in KINDS){const g=KINDS[k];if(is(raw.gear)&&o.owned[k].includes(raw.gear[g]))o.gear[g]=raw.gear[g]}
-  if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(is(s.gear)&&Object.keys(KINDS).every(k=>o.owned[k].includes(s.gear[KINDS[k]])))o.sets[i].gear=clone(s.gear)});
+  if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(!is(s.gear))return;const g=Object.fromEntries(Object.entries(KINDS).map(([k,n])=>[n,s.gear[n]===undefined?ITEMS[k][0].id:s.gear[n]]));if(Object.keys(KINDS).every(k=>o.owned[k].includes(g[KINDS[k]])))o.sets[i].gear=g});   // a loadout from before the update has no table or lights yet
   if(typeof raw.pin==='string'&&item(...raw.pin.split(':')))o.pin=raw.pin;if(Array.isArray(raw.paid))o.paid=raw.paid.filter(p=>typeof p==='string').slice(-300);
   if(Array.isArray(raw.lessons))o.lessons=o.lessons.map((_,i)=>num(raw.lessons[i],0,0,9));o.lessonsPaid=raw.lessonsPaid===true;
   for(let i=1;i<=30;i++){if(is(raw.secrets)&&raw.secrets[i])o.secrets[i]=num(raw.secrets[i],1,1,9e15);if(is(raw.hints)&&raw.hints[i])o.hints[i]=num(raw.hints[i],1,1,2)}
   if(is(raw.daily)&&typeof raw.daily.day==='string'&&Array.isArray(raw.daily.list))o.daily={day:raw.daily.day,list:raw.daily.list.filter(c=>is(c)&&CHALLENGES.some(q=>q.id===c.id)).slice(0,3).map(c=>({id:c.id,have:num(c.have,0),got:c.got===true,seen:Array.isArray(c.seen)?c.seen.filter(s=>typeof s==='string').slice(0,20):[]}))};
   for(const k in o.best)o.best[k]=Math.floor(num(raw.best&&raw.best[k],0));if(is(raw.stats)){for(const k of ['racks','wins','crazy','china','pots'])o.stats[k]=num(raw.stats[k],0);if(is(raw.stats.won))for(const k in o.stats.won)o.stats.won[k]=num(raw.stats.won[k],0)}
   o.last=lastMode(raw.last);o.resume=openGame(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>layout(raw.layouts[i]));
-  if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;
+  if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;o.more=repairMore(raw.more,raw.settings);if(!is(raw.more))o.more.welcome=o.welcomed;
   return o;
 }
 
@@ -41,7 +42,7 @@ export class Save{
   load(){
     this.from='new';let d=null;
     try{if(!this.storage)throw 0;const t=KEY+'.test';this.storage.setItem(t,'1');this.storage.removeItem(t)}catch{this.works=false}
-    if(this.works){const raw=this.read(KEY);if(is(raw)&&raw.v>VERSION){this.newer=true;this.works=false}else{d=repair(raw);if(d)this.from='save';else{d=repair(this.read(BACKUP));if(d)this.from='backup'}}}
+    if(this.works){const raw=this.read(KEY);if(is(raw)&&raw.v>VERSION){this.newer=true;this.works=false}else{d=repair(raw);if(d&&!is(raw.more)){this.old=true;try{if(!this.storage.getItem(BEFORE))this.storage.setItem(BEFORE,JSON.stringify(raw))}catch{}}if(d)this.from='save';else{d=repair(this.read(BACKUP));if(d)this.from='backup'}}}
     this.data=d||blank();this.today();return this;
   }
   write(){
@@ -59,6 +60,11 @@ export class Save{
   equip(kind,id){if(!this.owns(kind,id))return false;this.data.gear[KINDS[kind]]=id;this.write();return true}
   storeSet(i,name){const s=this.data.sets[i];s.gear=clone(this.data.gear);if(name)s.name=name.slice(0,18);this.write()}
   wearSet(i){const s=this.data.sets[i];if(!s.gear)return false;this.data.gear=clone(s.gear);this.write();return true}
+  take(kind,id){if(this.data.gear[KINDS[kind]]!==id)return false;const n=ITEMS[kind][0].id;this.data.gear[KINDS[kind]]=this.owns(kind,n)?n:id;this.write();return true}
+  // Coins that are paid for one reason only: the gift at the start, a day, an achievement
+  gift(id,coins){if(this.data.paid.includes(id))return 0;this.data.coins+=coins;this.data.earned+=id==='welcome'?0:coins;if(id.startsWith('day'))this.data.paid=this.data.paid.filter(p=>!p.startsWith('day'));this.data.paid.push(id);this.write();return coins}
+  // The first visit of a day. Gives back the coins, or 0.
+  login(){const day=this.day(),l=this.data.more.login;if(l.day===day)return 0;if(l.day&&l.day>day)return 0;l.day=day;l.n++;this.data.coins+=PAY.login;this.data.earned+=PAY.login;this.write();return PAY.login}
   // Secrets: 25 coins for each, once.
   get found(){return Object.keys(this.data.secrets).length}
   secret(id){if(this.data.secrets[id])return null;this.data.secrets[id]=this.now();this.data.coins+=PAY.secret;this.data.earned+=PAY.secret;const n=this.found;if(n===30&&!this.owns('cues','afterhours'))this.data.owned.cues.push('afterhours');this.write();return {n,mark:n===10||n===20||n===30?n:0,coins:PAY.secret}}
@@ -75,7 +81,7 @@ export class Save{
   import(text){const d=this.inspect(text);if(!d)return false;d.n=Math.max(d.n,this.data.n);this.data=d;this.today();this.write();return true}
 }
 
-// What a finished rack or run pays, line by line
-export const payNormal=({rival,balls,won})=>{const p=PAY.normal,l=[{text:'Rack finished',coins:p.rack}],b=Math.min(p.ballMost,balls*p.ball);if(b)l.push({text:balls===1?'1 group ball':balls+' group balls',coins:b});if(won)l.push({text:'Win bonus',coins:p.win[rival]||0});return l};
-export const payCrazy=({points,cleared})=>{const p=PAY.crazy,l=[{text:'Run finished',coins:p.run}],b=Math.min(p.most,Math.floor(points/p.pointsPerCoin));if(b)l.push({text:points.toLocaleString('en-US')+' points',coins:b});if(cleared)l.push({text:'Table cleared',coins:p.clear});return l};
-export const payChina=({hits,skill})=>{const p=PAY.china;if(!hits)return [{text:'No break hit the rack',coins:0}];const l=[{text:'Three breaks finished',coins:p.run},{text:hits===1?'1 good break':hits+' good breaks',coins:hits*p.breakHit}],b=Math.min(p.most,Math.floor(skill/p.pointsPerCoin));if(b)l.push({text:skill.toLocaleString('en-US')+' skill points',coins:b});return l};
+// What a finished rack or run pays, line by line. shots: how many shots this person took
+export const payNormal=({balls=0,won,shots=99,perfect=false},p=PAY.normal)=>{const l=[];if(won)l.push({text:'You won',coins:p.win});else if(shots<p.quick)l.push({text:`Lost after ${shots} shot${shots===1?'':'s'}: no pay`,coins:0});else l.push({text:'Rack finished',coins:p.loss});if(perfect)l.push({text:'Perfect break',coins:p.perfect});return l};
+export const payCrazy=({points,cleared,shots=99})=>{const p=PAY.crazy,won=cleared||points>=p.goal;return [won?{text:cleared?'Table cleared':`More than ${p.goal.toLocaleString('en-US')} points`,coins:p.win}:{text:points?'Run finished':'No points, no pay',coins:points?p.loss:0}]};
+export const payBreaks=({hits,skill})=>{const p=PAY.breaks;if(!hits)return [{text:'No break hit the rack',coins:0}];const l=[{text:'Three breaks finished',coins:p.run},{text:hits===1?'1 good break':hits+' good breaks',coins:hits*p.breakHit}],b=Math.min(p.most,Math.floor(skill/p.pointsPerCoin));if(b)l.push({text:skill.toLocaleString('en-US')+' skill points',coins:b});return l};

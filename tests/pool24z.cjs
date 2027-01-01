@@ -16,7 +16,7 @@ async function table({size=[1366,768],args=[]}={}){
     until:(code,ms=30000)=>p.until(`(()=>{const A=globalThis.INSIDE&&INSIDE.app,S=A&&A.stage,y=A&&A.play,W=A&&A.over;return ${code}})()`,ms),
     // Waits until the game has drawn some pictures: a slow or busy computer needs longer than a fixed time
     async drawn(n=3){await p.eval(`globalThis.DRAWN=0;(function f(){if(DRAWN++<${n})requestAnimationFrame(f)})();1`);await p.until(`globalThis.DRAWN>${n}`,8000)},
-    ready:()=>g.until('S&&A.ui.loadBox&&A.ui.loadBox.hidden&&A.loop&&true',60000),
+    ready:()=>g.until('S&&A.loop&&A.ui.cine&&!A.ui.cine.open&&(!A.ui.loadBox||A.ui.loadBox.hidden)',60000),
     async size(w,h,...more){await p.size(w,h,...more);await g.until(`!A.view||A.view.w===${w}&&A.view.h===${h}`,8000);await sleep(60)},
     // From an empty browser, or with a save
     async start(data=null){await p.go(url);await p.eval(`localStorage.clear();${data?`localStorage.setItem('${KEY}',${J(J({v:1,...data}))})`:''};1`);await g.reload()},

@@ -1,9 +1,10 @@
 // Everything on top of the picture: menus, the edge of the screen while playing, questions, messages, captions.
 // It shows what the game tells it and passes on what people press. It decides nothing itself.
 import {h,put,icon,logo,wordmark,preview} from './dom.js';
-import {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES} from './data.js';
+import {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES,START,PAY} from './data.js';
 import {palette} from './view.js';
 import {clamp} from './math.js';
+import {Loader} from './loading.js';
 
 const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
 export const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},typeof n==='string'?n:fmt(n)));
@@ -39,9 +40,10 @@ export class UI{
   }
   // Keys that belong to menus. true: used up
   key(e){
-    if(!this.modal.hidden){if(e.key==='Escape'){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
+    const f=document.activeElement,back=e.key==='Escape'||(e.key==='Backspace'&&!(f&&f.matches('textarea,select,input:not([type=checkbox])')));
+    if(!this.modal.hidden){if(back){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
     if(this.screen.hidden)return false;if(this.onkey&&this.onkey(e))return true;
-    if(e.key==='Escape'&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
+    if(back&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
   }
   // Arrow keys move between buttons, to the closest one in that direction
   walk(e,box){
@@ -67,16 +69,16 @@ export class UI{
   // The brass badge for ten secrets
   badge(){return this.app.save.found>=10?h('span',{class:'badge',role:'img',title:'10 secrets found','aria-label':'Brass badge: ten secrets found'},icon('star')):null}
   news(){this.ask({title:'What is new',cls:'wide',body:h('div',{class:'news'},CHANGES.map(c=>[h('h3',{},`${c.version} · ${c.date}`),h('ul',{},c.list.map(t=>h('li',{},t)))]))})}
-  welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in six short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},'The tutorial pays 200 coins and a cue. You can start it any time.')),{back:o.play})}
+  welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in eight short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},`You start with $${START.coins+START.gift}. The tutorial pays $${PAY.tutorial} and a cue. You can start it any time.`)),{back:o.play})}
   // ── the modes ──
   modes(o){
     const s=this.app.save.data;this.show('modes',[this.head('Choose your table',o.back),h('div',{class:'tiles'},MODES.map(m=>{
-      const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of 6`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
+      const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of ${s.lessons.length}`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
       if(m.locked)return h('div',{class:'tile locked',role:'group','aria-label':`${m.name}, coming soon`},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},`${m.name} — ${m.line}`),h('p',{},'Not in this version.')),h('button',{type:'button',class:'padlock','aria-label':'Look at the padlock',onclick:e=>o.lock(e)},icon('lock')));
       return h('button',{type:'button',class:'tile',data:{id:m.id},onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
   }
   setup(o){                                                              // who, and one rack or best of three
-    let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`Win bonus ${o.bonus[r.id]}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
+    let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`A win pays $${o.bonus}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
       h('p',{class:'small'},'House rules: ball in hand after a foul. Call only the pocket for the 8.'),h('div',{class:'row end'},button('Rack them up',()=>o.start(rival,best),{class:'main',icon:'play'})))],{back:o.back,focus:false});const m=this.screen.querySelector('.main');if(this.byKeys&&!this.screen.contains(document.activeElement))m.focus()};draw();
   }
   head(title,back,extra=null){return h('header',{},back?h('button',{type:'button',class:'round','aria-label':'Back',onclick:()=>{this.sound.play('back');back()}},icon('back')):null,h('h2',{},title),h('div',{class:'gap'}),extra||coins(this.app.save.data.coins))}
@@ -167,11 +169,13 @@ export class UI{
   pop(text,x,y,tone=''){const [l,t,r]=this.area();x=Math.max(l+24,Math.min(innerWidth-r-24,x));y=Math.max(t+44,y);const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
   caption(text){if(!this.app.save.data.settings.captions)return;this.place();const was=this.caps.lastElementChild,e=h('span',{},text);if(was&&was.textContent===text)was.remove();this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
   // Little numbers beside the balls, if somebody wants to see them all the time
-  numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
+  numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;const c=(b.id>8?'s':'')+(b.on?' on':'');if(e.textContent!==String(b.id)||e.className!==c){e.textContent=b.id;e.className=c}}})}
   // Small words beside places on the table. list: [{text, x, y, cls, from, to}]. from, to: the whole word stays between them
   labels(list){const t=this.words;if(!list.length&&!t.childElementCount)return;while(t.childElementCount<list.length)t.append(h('span',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){if(e.className!==(b.cls||''))e.className=b.cls||'';if(e.textContent!==b.text){e.textContent=b.text;e.wide=0}let x=b.x;if(b.to!==undefined){const w=(e.wide||(e.wide=e.offsetWidth))/2+6;x=Math.max(b.from+w,Math.min(b.to-w,x))}e.style.transform=`translate(${x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%)`}})}
   // Loading, with a way out if something fails
-  loading(text,k=0,thin=false){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.className=thin?'thin':'';this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
-  loaded(){if(this.loadBox)this.loadBox.hidden=true}
+  // cinema: the big screen with the hall. Everything else is a small bar over the picture.
+  cinema(dest){this.cine=this.cine||new Loader(this);this.cine.still=!this.app.save.data.settings.motion||!this.app.more.chaos.animations;this.cine.onrare=k=>this.app.rareLoad&&this.app.rareLoad(k);this.cine.show(dest);if(this.app.radio)this.app.radio.go('load')}
+  loading(text,k=0,thin=false){if(this.cine&&this.cine.open){this.cine.set(k,text);return}if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.className=thin?'thin':'';this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
+  loaded(){if(this.loadBox)this.loadBox.hidden=true;if(this.cine&&this.cine.open&&!this.cineHold)this.cine.hide()}
 }
 export {fmt};

@@ -1,4 +1,4 @@
-// The tutorial: six lessons that are played, not read. The shots and what counts as done are in coach.js. This file puts the
+// The tutorial: eight lessons that are played, not read. The shots and what counts as done are in coach.js. This file puts the
 // balls down, watches, shows a shot as a ghost if somebody asks, and remembers which lessons are done.
 import {R,POCKETS,RAILS} from './table.js';
 import {clamp,wrap} from './math.js';
@@ -27,19 +27,19 @@ export class Lessons extends Session{
 
   // ── one step of a lesson ──
   open(n,k=0,again=false){
-    const y=this.play,q=LESSONS[n].steps[k],was={angle:y.angle,power:y.power,side:y.side,up:y.up},stay=!again&&(q.keep||q.stay)&&this.n===n&&this.k===k-1;
-    this.n=n;this.k=k;this.queue.length=0;this.ghosts=null;this.over=false;this.calm=0;this.locked=false;this.still=null;this.set1=false;if(!again){this.tries=0;this.past=null;this.view=q.view||null;this.from=null}
+    const y=this.play,q=LESSONS[n].steps[k],was={angle:y.angle,power:y.power,side:y.side,up:y.up,tilt:y.tilt},stay=!again&&(q.keep||q.stay)&&this.n===n&&this.k===k-1;
+    this.n=n;this.k=k;this.queue.length=0;this.ghosts=null;this.over=false;this.calm=0;this.flagged=false;this.sel=null;this.locked=false;this.still=null;this.set1=false;if(!again){this.tries=0;this.past=null;this.view=q.view||null;this.from=null}
     if(!stay)y.lay(again&&this.from?this.from:q.balls,11+n*7+k,{face:true});if(!q.hand)this.from=y.balls();
     if(q.watch){this.mine=false;y.turn({hand:false,legal:q.legal,cue:'rosewood',keep:true});y.angle=q.foul.angle-.3;y.phase='off';this.later(1.6,()=>y.auto({...q.foul,pocket:-1}));this.say('');return}
     this.mine=true;y.turn({hand:q.hand?'any':false,legal:q.legal||null,eight:!!q.eight,cue:this.gear.cue,keep:true});
-    if(again&&!q.hand){y.angle=was.angle;y.power=was.power;y.spin(was.side,was.up)}else if(!stay||q.stay){if(q.demo&&!q.hand)y.angle=q.aim??q.demo.angle+(q.turn||0);y.power=q.power||.4;if(q.stay)y.faceNearest()}this.hold();
+    if(again&&!q.hand){y.angle=was.angle;y.power=was.power;y.spin(was.side,was.up);y.lean(was.tilt)}else if(!stay||q.stay){if(!q.hand&&(q.demo||q.aim!==undefined))y.angle=q.aim??q.demo.angle+(q.turn||0);y.power=q.power||.4;if(q.stay)y.faceNearest()}this.hold();
     if(q.eight&&this.tries>=2){y.hand='any';this.say('Not an easy one. You may move the cue ball now.','',6)}else if(!again)this.say('');
   }
-  mayShoot(){if(!this.q.aimOnly)return true;this.say('Not yet. First put the see-through ball on the ring.','',3);return false}
+  mayShoot(){if(this.q.pass){this.say('Not yet. First do what it says at the top.','',3);return false}if(!this.q.aimOnly)return true;this.say('Not yet. First put the see-through ball on the ring.','',3);return false}
   settled(log,shot,film){
     const y=this.play,s=y.sim,q=this.q,o=study(film),p=y.paths||{cue:[],ball:[]},rest={};this.mine=false;for(let i=0;i<16;i++)if(s.on(i))rest[i]={x:s.x[i],z:s.z[i]};Object.assign(film,{rest,paths:{cue:tidy(p.cue),ball:tidy(p.ball)}});
     if(q.watch){this.app.sound.play('foul');this.say(o.facts.scratch?'Foul. You may put the cue ball anywhere.':'Your turn.','foul',4);this.later(1.5,()=>this.next());return}
-    const r=q.judge(o,s,q,shot.pocket);this.tries++;this.past={film,touch:o.touch,object:o.object,mark:r.mark||null,ok:r.ok,bounce:q.rail!==undefined?rebound(film,5,q.rail):null};
+    if(!q.judge){this.open(this.n,this.k,true);this.say('Not yet. First do what it says at the top.','',3);return}const r=q.judge(o,s,q,shot.pocket);this.tries++;this.past={film,touch:o.touch,object:o.object,mark:r.mark||null,ok:r.ok,bounce:q.rail!==undefined?rebound(film,5,q.rail):null};
     if(r.ok){this.app.sound.play('good');this.say(r.say,'good',4);this.later(1.3,()=>this.next())}else{this.app.sound.play('move');this.say(r.say,'',7);this.later(1.7,()=>this.open(this.n,this.k,true))}
   }
   next(){if(this.k+1<LESSONS[this.n].steps.length){this.open(this.n,this.k+1);this.app.sound.play('tap')}else this.finish()}
@@ -48,13 +48,13 @@ export class Lessons extends Session{
     if(d.lessons.every(Boolean)&&!d.lessonsPaid){this.later(1,()=>this.reward());return}const left=this.later1();this.say(left<0?`Lesson ${this.n+1} is done.`:`Lesson ${this.n+1} is done. Next: ${LESSONS[left].name}.`,'good',9);
   }
   // The next lesson that is still open, or -1
-  later1(){const d=this.app.save.data.lessons;for(let i=1;i<=6;i++){const k=(this.n+i)%6;if(!d[k])return k}return -1}
+  later1(){const d=this.app.save.data.lessons;for(let i=1;i<=LESSONS.length;i++){const k=(this.n+i)%LESSONS.length;if(!d[k])return k}return -1}
   go(){const k=this.later1();if(k>=0)this.open(k);else this.match()}
   match(){this.app.start('normal',{rival:'rookie',best:1})}
   reward(){
-    const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
+    const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'All lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
     let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
-    app.ui.results({over:'All six lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
+    app.ui.results({over:'All eight lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
   }
 
   // ── somebody shows it ──
@@ -69,21 +69,24 @@ export class Lessons extends Session{
   endShow(){const g=this.ghosts;if(!g)return;this.ghosts=null;this.mine=true;this.play.phase=g.phase;this.hold();this.say('Now you.','',2.5)}
   tick(dt){
     const g=this.ghosts,y=this.play,q=this.q;if(g){for(const e of g.p.run(dt))this.app.sound.hear({...e,v:(e.v||0)*.45});if(!g.p.playing&&(g.wait-=dt)<0)this.endShow();return}
+    if(q.pass&&this.mine&&!this.over&&q.pass(this)){this.mine=false;this.app.sound.play('good');this.say(q.well,'good',4.5);this.later(1.9,()=>this.next());return}
     if(q.aimOnly&&this.mine&&y.phase==='aim'){const off=Math.abs(wrap(y.angle-q.demo.angle)),moved=Math.abs(wrap(y.angle-(this.was??0)));this.was=y.angle;this.near=clamp(1-off/.09,0,1);if(off<.012&&moved<.004){this.calm+=dt;if(this.calm>.4){this.calm=0;this.app.sound.play('good');this.next()}}else this.calm=0}
   }
   down(p){if(this.ghosts){this.endShow();return}super.down(p)}
   act(name,v){if(name==='view'&&!this.reel)this.view=null;if(this.ghosts&&name!=='pause'&&name!=='view'&&name!=='zoom')return;super.act(name,v)}
-  ownKey(e,k){if(this.over&&k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){this.go();return true}if(k==='h'&&!e.repeat){this.showMe();return true}return false}
+  ownKey(e,k){if(this.over&&k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){this.go();return true}return false}
+  places(){return ['learn','game']}
+  more(a,e){if(a.id!=='showMe')return false;if(!e.repeat)this.showMe();return true}
   restart(){this.open(this.n)}
-  pauseInfo(){return {text:`Lesson ${this.n+1} of 6. Finished lessons stay finished.`,restart:'Start this lesson again'}}
+  pauseInfo(){return {text:`Lesson ${this.n+1} of ${LESSONS.length}. Finished lessons stay finished.`,restart:'Start this lesson again'}}
 
   // ── the edge of the screen ──
   hud(){
-    const d=this.app.save.data.lessons,q=this.q,L=LESSONS[this.n],can=!this.over&&!q.watch;
+    const d=this.app.save.data.lessons,q=this.q,L=LESSONS[this.n],can=!this.over&&!q.watch&&!q.pass;
     this.ui.set('lesson',[this.n,this.k,this.over,d,can,!!this.ghosts],()=>{
       const was=document.activeElement&&this.bar.contains(document.activeElement)?document.activeElement.dataset.k:null,b=e=>{if(!this.ui.byKeys)e.currentTarget.blur()};
       this.bar.replaceChildren();put(this.bar,[h('div',{class:'steps',role:'group','aria-label':'Lessons'},LESSONS.map((l,i)=>h('button',{type:'button',data:{k:i},class:(i===this.n?'on ':'')+(d[i]?'ok1':''),title:l.name,'aria-label':`Lesson ${i+1}: ${l.name}${d[i]?', done':''}`,'aria-current':i===this.n?'step':null,onclick:e=>{b(e);this.app.sound.play('click');this.open(i)}},d[i]&&i!==this.n?icon('check'):i+1))),
-        h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
+        h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':typeof q.text==='function'?q.text(id=>this.app.keys.label(id)):q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (Shift + H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
       if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}this.resize();
     });
     const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;

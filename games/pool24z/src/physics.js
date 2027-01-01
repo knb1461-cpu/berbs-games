@@ -35,10 +35,12 @@ export class Sim{
   note(type,t,a,b,v){this.log.push({type,t,a,b,v,x:this.x[a],z:this.z[a]})}
 
   // The cue: a push along the line, and a turn from hitting off center. side: right is positive, up: top is positive.
-  strike(angle,speed,side=0,up=0){
+  // tilt: how far the back of the cue is raised, in radians. A part of the push then goes into the slate, and side spin also turns
+  // the ball around its line, so the cloth pulls it into a curve: a massé.
+  strike(angle,speed,side=0,up=0,tilt=0){
     const l=Math.hypot(side,up);if(l>P.tipLimit){side*=P.tipLimit/l;up*=P.tipLimit/l}
-    const v=2*speed/(1+P.ballMass/P.cueMass+2.5*(side*side+up*up)),dx=Math.cos(angle),dz=Math.sin(angle),w=2.5*v/this.r[0];
-    this.time=0;this.log=[];this.when=-1;this.rush=0;this.vx[0]=v*dx;this.vz[0]=v*dz;this.wx[0]=w*up*dz;this.wz[0]=-w*up*dx;this.wy[0]=w*side;this.state[0]=MOVING;this.calm[0]=0;
+    const v=2*speed/(1+P.ballMass/P.cueMass+2.5*(side*side+up*up)),dx=Math.cos(angle),dz=Math.sin(angle),w=2.5*v/this.r[0],flat=tilt?Math.cos(tilt):1,curl=tilt?w*side*Math.sin(tilt):0;
+    this.time=0;this.log=[];this.when=-1;this.rush=0;this.vx[0]=v*flat*dx;this.vz[0]=v*flat*dz;this.wx[0]=w*up*dz+curl*dx;this.wz[0]=-w*up*dx+curl*dz;this.wy[0]=w*side*flat;this.state[0]=MOVING;this.calm[0]=0;
     if(this.fx&&this.fx.struck)this.fx.struck(this);this.note('cue',0,0,-1,v);
   }
 

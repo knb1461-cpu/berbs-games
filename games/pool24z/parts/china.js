@@ -1974,7 +1974,7 @@ const {CHINA,GAME}=$('data.js');
 const {newSeed}=$('math.js');
 const {rack,HEAD,FOOT,R}=$('table.js');
 const {Sim}=$('physics.js');
-const {payChina}=$('save.js');
+const {payBreaks}=$('save.js');
 const {Session}=$('session.js');
 const {fmt}=$('ui.js');
 const {BOARD}=$('show/things.js');
@@ -2049,7 +2049,7 @@ card(){
 const last=this.run.over;pointsCard(this.ui,{round:this.run.round,of:CHINA.breaks,points:this.points,buttons:[[last?'Results':'Next break',()=>this.go(),'main','next'],['Replay',()=>this.openReel(),'','replay'],['Highlight',()=>this.openReel({clip:true}),'','tall']],key:e=>{if(e.key==='Escape'){this.app.pause();return true}return false}});
 }
 finish(){
-const r=this.run,app=this.app,s=app.save,best=s.data.best.china,record=r.hits>0&&r.score>best;this.done=true;this.step='end';this.paid={...s.pay(r.id,payChina({hits:r.hits,skill:r.skill})),record,best};
+const r=this.run,app=this.app,s=app.save,best=s.data.best.china,record=r.hits>0&&r.score>best;this.done=true;this.step='end';this.paid={...s.pay(r.id,payBreaks({hits:r.hits,skill:r.skill})),record,best};
 if(this.paid.paid){s.data.stats.china++;if(record)s.data.best.china=r.score}s.write();app.sound.play(record||r.hits===3?'win':r.hits?'coin':'lose');this.results();
 }
 results(){

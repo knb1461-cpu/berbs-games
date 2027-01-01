@@ -1,11 +1,11 @@
 /* pool24z 0.1 beta, build 2026.12.30.1. Made from games/pool24z/src by build.cjs: change the files there. */
 (()=>{'use strict';
-const BUILD='202612301';
+const BUILD='202612311';
 const defs={},made={};const def=(n,f)=>{defs[n]=f},$=n=>made[n]||(made[n]=defs[n]?defs[n]():(()=>{throw new Error('missing '+n)})());
 const P=globalThis.POOL24Z={add(name,f){f(def,$);waits[name]&&waits[name]($(name+'.js'))},load(name,turn){return new Promise((yes,no)=>{waits[name]=yes;const s=document.createElement('script');s.src='parts/'+name.split('/').pop()+'.js?b='+BUILD+(turn?'&t='+turn:'');s.onerror=()=>{s.remove();no(new Error('not loaded: '+name))};document.head.append(s)})}},waits={};
 def('data.js',()=>{
-const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.30.1'};
-const CHANGES=[{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
+const GAME={title:'pool24z',version:'0.1',stage:'beta',build:'2026.12.30.1',update:'The Massive Chaos Update',rev:'2026.12.31.1'};
+const CHANGES=[{version:'The Massive Chaos Update',date:'December 31, 2026',list:['China Mode is now a whole match with 33 chaos events. The three breaks are still there as Break Show','28 new maps, among them seven Backrooms and two secret ones','Six soundtracks with 24Z FM, the radio','Every key can be changed, and the whole game works without a mouse','Cheaper shop, new cues, ball sets, tables, pockets, lights, decals and effects','Achievements, a raised cue for curved shots, and two more lessons']},{version:'0.1 beta',date:'December 30, 2026',list:['First version: Normal, Crazy, China Mode, Practice and Tutorial','Seven rooms, eight ball sets, nine cues, six cloths, 30 hidden secrets','Multiplayer is not part of this version']}];
 const PHYSICS={
 step:1/120,              // the fixed time step
 gravity:9.81,
@@ -32,9 +32,9 @@ tipRound:.007
 const MODES=[
 {id:'normal',name:'Normal',line:'Clear your group. Call the 8.'},
 {id:'crazy',name:'Crazy',line:'Read the twist. Take the shot.'},
-{id:'china',name:'China Mode',line:'The ceiling is a pocket now.'},
+{id:'china',name:'China Mode',line:'Eight-ball. Everything else went wrong.'},
 {id:'practice',name:'Practice',line:'Set up any shot. Try it again.'},
-{id:'tutorial',name:'Tutorial',line:'Learn in six short lessons.'},
+{id:'tutorial',name:'Tutorial',line:'Learn in eight short lessons.'},
 {id:'online',name:'Multiplayer',line:'Coming Soon',locked:true}
 ];
 const RIVALS=[
@@ -42,52 +42,118 @@ const RIVALS=[
 {id:'regular',name:'Regular',line:'Thinks about where the cue ball stops.'},
 {id:'expert',name:'Expert',line:'Cuts, banks, position and nasty leaves.'}
 ];
-const START={coins:100,balls:'classic',cue:'maple',cloth:'green',room:'bay'};
+const START={coins:100,gift:150,balls:'classic',cue:'maple',cloth:'green',room:'bay'};
+const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room',tables:'table',pockets:'pocket',lights:'light',decals:'decal',effects:'effect'};
 const ITEMS={
 balls:[
 {id:'classic',name:'Classic',price:0,line:'The set every pool hall has.'},
-{id:'seaglass',name:'Sea Glass',price:250,line:'Frosted by a hundred years of waves.'},
-{id:'candy',name:'Candy Chrome',price:450,line:'Fifteen tiny custom paint jobs.'},
-{id:'marble',name:'Black Marble',price:650,line:'Fine veins under a deep clear coat.'},
-{id:'porcelain',name:'Porcelain Blue',price:900,line:'Hand-painted. Please break anyway.'},
-{id:'neon',name:'Neon Circuit',price:1200,line:'Glowing rings under smoked resin.'},
-{id:'solar',name:'Solar Flare',price:1600,line:'Keep away from paper cups.'},
-{id:'space',name:'Deep Space',price:2200,line:'There is a small galaxy in the 9.'}
+{id:'retro',name:'Retro 74',price:50,line:'Cream numbers, tired colors, good years.'},
+{id:'minimal',name:'Minimalist',price:50,line:'Only a color and a number.'},
+{id:'seaglass',name:'Sea Glass',price:75,line:'Frosted by a hundred years of waves.'},
+{id:'icecream',name:'Ice Cream',price:100,line:'Fifteen scoops. Not for eating.'},
+{id:'candy',name:'Candy Chrome',price:125,line:'Fifteen tiny custom paint jobs.'},
+{id:'metallic',name:'Metallic',price:150,line:'Brushed steel under colored lacquer.'},
+{id:'marble',name:'Black Marble',price:175,line:'Fine veins under a deep clear coat.'},
+{id:'clear',name:'Crystal Clear',price:200,line:'You can almost see the other side.'},
+{id:'porcelain',name:'Porcelain Blue',price:225,line:'Hand-painted. Please break anyway.'},
+{id:'neon',name:'Neon Circuit',price:250,line:'Glowing rings under smoked resin.'},
+{id:'solar',name:'Solar Flare',price:275,line:'Keep away from paper cups.'},
+{id:'glitch',name:'Glitch',price:290,line:'These balls are having a moment.'},
+{id:'space',name:'Deep Space',price:300,line:'There is a small galaxy in the 9.'}
 ],
 cues:[
 {id:'maple',name:'House Maple',price:0,line:'Straight. Honest. Slightly sticky.'},
-{id:'chalkblue',name:'Chalk Blue',earned:'Finish all six lessons',line:'You learned. It shows.'},
-{id:'rosewood',name:'Rosewood Brass',price:200,line:'Smells like an old piano.'},
-{id:'carbon',name:'Carbon Ice',price:350,line:'Woven, cold, very quiet.'},
-{id:'midnight',name:'Midnight Express',price:600,line:'Runs all night, stops at every pocket.'},
-{id:'runway',name:'Runway Lights',price:950,line:'Cleared to break.'},
-{id:'jade',name:'Jade Spiral',price:1400,line:'One long carved turn from joint to bumper.'},
-{id:'molten',name:'Molten Core',price:2000,line:'Cools down in about a million years.'},
+{id:'chalkblue',name:'Chalk Blue',earned:'Finish all lessons',line:'You learned. It shows.'},
+{id:'retrocue',name:'Coin Slot',price:60,line:'One play per game. Joystick not included.'},
+{id:'rosewood',name:'Rosewood Brass',price:80,line:'Smells like an old piano.'},
+{id:'cone',name:'Waffle Cone',price:100,line:'Holds chalk and two scoops.'},
+{id:'carbon',name:'Carbon Ice',price:150,line:'Woven, cold, very quiet.'},
+{id:'neoncue',name:'Neon Tube',price:200,line:'Hums a little when nobody plays.'},
+{id:'midnight',name:'Midnight Express',price:240,line:'Runs all night, stops at every pocket.'},
+{id:'clearcue',name:'Glass Joint',price:250,line:'You can see what you are doing wrong.'},
+{id:'level0',name:'Level 0',price:300,line:'It smells like old carpet.'},
+{id:'runway',name:'Runway Lights',price:300,line:'Cleared to break.'},
+{id:'gold',name:'Solid Gold',price:500,line:'Heavy on the eyes only.'},
+{id:'jade',name:'Jade Spiral',price:560,line:'One long carved turn from joint to bumper.'},
+{id:'glitchcue',name:'Missing Texture',price:650,line:'The artist left early.'},
+{id:'molten',name:'Molten Core',price:800,line:'Cools down in about a million years.'},
+{id:'galaxy',name:'Galaxy',price:800,line:'Two hundred billion stars, one tip.'},
+{id:'concorde',name:'Mach Two',price:1000,line:'White, pointed, and always late to London.'},
+{id:'developer',name:'The Developer',earned:'Open the secret room',line:'It compiles on the first try.',secret:true},
 {id:'afterhours',name:'After Hours',earned:'Find all 30 secrets',secret:true,line:'Thirty little symbols. You know every one.'}
 ],
 cloth:[
 {id:'green',name:'Tournament Green',price:0,color:'#12784a'},
 {id:'blue',name:'Electric Blue',price:0,color:'#1766bf'},
-{id:'red',name:'Wine Red',price:150,color:'#8a1a2f'},
-{id:'teal',name:'Deep Teal',price:150,color:'#0c6a70'},
-{id:'graphite',name:'Graphite',price:150,color:'#3d434c'},
-{id:'violet',name:'Violet',price:150,color:'#5a34a3'}
+{id:'tan',name:'Desert Tan',price:25,color:'#a5814f'},
+{id:'olive',name:'Old Olive',price:25,color:'#5c6a2b'},
+{id:'red',name:'Wine Red',price:60,color:'#8a1a2f'},
+{id:'teal',name:'Deep Teal',price:60,color:'#0c6a70'},
+{id:'graphite',name:'Graphite',price:60,color:'#3d434c'},
+{id:'violet',name:'Violet',price:60,color:'#5a34a3'},
+{id:'pink',name:'Arcade Pink',price:80,color:'#b8337f'},
+{id:'yellow',name:'Level 0 Yellow',price:90,color:'#a8902f'},
+{id:'ink',name:'Midnight Ink',price:100,color:'#1a1d35'}
+],
+tables:[
+{id:'house',name:'House Walnut',price:0,line:'The table as it came.'},
+{id:'oak',name:'Light Oak',price:100,line:'Bright wood, calm hands.',tint:{wood:[1.9,1.65,1.25]}},
+{id:'ebony',name:'Ebony',price:150,line:'So dark it has its own night.',tint:{wood:[.3,.28,.3],metal:[1,1,1.05]}},
+{id:'cherry',name:'Cherry',price:200,line:'Red wood, warm lamp.',tint:{wood:[1.65,.72,.55]}},
+{id:'snow',name:'White Lacquer',price:250,line:'No drinks on this one. Really.',tint:{wood:[3.4,3.7,4.3],gloss:.5}},
+{id:'arcade',name:'Arcade Violet',price:300,line:'Insert coin. Or do not.',tint:{wood:[1.15,.55,2.7],metal:[.8,.9,1.5],gloss:.5}},
+{id:'chrome',name:'Brushed Chrome',price:400,line:'A kitchen, but fast.',tint:{wood:[2.2,2.5,3.1],metal:[.9,1,1.15],gloss:.35}},
+{id:'royal',name:'Royal Gold',price:500,line:'The frame of a very serious painting.',tint:{wood:[2.9,1.9,.65],metal:[1.2,1.05,.7],gloss:.4}}
+],
+pockets:[
+{id:'leather',name:'Brass and Leather',price:0,line:'The classic.'},
+{id:'black',name:'Night Rings',price:100,line:'Dark metal, quiet corners.',color:[.12,.12,.15]},
+{id:'copper',name:'Copper',price:125,line:'Goes green in fifty years.',color:[1.05,.52,.32]},
+{id:'mint',name:'Mint Light',price:200,line:'Every pocket glows a little.',color:[.3,.95,.78],glow:.8},
+{id:'purple',name:'Purple Light',price:200,line:'As if the pockets had a party.',color:[.62,.3,1],glow:.9},
+{id:'portal',name:'Portals',price:350,line:'Nobody has come back to complain.',color:[1,.55,.15],glow:1.1,swirl:true}
+],
+lights:[
+{id:'none',name:'No extra light',price:0,line:'Just the lamp.'},
+{id:'violet',name:'Violet Glow',price:100,line:'A strip under the frame.',color:[.55,.25,1]},
+{id:'mint',name:'Mint Glow',price:100,line:'Fresh.',color:[.25,1,.75]},
+{id:'ember',name:'Ember Glow',price:150,line:'Like a fire that is very well behaved.',color:[1,.42,.12]},
+{id:'rainbow',name:'Slow Rainbow',price:300,line:'Every color, one after the other.',color:null}
+],
+decals:[
+{id:'none',name:'Plain cloth',price:0,line:'Nothing on it but chalk.'},
+{id:'eight',name:'Big Eight',price:100,line:'In case you forget what this is about.'},
+{id:'moon',name:'Thin Moon',price:100,line:'The sign of the house.'},
+{id:'bolt',name:'Lightning',price:125,line:'Two bolts and a lot of confidence.'},
+{id:'grid',name:'Synth Grid',price:175,line:'Drive into the sunset, slowly.'},
+{id:'stars',name:'Star Map',price:175,line:'None of these stars exist.'},
+{id:'arrow',name:'This Way Up',price:150,line:'For very lost cue balls.'}
+],
+effects:[
+{id:'none',name:'Just chalk',price:0,line:'A little blue dust.'},
+{id:'puff',name:'Cloud of Chalk',price:100,line:'Much more chalk than needed.'},
+{id:'sparks',name:'Sparks',price:200,line:'When balls hit hard.'},
+{id:'confetti',name:'Confetti',price:250,line:'For every ball that drops.'},
+{id:'comet',name:'Comet Tail',price:400,line:'The cue ball leaves a trail.'},
+{id:'shock',name:'Shockwave',price:550,line:'A ring runs over the cloth.'},
+{id:'glitch',name:'Broken Pixels',price:750,line:'The pocket forgets how to draw.'}
 ],
 rooms:[
-{id:'bay',name:'Bay Lights',price:0,line:'A late-night hall above San Francisco Bay.'},
-{id:'garage',name:'Garage 88',price:400,line:'Open door, half a coupe, orange sunset.'},
-{id:'train',name:'Last Train',price:750,line:'A closed platform. The trains did not get the note.'},
-{id:'hangar',name:'Hangar 08',price:1100,line:'A little airfield at blue hour.'},
-{id:'shanghai',name:'Shanghai Midnight',price:1500,line:'Glass, red velvet, and the river below.'},
-{id:'reef',name:'Glass Reef',price:2100,line:'The best seat under the sea.'},
-{id:'lunar',name:'Lunar Club',price:3000,line:'The Earth comes up behind the bar.'}
+{id:'bay',name:'Bay Lights',price:0,cat:'Classic',line:'A late-night hall above San Francisco Bay.'},
+{id:'garage',name:'Garage',price:0,cat:'Classic',line:'Open door, half a coupe, orange sunset.'},
+{id:'train',name:'Last Train',price:300,cat:'Urban',line:'A closed platform. The trains did not get the note.'},
+{id:'hangar',name:'Hangar 08',price:440,cat:'Classic',line:'A little airfield at blue hour.'},
+{id:'shanghai',name:'Shanghai Midnight',price:600,cat:'Luxury',line:'Glass, red velvet, and the river below.'},
+{id:'reef',name:'Glass Reef',price:840,cat:'Luxury',line:'The best seat under the sea.'},
+{id:'lunar',name:'Lunar Club',price:1200,cat:'Space',line:'The Earth comes up behind the bar.'}
 ]
 };
 const PAY={
-normal:{rack:35,ball:5,ballMost:35,win:{rookie:60,regular:100,expert:150}},
-crazy:{run:20,pointsPerCoin:50,most:100,clear:40},
-china:{run:20,breakHit:10,pointsPerCoin:50,most:60},
-tutorial:200, secret:25
+normal:{win:100,loss:25,perfect:25,quick:4},
+crazy:{win:150,loss:25,goal:1500},
+china:{win:200,loss:25,perfect:25,quick:4},
+breaks:{run:10,breakHit:10,pointsPerCoin:100,most:20},
+tutorial:100, secret:25, login:50
 };
 const CRAZY={shots:10,every:3,ball:100,mostCombo:5,bank:50,shotLeft:200,scratch:100,post:25,speedCap:9};
 const CHINA={breaks:3,bullseye:300,pot:150,clean:100,trigger:250,show:150,realTime:.6};
@@ -106,11 +172,13 @@ const CHALLENGES=[
 {id:'score2500',coins:100,goal:2500,text:'Score 2,500 points in one Crazy run',on:'crazyScore',best:true}
 ];
 const QUALITY={
-low:{name:'Chromebook',pixels:1280*720,scale:1,shadow:512,balls:[32,20],lamps:1,detail:0,particles:220},
-mid:{name:'Balanced',pixels:1600*900,scale:1.25,shadow:1024,balls:[48,30],lamps:3,detail:1,particles:420},
-high:{name:'High',pixels:2560*1440,scale:2,shadow:2048,balls:[64,40],lamps:3,detail:2,particles:700}
+potato:{name:'Potato',pixels:960*540,scale:1,shadow:256,balls:[24,14],lamps:1,detail:0,particles:90,crowd:.15,photo:false},
+low:{name:'Chromebook',pixels:1280*720,scale:1,shadow:512,balls:[32,20],lamps:1,detail:0,particles:220,crowd:.35},
+mid:{name:'Balanced',pixels:1600*900,scale:1.25,shadow:1024,balls:[48,30],lamps:3,detail:1,particles:420,crowd:.65},
+high:{name:'High',pixels:2560*1440,scale:2,shadow:2048,balls:[64,40],lamps:3,detail:2,particles:700,crowd:1},
+ultra:{name:'Ultra',pixels:3840*2160,scale:2.5,shadow:3072,balls:[80,52],lamps:3,detail:2,particles:1100,crowd:1.6}
 };
-return {CHALLENGES,CHANGES,CHINA,CRAZY,GAME,ITEMS,MODES,PAY,PHYSICS,QUALITY,RIVALS,START,TABLE}});
+return {CHALLENGES,CHANGES,CHINA,CRAZY,GAME,ITEMS,KINDS,MODES,PAY,PHYSICS,QUALITY,RIVALS,START,TABLE}});
 def('gl.js',()=>{
 class GPU{
 constructor(canvas){
@@ -518,10 +586,10 @@ take(i){this.state[i]=OFF;this.vx[i]=this.vz[i]=this.vy[i]=0}
 on(i){return this.state[i]===STILL||this.state[i]===MOVING}
 get busy(){for(let i=0;i<16;i++)if(this.state[i]===MOVING||this.state[i]===FALLING)return true;return !!(this.fx&&this.fx.busy&&this.fx.busy(this))}
 note(type,t,a,b,v){this.log.push({type,t,a,b,v,x:this.x[a],z:this.z[a]})}
-strike(angle,speed,side=0,up=0){
+strike(angle,speed,side=0,up=0,tilt=0){
 const l=Math.hypot(side,up);if(l>P.tipLimit){side*=P.tipLimit/l;up*=P.tipLimit/l}
-const v=2*speed/(1+P.ballMass/P.cueMass+2.5*(side*side+up*up)),dx=Math.cos(angle),dz=Math.sin(angle),w=2.5*v/this.r[0];
-this.time=0;this.log=[];this.when=-1;this.rush=0;this.vx[0]=v*dx;this.vz[0]=v*dz;this.wx[0]=w*up*dz;this.wz[0]=-w*up*dx;this.wy[0]=w*side;this.state[0]=MOVING;this.calm[0]=0;
+const v=2*speed/(1+P.ballMass/P.cueMass+2.5*(side*side+up*up)),dx=Math.cos(angle),dz=Math.sin(angle),w=2.5*v/this.r[0],flat=tilt?Math.cos(tilt):1,curl=tilt?w*side*Math.sin(tilt):0;
+this.time=0;this.log=[];this.when=-1;this.rush=0;this.vx[0]=v*flat*dx;this.vz[0]=v*flat*dz;this.wx[0]=w*up*dz+curl*dx;this.wz[0]=-w*up*dx+curl*dz;this.wy[0]=w*side*flat;this.state[0]=MOVING;this.calm[0]=0;
 if(this.fx&&this.fx.struck)this.fx.struck(this);this.note('cue',0,0,-1,v);
 }
 step(){
@@ -1547,6 +1615,96 @@ paint(s){const d=this.d;for(let k=0;k<this.n;k++){const i=k*F,t=d[i+10]/d[i+11],
 clear(){this.n=0}
 }
 return {Bits,GLOW,PAPER,PUFF,RING}});
+def('keys.js',()=>{
+const A=(id,where,name,keys,o={})=>({id,where,name,keys,...o});
+const ACTIONS=[
+A('aimLeft','game','Turn the aim left',['a'],{hold:true}),A('aimRight','game','Turn the aim right',['d'],{hold:true}),
+A('powerUp','game','More power',['w'],{hold:true}),A('powerDown','game','Less power',['s'],{hold:true}),
+A('shoot','game','Hold to charge, let go to shoot',['Space']),A('shootBar','game','Shoot with the power on the bar, or confirm',['Enter']),
+A('fine','game','Precision aiming (hold)',['Shift'],{hold:true}),
+A('tiltUp','game','Raise the back of the cue',['q'],{hold:true}),A('tiltDown','game','Lower the back of the cue',['e'],{hold:true}),
+A('spinUp','game','Topspin',['ArrowUp'],{hold:true}),A('spinDown','game','Backspin',['ArrowDown'],{hold:true}),A('spinLeft','game','Left spin',['ArrowLeft'],{hold:true}),A('spinRight','game','Right spin',['ArrowRight'],{hold:true}),
+A('spinReset','game','Spin back to the middle',['x']),A('pin','game','Keep the spin after the shot',['Shift+x']),
+A('view','game','Next camera',['c']),A('overhead','game','Overhead camera',['v']),A('inspect','game','Look at the remaining balls',['b']),
+A('next','game','Next ball (or next pocket for the 8)',['Tab']),A('prev','game','Ball before (or pocket before)',['Shift+Tab']),
+...Array.from({length:9},(_,i)=>A('ball'+(i+1),'game','Choose ball '+(i+1),[String(i+1)],{ball:i+1})),...Array.from({length:6},(_,i)=>A('ball'+(i+10),'game','Choose ball '+(i+10),['Shift+'+(i+1)],{ball:i+10})),
+A('ball0','game','Choose the cue ball',['0'],{ball:0}),
+A('reset','game','Reset the preparation of the shot',['r']),A('guide','game','Aiming line: full, short, off',['h']),A('touch','game','Touch something in the room',['f']),A('pause','game','Pause',['Escape']),
+A('camLeft','game','Turn the camera left',['j'],{hold:true}),A('camRight','game','Turn the camera right',['l'],{hold:true}),A('camUp','game','Raise the camera',['i'],{hold:true}),A('camDown','game','Lower the camera',['k'],{hold:true}),
+A('zoomIn','game','Zoom in',['+','=']),A('zoomOut','game','Zoom out',['-']),A('camReset','game','Camera back to normal',['Home']),
+A('chaos','china','Chaos events on or off',['g']),A('cinema','china','Cinematic camera',['z']),A('memes','china','Meme captions on or off',['u']),A('npcs','china','Background people on or off',['t']),
+A('remove','practice','Take the chosen ball away',['Delete','Backspace']),A('spawn','practice','Put a new ball on the table',['Insert','Shift+i']),A('undo','practice','Undo',['Ctrl+z']),A('redo','practice','Redo',['Ctrl+y']),
+A('tableReset','practice','Rack the table again',['Ctrl+r','Shift+r']),A('edit','practice','Move balls, or shoot again',['Shift+b']),A('circle','practice','A circle for the cue ball',['Shift+t']),
+A('showMe','learn','Show me',['Shift+h']),
+A('mute','all','Music on or off',['m']),A('muteAll','all','All sound on or off',['Shift+m']),A('track','all','Next radio track',['n']),A('music','all','Pause or play the music',['p']),
+A('help','all','All keys',['F1','?']),A('settings','all','Settings',['F2','Shift+o']),A('shop','all','Shop',['F3','Shift+p']),A('maps','all','Maps',['F4','Shift+l']),A('full','all','Full screen',['Shift+f'])
+];
+const GROUPS=[['game','At the table'],['china','Crazy and China Mode'],['practice','Practice'],['learn','Tutorial'],['all','Everywhere']];
+const action=id=>ACTIONS.find(a=>a.id===id);
+const meet=(a,b)=>a===b||a==='all'||b==='all'||a==='game'||b==='game';
+const RESERVED=['Ctrl+r','Ctrl+w','Ctrl+t','Ctrl+n','F5','F11','F12'];
+const PRESETS={both:{name:'Mouse and keyboard',line:'The mouse aims, and every key works too.'},keyboard:{name:'Keyboard only',line:'The mouse never moves the aim.'}};
+const SHOW={Space:'Space',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Escape:'Esc',Delete:'Del',Insert:'Ins',Backspace:'Backspace'};
+const label=key=>key.split('+').filter((p,i,l)=>p||i===l.length-1).map(p=>SHOW[p]||(p===''?'+':p.length===1?p.toUpperCase():p)).join(' + ');
+function spell(e){
+let k=e.key;const d=/^(?:Digit|Numpad)([0-9])$/.exec(e.code||'');if(d)k=d[1];else if(k===' ')k='Space';else if(k&&k.length===1)k=k.toLowerCase();
+if(!k||k==='Control'||k==='Alt'||k==='Meta'||k==='Dead'||k==='Unidentified')return '';if(k==='Shift')return 'Shift';
+const sign=k.length===1&&!/[a-z0-9]/.test(k);return (e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey&&!sign?'Shift+':'')+k;
+}
+const KEY=/^(Ctrl\+)?(Alt\+)?(Shift\+)?(.|[A-Z][A-Za-z0-9]{1,15})$/;
+const valid=key=>typeof key==='string'&&KEY.test(key);
+function tidyKeys(raw){const out={};if(raw&&typeof raw==='object')for(const a of ACTIONS){const l=raw[a.id];if(Array.isArray(l)){const k=[...new Set(l.filter(valid))].slice(0,3);if((k.length||!l.length)&&k.join()!==a.keys.join())out[a.id]=k}}return out}
+class Keys{
+constructor(get,put){this.get=get;this.put=put;this.held=new Set()}        // get(): {preset, binds}, put(): store it
+of(id){return this.get().binds[id]||action(id).keys}
+label(id){const k=this.of(id)[0];return k?label(k):'no key'}
+find(key,places){
+if(!key)return null;for(const k of key.includes('Shift+')&&!key.includes('Ctrl+')?[key,key.replace('Shift+','')]:[key])for(const p of places)for(const a of ACTIONS)if(a.where===p&&this.of(a.id).includes(k))return a;return null;
+}
+down(key){const k=key.replace(/^(Ctrl\+|Alt\+|Shift\+)+(?=.)/,'');this.held.add(k||key)}
+up(key){const k=key.replace(/^(Ctrl\+|Alt\+|Shift\+)+(?=.)/,'');this.held.delete(k||key)}
+clear(){this.held.clear()}
+is(id){if(!this.held.size)return false;for(const k of this.of(id))if(this.held.has(k.replace('Shift+','')))return true;return false}
+axis(a,b){return (this.is(b)?1:0)-(this.is(a)?1:0)}
+conflicts(id,key){const me=action(id);return ACTIONS.filter(a=>a.id!==id&&meet(a.where,me.where)&&!(a.where==='game'&&me.where==='game'&&a.ball!==undefined&&a.ball===me.ball)&&this.of(a.id).includes(key))}
+bind(id,key,{take=false}={}){
+if(!valid(key))return [];const all=this.get(),other=this.conflicts(id,key);if(other.length&&!take)return other;
+for(const a of other){const rest=this.of(a.id).filter(k=>k!==key);all.binds[a.id]=rest.length?rest:[]}const now=this.of(id);all.binds[id]=[key,...now.slice(1).filter(k=>k!==key)];if(all.binds[id].join()===action(id).keys.join())delete all.binds[id];this.put();return null;
+}
+reset(id=null){const all=this.get();if(id)delete all.binds[id];else all.binds={};this.put()}
+lost(){return ACTIONS.filter(a=>!this.of(a.id).length)}
+}
+return {ACTIONS,GROUPS,Keys,PRESETS,RESERVED,action,label,spell,tidyKeys,valid}});
+def('more.js',()=>{
+const {clamp}=$('math.js');
+const {tidyKeys}=$('keys.js');
+const REV=1;
+const AUDIO={master:.8,music:.35,balls:.85,cue:.8,menu:.5,ambience:.25,special:.6,muteMusic:false,clean:false};
+const CHAOS={level:1,crowd:1,shake:1,sounds:1,particles:1,animations:1,horror:true,memes:true,npcs:true,events:true,cinema:false};
+const STEPS=[0,.25,.5,1,1.5,2];
+const blankMore=()=>({
+rev:REV,audio:{...AUDIO},radio:{mode:'auto',shuffle:false,repeat:'all',track:'friday',small:true,open:false},heard:{idk:false},
+controls:{preset:'both',binds:{},auto:true,hints:true},chaos:{...CHAOS},access:{marks:false,big:false},
+done:{},n:{},seen:{},fav:{rooms:[],items:[]},open:{kristoff:false,exit:false},wonIn:[],login:{day:'',n:0},welcome:false,lessonsPaid:false,bed:{rgb:0,night:true,screens:true}
+});
+const is=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=(v,d,lo,hi)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,lo,hi):d,word=(v,most=40)=>typeof v==='string'&&v.length>0&&v.length<=most;
+const counts=(raw,most)=>{const o={};if(is(raw))for(const k of Object.keys(raw).slice(0,most))if(word(k)&&typeof raw[k]==='number'&&Number.isFinite(raw[k])&&raw[k]>0)o[k]=Math.min(raw[k],9e15);return o};
+function repairMore(raw,old=null){
+const o=blankMore();
+if(!is(raw)){                                                          // the first time: what somebody had changed stays changed
+if(is(old)){if(old.muted===true)o.audio.muteMusic=false;if(typeof old.music==='number'&&Math.abs(old.music-.55)>.001)o.audio.music=clamp(old.music,0,1);if(typeof old.ambience==='number'&&Math.abs(old.ambience-.6)>.001)o.audio.ambience=clamp(old.ambience,0,1);if(typeof old.effects==='number'&&Math.abs(old.effects-.85)>.001)o.audio.balls=o.audio.cue=clamp(old.effects,0,1)}
+return o;
+}
+for(const [k,list] of [['audio',AUDIO],['chaos',CHAOS]])if(is(raw[k]))for(const i in list)o[k][i]=typeof list[i]==='number'?num(raw[k][i],list[i],0,i==='level'?2:1):typeof raw[k][i]==='boolean'?raw[k][i]:list[i];
+const r=raw.radio;if(is(r)){if(['auto','manual'].includes(r.mode))o.radio.mode=r.mode;if(['off','one','all'].includes(r.repeat))o.radio.repeat=r.repeat;if(word(r.track))o.radio.track=r.track;for(const k of ['shuffle','small','open'])if(typeof r[k]==='boolean')o.radio[k]=r[k]}
+o.heard.idk=is(raw.heard)&&raw.heard.idk===true;const c=raw.controls;if(is(c)){if(['both','keyboard'].includes(c.preset))o.controls.preset=c.preset;o.controls.binds=tidyKeys(c.binds);for(const k of ['auto','hints'])if(typeof c[k]==='boolean')o.controls[k]=c[k]}
+if(is(raw.access))for(const k in o.access)o.access[k]=raw.access[k]===true;o.done=counts(raw.done,200);o.n=counts(raw.n,200);o.seen=counts(raw.seen,200);
+if(is(raw.fav))for(const k in o.fav)if(Array.isArray(raw.fav[k]))o.fav[k]=[...new Set(raw.fav[k].filter(v=>word(v)))].slice(0,80);if(is(raw.open))for(const k in o.open)o.open[k]=raw.open[k]===true;
+if(Array.isArray(raw.wonIn))o.wonIn=[...new Set(raw.wonIn.filter(v=>word(v)))].slice(0,60);if(is(raw.login)){if(word(raw.login.day,10))o.login.day=raw.login.day;o.login.n=num(raw.login.n,0,0,1e6)}
+o.welcome=raw.welcome===true;o.lessonsPaid=raw.lessonsPaid===true;const b=raw.bed;if(is(b)){o.bed.rgb=Math.floor(num(b.rgb,0,0,5));for(const k of ['night','screens'])if(typeof b[k]==='boolean')o.bed[k]=b[k]}
+return o;
+}
+return {AUDIO,CHAOS,REV,STEPS,blankMore,repairMore}});
 def('rules.js',()=>{
 const {POCKETS}=$('table.js');
 const SOLIDS=[1,2,3,4,5,6,7],STRIPES=[9,10,11,12,13,14,15];
@@ -1566,18 +1724,18 @@ return f;
 }
 class Match{
 constructor(o={}){
-Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false},o);if(!o.down)this.fresh();
+Object.assign(this,{id:'m'+Date.now().toString(36),rival:'regular',best:1,seed:1,rack:0,turn:0,starter:0,names:['You','Computer'],wins:[0,0],over:false,took:[99,99],perfect:false},o);if(!o.down)this.fresh();   // took: shots of each player in this rack. A match from an older save does not know, so it counts as many
 }
-fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';return this}
+fresh(){this.breaking=true;this.open=true;this.group=[null,null];this.hand='kitchen';this.offer=null;this.down=[];this.by={};this.shots=0;this.winner=-1;this.scratches=[0,0];this.streak=0;this.line='';this.why='';this.took=[0,0];this.perfect=false;return this}
 get rackId(){return this.id+'.'+this.rack}
 left(p=this.turn){const g=this.group[p];return g?ballsOf(g).filter(b=>!this.down.includes(b)):[]}
 onEight(p=this.turn){return !this.breaking&&!!this.group[p]&&!this.left(p).length}
 legal(p=this.turn){const up=b=>!this.down.includes(b);if(this.breaking)return [...SOLIDS,8,...STRIPES].filter(up);if(!this.group[p])return [...SOLIDS,...STRIPES].filter(up);const l=this.left(p);return l.length?l:[8]}
 next(){this.rack++;this.starter=1-this.starter;this.turn=this.starter;return this.fresh()}
-save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line}))}
+save(){const {id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line,took,perfect}=this;return JSON.parse(JSON.stringify({id,rival,best,seed,rack,turn,starter,names,wins,breaking,open,group,hand,offer,down,by,shots,winner,scratches,streak,over,line,took,perfect}))}
 judge(log,called=-1){
 const f=facts(log),p=this.turn,them=1-p,me=this.names[p],you=p===0,mine=this.group[p],eight=f.pots.find(q=>q.ball===8),balls=f.pots.filter(q=>q.ball!==8),wasEight=this.onEight(p),r={facts:f,foul:null,respot:[],cue:false,keep:false,assigned:null,win:-1,line:''};
-const has=you?'You':me;this.shots++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
+const has=you?'You':me;this.shots++;this.took[p]++;this.offer=null;for(const q of balls)if(!this.down.includes(q.ball))this.down.push(q.ball);
 const give=(line)=>{this.turn=them;this.hand='any';r.cue=true;r.line=line;this.streak=0},stop=()=>{this.line=r.line;return r};
 if(f.scratch)this.scratches[p]++;
 if(this.breaking){
@@ -1585,7 +1743,7 @@ const legal=balls.length>0||!!eight||[...f.railed].filter(b=>b>0).length>=4;if(e
 if(!f.scratch&&f.first)for(const q of balls)this.by[q.ball]=p;
 if(f.scratch){r.foul='scratch';this.breaking=false;give(`The cue ball went in on the break. Ball in hand for ${you?this.names[1]:'you'}.`)}
 else if(!f.first||!legal){r.foul='break';r.line=!f.first?`${has} missed the rack.`:'Not enough balls reached a cushion on the break.';this.turn=them;this.offer='break';r.cue=true;this.streak=0}
-else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;r.line=eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
+else{this.breaking=false;this.hand=false;if(balls.length||eight){r.keep=true;if(you&&balls.length>1)this.perfect=r.perfect=true;r.line=r.perfect?`Perfect break: ${count(balls.length).toLowerCase()} down, and the table is open.`:eight&&!balls.length?'The 8 goes back on its spot. Shoot again.':`${count(balls.length)} down on the break. The table stays open.`}else{this.turn=them;r.line='Fair break. The table is open.'}}
 return stop();
 }
 const okFirst=!!f.first&&this.legalAt(p,f.first,wasEight),foul=f.scratch?'scratch':!f.first?'miss':!okFirst?'wrong':!f.pots.length&&!f.railed.size?'rail':null;r.foul=foul;this.hand=false;
@@ -1749,20 +1907,21 @@ if(!is(o)||!Array.isArray(o.balls))return null;const seen=new Set(),l=o.balls.fi
 }
 return {lastMode,layout,openGame}});
 def('save.js',()=>{
-const {START,ITEMS,PAY,CHALLENGES}=$('data.js');
+const {START,ITEMS,PAY,CHALLENGES,KINDS,QUALITY}=$('data.js');
+const {blankMore,repairMore}=$('more.js');
 const {random,hash,clamp}=$('math.js');
 const {openGame,lastMode,layout}=$('stored.js');
-const KEY='pool24z.save.1',BACKUP=KEY+'.backup',VERSION=1;
+const KEY='pool24z.save.1',BACKUP=KEY+'.backup',BEFORE=KEY+'.before-chaos',VERSION=1;   // BEFORE: the save as it was before the Massive Chaos Update, written once
 const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const blank=()=>({
 v:VERSION,n:0,coins:START.coins,earned:0,
 settings:{quality:'auto',music:.55,effects:.85,ambience:.6,muted:false,captions:true,shake:true,flashes:true,motion:true,guide:'full',aim:'drag',numbers:false,fast:false,camera:'cue',board:'classic'},
-owned:{balls:[START.balls],cues:[START.cue],cloth:['green','blue'],rooms:[START.room]},gear:{balls:START.balls,cue:START.cue,cloth:START.cloth,room:START.room},
+owned:Object.fromEntries(Object.keys(KINDS).map(k=>[k,ITEMS[k].filter(i=>i.price===0).map(i=>i.id)])),gear:Object.fromEntries(Object.entries(KINDS).map(([k,g])=>[g,START[g]||ITEMS[k][0].id])),
 sets:[{name:'Loadout 1',gear:null},{name:'Loadout 2',gear:null},{name:'Loadout 3',gear:null}],pin:null,paid:[],
-lessons:[0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
-stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false
+lessons:[0,0,0,0,0,0,0,0],lessonsPaid:false,secrets:{},hints:{},daily:{day:'',list:[]},best:{crazy:0,china:0,run:0,combo:0},
+stats:{racks:0,wins:0,won:{rookie:0,regular:0,expert:0},crazy:0,china:0,pots:0},last:null,resume:null,layouts:[null,null,null],china:{hit:false,scenes:[]},welcomed:false,more:blankMore()
 });
-const KINDS={balls:'balls',cues:'cue',cloth:'cloth',rooms:'room'},CHOICES={quality:['auto','low','mid','high'],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
+const CHOICES={quality:['auto',...Object.keys(QUALITY)],guide:['full','short','off'],aim:['drag','click'],camera:['cue','wide','top'],board:['classic','midnight']};
 const item=(kind,id)=>Array.isArray(ITEMS[kind])?ITEMS[kind].find(i=>i.id===id):undefined;
 function repair(raw){
 const o=blank();if(!is(raw)||raw.v!==VERSION)return null;const num=(v,d,lo=0,hi=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,lo,hi):d;
@@ -1770,14 +1929,14 @@ o.n=num(raw.n,0);o.coins=Math.floor(num(raw.coins,o.coins));o.earned=Math.floor(
 if(is(raw.settings))for(const k in o.settings){const v=raw.settings[k];if(typeof o.settings[k]==='number')o.settings[k]=num(v,o.settings[k],0,1);else if(CHOICES[k]?CHOICES[k].includes(v):typeof v==='boolean')o.settings[k]=v}
 for(const k in o.owned)if(is(raw.owned)&&Array.isArray(raw.owned[k]))for(const id of raw.owned[k])if(item(k,id)&&!o.owned[k].includes(id))o.owned[k].push(id);
 for(const k in KINDS){const g=KINDS[k];if(is(raw.gear)&&o.owned[k].includes(raw.gear[g]))o.gear[g]=raw.gear[g]}
-if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(is(s.gear)&&Object.keys(KINDS).every(k=>o.owned[k].includes(s.gear[KINDS[k]])))o.sets[i].gear=clone(s.gear)});
+if(Array.isArray(raw.sets))raw.sets.slice(0,3).forEach((s,i)=>{if(!is(s))return;if(typeof s.name==='string'&&s.name.trim())o.sets[i].name=s.name.slice(0,18);if(!is(s.gear))return;const g=Object.fromEntries(Object.entries(KINDS).map(([k,n])=>[n,s.gear[n]===undefined?ITEMS[k][0].id:s.gear[n]]));if(Object.keys(KINDS).every(k=>o.owned[k].includes(g[KINDS[k]])))o.sets[i].gear=g});   // a loadout from before the update has no table or lights yet
 if(typeof raw.pin==='string'&&item(...raw.pin.split(':')))o.pin=raw.pin;if(Array.isArray(raw.paid))o.paid=raw.paid.filter(p=>typeof p==='string').slice(-300);
 if(Array.isArray(raw.lessons))o.lessons=o.lessons.map((_,i)=>num(raw.lessons[i],0,0,9));o.lessonsPaid=raw.lessonsPaid===true;
 for(let i=1;i<=30;i++){if(is(raw.secrets)&&raw.secrets[i])o.secrets[i]=num(raw.secrets[i],1,1,9e15);if(is(raw.hints)&&raw.hints[i])o.hints[i]=num(raw.hints[i],1,1,2)}
 if(is(raw.daily)&&typeof raw.daily.day==='string'&&Array.isArray(raw.daily.list))o.daily={day:raw.daily.day,list:raw.daily.list.filter(c=>is(c)&&CHALLENGES.some(q=>q.id===c.id)).slice(0,3).map(c=>({id:c.id,have:num(c.have,0),got:c.got===true,seen:Array.isArray(c.seen)?c.seen.filter(s=>typeof s==='string').slice(0,20):[]}))};
 for(const k in o.best)o.best[k]=Math.floor(num(raw.best&&raw.best[k],0));if(is(raw.stats)){for(const k of ['racks','wins','crazy','china','pots'])o.stats[k]=num(raw.stats[k],0);if(is(raw.stats.won))for(const k in o.stats.won)o.stats.won[k]=num(raw.stats.won[k],0)}
 o.last=lastMode(raw.last);o.resume=openGame(raw.resume);if(Array.isArray(raw.layouts))o.layouts=[0,1,2].map(i=>layout(raw.layouts[i]));
-if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;
+if(is(raw.china)){o.china.hit=raw.china.hit===true;if(Array.isArray(raw.china.scenes))o.china.scenes=raw.china.scenes.filter(s=>typeof s==='string').slice(-8)}o.welcomed=raw.welcomed===true;o.more=repairMore(raw.more,raw.settings);if(!is(raw.more))o.more.welcome=o.welcomed;
 return o;
 }
 class Save{
@@ -1786,7 +1945,7 @@ read(key){try{const t=this.storage.getItem(key);return t?JSON.parse(t):null}catc
 load(){
 this.from='new';let d=null;
 try{if(!this.storage)throw 0;const t=KEY+'.test';this.storage.setItem(t,'1');this.storage.removeItem(t)}catch{this.works=false}
-if(this.works){const raw=this.read(KEY);if(is(raw)&&raw.v>VERSION){this.newer=true;this.works=false}else{d=repair(raw);if(d)this.from='save';else{d=repair(this.read(BACKUP));if(d)this.from='backup'}}}
+if(this.works){const raw=this.read(KEY);if(is(raw)&&raw.v>VERSION){this.newer=true;this.works=false}else{d=repair(raw);if(d&&!is(raw.more)){this.old=true;try{if(!this.storage.getItem(BEFORE))this.storage.setItem(BEFORE,JSON.stringify(raw))}catch{}}if(d)this.from='save';else{d=repair(this.read(BACKUP));if(d)this.from='backup'}}}
 this.data=d||blank();this.today();return this;
 }
 write(){
@@ -1802,6 +1961,9 @@ give(kind,id){if(this.owns(kind,id))return false;this.data.owned[kind].push(id);
 equip(kind,id){if(!this.owns(kind,id))return false;this.data.gear[KINDS[kind]]=id;this.write();return true}
 storeSet(i,name){const s=this.data.sets[i];s.gear=clone(this.data.gear);if(name)s.name=name.slice(0,18);this.write()}
 wearSet(i){const s=this.data.sets[i];if(!s.gear)return false;this.data.gear=clone(s.gear);this.write();return true}
+take(kind,id){if(this.data.gear[KINDS[kind]]!==id)return false;const n=ITEMS[kind][0].id;this.data.gear[KINDS[kind]]=this.owns(kind,n)?n:id;this.write();return true}
+gift(id,coins){if(this.data.paid.includes(id))return 0;this.data.coins+=coins;this.data.earned+=id==='welcome'?0:coins;if(id.startsWith('day'))this.data.paid=this.data.paid.filter(p=>!p.startsWith('day'));this.data.paid.push(id);this.write();return coins}
+login(){const day=this.day(),l=this.data.more.login;if(l.day===day)return 0;if(l.day&&l.day>day)return 0;l.day=day;l.n++;this.data.coins+=PAY.login;this.data.earned+=PAY.login;this.write();return PAY.login}
 get found(){return Object.keys(this.data.secrets).length}
 secret(id){if(this.data.secrets[id])return null;this.data.secrets[id]=this.now();this.data.coins+=PAY.secret;this.data.earned+=PAY.secret;const n=this.found;if(n===30&&!this.owns('cues','afterhours'))this.data.owned.cues.push('afterhours');this.write();return {n,mark:n===10||n===20||n===30?n:0,coins:PAY.secret}}
 today(){const day=this.day(),d=this.data.daily;if(d.day===day&&d.list.length===3)return d.list;const rnd=random(hash('pool24z '+day));this.data.daily={day,list:[50,75,100].map(c=>({id:rnd.pick(CHALLENGES.filter(q=>q.coins===c)).id,have:0,got:false,seen:[]}))};return this.data.daily.list}
@@ -1814,10 +1976,10 @@ export(){const t=btoa(unescape(encodeURIComponent(JSON.stringify(this.data))));r
 inspect(text){const m=/^POOL24Z-1-([0-9a-z]+)-([A-Za-z0-9+/=]+)$/.exec(String(text).replace(/\s+/g,''));if(!m||hash(m[2]).toString(36)!==m[1])return null;try{return repair(JSON.parse(decodeURIComponent(escape(atob(m[2])))))}catch{return null}}
 import(text){const d=this.inspect(text);if(!d)return false;d.n=Math.max(d.n,this.data.n);this.data=d;this.today();this.write();return true}
 }
-const payNormal=({rival,balls,won})=>{const p=PAY.normal,l=[{text:'Rack finished',coins:p.rack}],b=Math.min(p.ballMost,balls*p.ball);if(b)l.push({text:balls===1?'1 group ball':balls+' group balls',coins:b});if(won)l.push({text:'Win bonus',coins:p.win[rival]||0});return l};
-const payCrazy=({points,cleared})=>{const p=PAY.crazy,l=[{text:'Run finished',coins:p.run}],b=Math.min(p.most,Math.floor(points/p.pointsPerCoin));if(b)l.push({text:points.toLocaleString('en-US')+' points',coins:b});if(cleared)l.push({text:'Table cleared',coins:p.clear});return l};
-const payChina=({hits,skill})=>{const p=PAY.china;if(!hits)return [{text:'No break hit the rack',coins:0}];const l=[{text:'Three breaks finished',coins:p.run},{text:hits===1?'1 good break':hits+' good breaks',coins:hits*p.breakHit}],b=Math.min(p.most,Math.floor(skill/p.pointsPerCoin));if(b)l.push({text:skill.toLocaleString('en-US')+' skill points',coins:b});return l};
-return {BACKUP,KEY,Save,VERSION,blank,item,payChina,payCrazy,payNormal,repair}});
+const payNormal=({balls=0,won,shots=99,perfect=false},p=PAY.normal)=>{const l=[];if(won)l.push({text:'You won',coins:p.win});else if(shots<p.quick)l.push({text:`Lost after ${shots} shot${shots===1?'':'s'}: no pay`,coins:0});else l.push({text:'Rack finished',coins:p.loss});if(perfect)l.push({text:'Perfect break',coins:p.perfect});return l};
+const payCrazy=({points,cleared,shots=99})=>{const p=PAY.crazy,won=cleared||points>=p.goal;return [won?{text:cleared?'Table cleared':`More than ${p.goal.toLocaleString('en-US')} points`,coins:p.win}:{text:points?'Run finished':'No points, no pay',coins:points?p.loss:0}]};
+const payBreaks=({hits,skill})=>{const p=PAY.breaks;if(!hits)return [{text:'No break hit the rack',coins:0}];const l=[{text:'Three breaks finished',coins:p.run},{text:hits===1?'1 good break':hits+' good breaks',coins:hits*p.breakHit}],b=Math.min(p.most,Math.floor(skill/p.pointsPerCoin));if(b)l.push({text:skill.toLocaleString('en-US')+' skill points',coins:b});return l};
+return {BACKUP,BEFORE,KEY,Save,VERSION,blank,item,payBreaks,payCrazy,payNormal,repair}});
 def('sound.js',()=>{
 const {clamp,mix,random}=$('math.js');
 const note=n=>440*2**((n-69)/12);
@@ -1969,7 +2131,7 @@ const preview=id=>`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice
 return {MARK,PREVIEW,favicon,h,icon,logo,preview,put,wordmark}});
 def('ui.js',()=>{
 const {h,put,icon,logo,wordmark,preview}=$('dom.js');
-const {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES}=$('data.js');
+const {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES,START,PAY}=$('data.js');
 const {palette}=$('view.js');
 const {clamp}=$('math.js');
 const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
@@ -2000,9 +2162,10 @@ this.modal.hidden=false;this.hold(true);this.screen.inert=this.film.inert=true;c
 });
 }
 key(e){
-if(!this.modal.hidden){if(e.key==='Escape'){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
+const f=document.activeElement,back=e.key==='Escape'||(e.key==='Backspace'&&!(f&&f.matches('textarea,select,input:not([type=checkbox])')));
+if(!this.modal.hidden){if(back){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
 if(this.screen.hidden)return false;if(this.onkey&&this.onkey(e))return true;
-if(e.key==='Escape'&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
+if(back&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
 }
 walk(e,box){
 const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key],a=document.activeElement;if(!d||(a&&(a.matches('input:not([type=checkbox]),select,textarea,[role=slider]'))))return false;
@@ -2024,15 +2187,15 @@ h('footer',{},h('b',{class:'beta'},'Beta'),h('button',{type:'button',class:'plai
 }
 badge(){return this.app.save.found>=10?h('span',{class:'badge',role:'img',title:'10 secrets found','aria-label':'Brass badge: ten secrets found'},icon('star')):null}
 news(){this.ask({title:'What is new',cls:'wide',body:h('div',{class:'news'},CHANGES.map(c=>[h('h3',{},`${c.version} · ${c.date}`),h('ul',{},c.list.map(t=>h('li',{},t)))]))})}
-welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in six short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},'The tutorial pays 200 coins and a cue. You can start it any time.')),{back:o.play})}
+welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in eight short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},`You start with $${START.coins+START.gift}. The tutorial pays $${PAY.tutorial} and a cue. You can start it any time.`)),{back:o.play})}
 modes(o){
 const s=this.app.save.data;this.show('modes',[this.head('Choose your table',o.back),h('div',{class:'tiles'},MODES.map(m=>{
-const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of 6`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
+const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of ${s.lessons.length}`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
 if(m.locked)return h('div',{class:'tile locked',role:'group','aria-label':`${m.name}, coming soon`},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},`${m.name} — ${m.line}`),h('p',{},'Not in this version.')),h('button',{type:'button',class:'padlock','aria-label':'Look at the padlock',onclick:e=>o.lock(e)},icon('lock')));
 return h('button',{type:'button',class:'tile',data:{id:m.id},onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
 }
 setup(o){                                                              // who, and one rack or best of three
-let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`Win bonus ${o.bonus[r.id]}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
+let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`A win pays $${o.bonus}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
 h('p',{class:'small'},'House rules: ball in hand after a foul. Call only the pocket for the 8.'),h('div',{class:'row end'},button('Rack them up',()=>o.start(rival,best),{class:'main',icon:'play'})))],{back:o.back,focus:false});const m=this.screen.querySelector('.main');if(this.byKeys&&!this.screen.contains(document.activeElement))m.focus()};draw();
 }
 head(title,back,extra=null){return h('header',{},back?h('button',{type:'button',class:'round','aria-label':'Back',onclick:()=>{this.sound.play('back');back()}},icon('back')):null,h('h2',{},title),h('div',{class:'gap'}),extra||coins(this.app.save.data.coins))}
@@ -2104,13 +2267,14 @@ say(text,tone='',seconds=4.5){clearTimeout(this.sayT);this.line.className=tone;t
 place(){const l=this.line,on=l.classList.contains('on'),s=this.root.style,c=this.root.querySelector('.secret');if(on||!this.caps.childElementCount)s.setProperty('--msg',on?l.offsetHeight+6+'px':'0px');if(c)s.setProperty('--below',c.offsetTop+c.offsetHeight+8+'px');else s.removeProperty('--below')}
 pop(text,x,y,tone=''){const [l,t,r]=this.area();x=Math.max(l+24,Math.min(innerWidth-r-24,x));y=Math.max(t+44,y);const e=h('div',{class:'pop '+tone,css:`left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`},text);this.extra.append(e);setTimeout(()=>e.remove(),1500);return e}
 caption(text){if(!this.app.save.data.settings.captions)return;this.place();const was=this.caps.lastElementChild,e=h('span',{},text);if(was&&was.textContent===text)was.remove();this.caps.append(e);while(this.caps.childElementCount>3)this.caps.firstChild.remove();setTimeout(()=>e.remove(),3600)}
-numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;if(e.textContent!==String(b.id)){e.textContent=b.id;e.className=b.id>8?'s':''}}})}
+numbers(list){const t=this.tags;while(t.childElementCount<list.length)t.append(h('i',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){const s=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;if(e.style.transform!==s)e.style.transform=s;const c=(b.id>8?'s':'')+(b.on?' on':'');if(e.textContent!==String(b.id)||e.className!==c){e.textContent=b.id;e.className=c}}})}
 labels(list){const t=this.words;if(!list.length&&!t.childElementCount)return;while(t.childElementCount<list.length)t.append(h('span',{}));[...t.children].forEach((e,i)=>{const b=list[i];e.hidden=!b;if(b){if(e.className!==(b.cls||''))e.className=b.cls||'';if(e.textContent!==b.text){e.textContent=b.text;e.wide=0}let x=b.x;if(b.to!==undefined){const w=(e.wide||(e.wide=e.offsetWidth))/2+6;x=Math.max(b.from+w,Math.min(b.to-w,x))}e.style.transform=`translate(${x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%)`}})}
 loading(text,k=0,thin=false){if(this.loadBox===undefined||!this.loadBox.isConnected)this.root.append(this.loadBox=h('div',{id:'load',role:'status'},h('div',{class:'spin8',html:logo(72)}),h('b',{}),h('div',{class:'bar'},h('i'))));this.loadBox.className=thin?'thin':'';this.loadBox.querySelector('b').textContent=text;this.loadBox.querySelector('i').style.width=Math.round(k*100)+'%';this.loadBox.hidden=false}
 loaded(){if(this.loadBox)this.loadBox.hidden=true}
 }
 return {UI,button,chip,coins,fmt}});
 def('input.js',()=>{
+const {spell}=$('keys.js');
 class Hands{
 constructor(app,el){
 this.app=app;this.el=el;this.held=new Set();this.p={x:innerWidth/2,y:innerHeight/2,dx:0,dy:0,touch:false,sx:0,sy:0,down:false,inside:false};this.id=null;
@@ -2123,15 +2287,15 @@ el.addEventListener('pointerup',e=>{if(e.pointerId!==this.id)return;at(e);this.i
 el.addEventListener('pointercancel',()=>this.drop());el.addEventListener('pointerleave',()=>{p.inside=false});el.addEventListener('contextmenu',e=>e.preventDefault());
 el.addEventListener('wheel',e=>{const s=stage();if(s&&s.wheel){s.wheel(e.deltaY);e.preventDefault()}},{passive:false});
 addEventListener('keydown',e=>{
-const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key;
-if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing&&(k==='z'||k==='y')){const s=app.stage;if(s&&s.undo&&!app.ui.open){s.undo(k==='y'||e.shiftKey?1:-1);e.preventDefault()}return}
-if(e.ctrlKey||e.metaKey||e.altKey)return;app.sound.unlock();
-if(!typing)this.held.add(k);if(app.key(e,k,typing))e.preventDefault();
+const typing=e.target&&e.target.matches&&e.target.matches('textarea,input:not([type=range]):not([type=checkbox]),select'),k=e.key.length===1?e.key.toLowerCase():e.key,say=spell(e);
+if(app.grabKey&&say&&say!=='Shift'){app.grabKey(say);e.preventDefault();return}   // the settings wait for a new key
+if(e.ctrlKey||e.metaKey||e.altKey){const s=app.stage,a=!typing&&!app.ui.open&&s&&s.places&&app.keys.find(say,s.places());if(a){app.sound.unlock();s.run(a,e);e.preventDefault()}return}
+app.sound.unlock();if(!typing){this.held.add(k);app.keys.down(say)}if(app.key(e,k,typing,say))e.preventDefault();
 });
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);const s=stage();if(s&&s.keyup)s.keyup(e,k)});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;this.held.delete(k);app.keys.up(spell(e)||k);if(k==='Shift')app.keys.up('Shift');const s=stage();if(s&&s.keyup)s.keyup(e,k)});
 addEventListener('blur',()=>this.drop());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.drop()});
 }
-drop(){this.id=null;this.p.down=false;this.held.clear();const s=this.app.stage;s&&s.drop&&s.drop()}
+drop(){this.id=null;this.p.down=false;this.held.clear();this.app.keys.clear();const s=this.app.stage;s&&s.drop&&s.drop()}
 }
 return {Hands}});
 def('replay.js',()=>{
@@ -2152,7 +2316,7 @@ seek(t){
 const f=this.film;this.t=clamp(t,-LEAD,f.length);const want=Math.max(0,Math.round(this.t/P.step));let key=null;for(const k of f.keys)if(k.stepNo<=want)key=k;
 this.sim.copy(key||f.start);this.n=key?key.stepNo:0;this.struck=!!key;if(!key&&this.t>=0)this.strike();while(this.n<want){this.sim.step();this.n++}this.tick.sync();return this;
 }
-strike(){const c=this.film.cmd;this.sim.strike(c.angle,cueSpeed(c.power),c.side,c.up);this.struck=true}
+strike(){const c=this.film.cmd;this.sim.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);this.struck=true}
 run(dt){
 if(!this.playing)return [];const from=this.t,f=this.film;let t=this.t+dt*this.speed;if(t>=f.length){t=f.length;this.playing=false}
 if(!this.struck&&t>=0){this.strike();this.tick.sync()}
@@ -2171,6 +2335,7 @@ const {RAIL_TOP,trayPlace,TRAY,EX,EZ}=$('model.js');
 const {Film,LEAD}=$('replay.js');
 const MINT=[127,227,196],HOT=[255,106,43],GOLD=[255,196,60];   // gold: what a ball really did
 const GAP=.0085,DRAW=.3,STEEP=deg(42);
+const MOST=deg(60);                                            // how far somebody can raise the back of the cue
 function inTray(sim,list,i,clock){
 const k=list.findIndex(b=>b.id===i);if(k<0)return null;const [x,y,z]=trayPlace(k),far=Math.max(0,TRAY.x+.9-x-Math.max(0,clock-list[k].t-.25)*.62),r=sim.r[i]||R;
 const q=Q.mul(Q.axis(0,0,1,far/r),Q.euler(-.22,(i*37%7-3)*.08,(i*53%9-4)*.07));sim.q.set(q,i*4);return [x+far,y,z];
@@ -2189,7 +2354,7 @@ const strokeGap=(t,power)=>{const back=GAP+DRAW*power*.9+.02,hit=.14-.07*power;r
 class Play{
 constructor(app){
 this.app=app;this.sim=new Sim();this.tick=new Ticker(this.sim);this.probe=new Sim();this.probe.lite=true;this.rolled=[];this.films=[];this.clock=0;this.steep=deg(3);
-this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.until=null;this.line=null;this.key='';this.paths=null;
+this.phase='off';this.power=.4;this.pulled=0;this.side=0;this.up=0;this.tilt=0;this.pin=false;this.angle=0;this.pocket=-1;this.call=false;this.legal=null;this.who=null;this.spot=[HEAD,0];this.hand=false;this.alpha=0;this.cueId='maple';this.heard=0;this.after=null;this.until=null;this.line=null;this.key='';this.paths=null;
 }
 lay(list,seed=1,{keep=false,face=false}={}){
 const s=this.sim,rnd=random(seed^77);for(let i=0;i<16;i++){s.take(i);if(s.r[i]!==R)s.size(i,R)}for(const b of list){s.put(b.id,b.x,b.z);if(b.q)s.q.set(b.q,b.id*4);else this.tumble(b.id,rnd,face)}
@@ -2200,7 +2365,7 @@ fillTray(ids){this.rolled=ids.map(id=>({id,t:-99}));for(const id of ids)this.sim
 put(i,x,z){this.rolled=this.rolled.filter(b=>b.id!==i);this.sim.put(i,x,z);this.tick.sync();this.key=''}
 balls(){const s=this.sim,o=[];for(let i=0;i<16;i++)if(s.on(i))o.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)].map(v=>Math.round(v*1e5)/1e5)});return o}
 turn(o){
-this.who=o;this.legal=o.legal||null;this.call=!!o.eight;this.pocket=-1;this.cueId=o.cue||'maple';this.pulled=0;this.key='';this.hand=o.hand||false;if(!this.pin){this.side=0;this.up=0}
+this.who=o;this.legal=o.legal||null;this.call=!!o.eight;this.pocket=-1;this.cueId=o.cue||'maple';this.pulled=0;this.key='';this.hand=o.hand||false;if(!this.pin){this.side=0;this.up=0;this.tilt=0}
 if(o.hand){this.pick()}else{this.phase='aim';if(!o.keep)this.faceNearest()}
 }
 pick(){const s=this.sim,k=this.hand==='kitchen',r=s.r[0];let p=s.on(0)?[s.x[0],s.z[0]]:this.spot;s.take(0);if(!free(s,p[0],p[1],{kitchen:k,r}))p=nearestFree(s,k?HEAD:p[0],k?0:p[1],{kitchen:k,r});this.spot=p;this.spotOk=!s.fx||!s.fx.free||s.fx.free(p[0],p[1],r);this.phase='place'}
@@ -2214,6 +2379,7 @@ get aiming(){return this.phase==='aim'||this.phase==='pull'}
 aimAt(x,z){const s=this.sim,dx=x-s.x[0],dz=z-s.z[0];if(Math.hypot(dx,dz)>s.r[0]*.9)this.angle=Math.atan2(dz,dx)}
 nudge(a){if(this.phase==='aim')this.angle=wrap(this.angle+a)}
 spin(side,up){const l=Math.hypot(side,up),k=l>P.tipLimit?P.tipLimit/l:1;this.side=side*k;this.up=up*k}
+lean(a){this.tilt=clamp(a,0,MOST)}
 pull(p){if(this.phase!=='aim'&&this.phase!=='pull')return;this.phase='pull';this.pulled=clamp(p,0,1)}
 letGo(){if(this.phase!=='pull')return false;const p=this.pulled;this.charge=0;if(p<.03){this.cancel();return false}return this.shoot(p)}
 cancel(){if(this.phase==='pull'){this.phase='aim';this.pulled=0;this.charge=0;return true}return false}
@@ -2221,12 +2387,12 @@ hold(on){if(on&&this.phase==='aim'){this.phase='pull';this.charge=1e-4;this.pull
 shoot(power=this.power){
 if(!this.aiming)return false;if(this.call&&this.pocket<0){this.cancel();this.app.needPocket&&this.app.needPocket();return false}
 if(this.app.mayShoot&&this.app.mayShoot()===false){this.cancel();return false}
-this.shot={angle:this.angle,power:clamp(power,.03,1),side:this.side,up:this.up,pocket:this.pocket};this.gap0=Math.max(this.gap||GAP,GAP+.02);this.phase='stroke';this.t=0;return true;
+this.shot={angle:this.angle,power:clamp(power,.03,1),side:this.side,up:this.up,tilt:this.tilt,pocket:this.pocket};this.gap0=Math.max(this.gap||GAP,GAP+.02);this.phase='stroke';this.t=0;return true;
 }
-auto(cmd,{fast=false}={}){this.plan=cmd;this.phase='show';this.t=0;this.from=this.angle;this.fast=fast;this.pocket=cmd.pocket??-1;this.side=0;this.up=0}
+auto(cmd,{fast=false}={}){this.plan=cmd;this.phase='show';this.t=0;this.from=this.angle;this.fast=fast;this.pocket=cmd.pocket??-1;this.side=0;this.up=0;this.tilt=0}
 hit(){
 const c=this.shot,s=this.sim;this.film=new Film(s,c,{cue:this.cueId,rolled:this.rolled.map(b=>({id:b.id,t:-99})),steep:this.steep,clock:this.clock});
-s.strike(c.angle,cueSpeed(c.power),c.side,c.up);this.heard=0;this.tick.sync();this.phase='roll';this.t=0;this.quiet=0;this.where=[s.x[0],s.z[0]];this.paths=this.wantPaths?{cue:[[s.x[0],s.z[0]]],ball:[],id:0}:null;this.app.struck&&this.app.struck(c);
+s.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);this.heard=0;this.tick.sync();this.phase='roll';this.t=0;this.quiet=0;this.where=[s.x[0],s.z[0]];this.paths=this.wantPaths?{cue:[[s.x[0],s.z[0]]],ball:[],id:0}:null;this.app.struck&&this.app.struck(c);
 }
 update(dt){
 this.clock+=dt;const s=this.sim;
@@ -2239,16 +2405,16 @@ this.t+=dt;const T=.14-.07*this.shot.power;this.gap=this.gap0*(1-Math.min(1,this
 }else if(this.phase==='roll'){
 this.t+=dt;let n=0;this.tick.run(dt,()=>{this.film.step(s);if(this.paths&&++n%2===0)this.trace();return !(this.until&&this.until(s))});this.listen();if(this.phase!=='roll')return;
 if(this.t>38)for(let i=0;i<16;i++)if(s.state[i]===MOVING&&(this.t>48||Math.hypot(s.vx[i],s.vz[i])<.02))s.rest(i);
-if(!s.busy){this.quiet+=dt;if(this.quiet>.32){this.phase='off';if(!this.pin){this.side=0;this.up=0}this.film.end(s.log);this.films.push(this.film);if(this.films.length>2)this.films.shift();const f=this.after;f&&f(s.log,this.shot,this.film)}}
+if(!s.busy){this.quiet+=dt;if(this.quiet>.32){this.phase='off';if(!this.pin){this.side=0;this.up=0;this.tilt=0}this.film.end(s.log);this.films.push(this.film);if(this.films.length>2)this.films.shift();const f=this.after;f&&f(s.log,this.shot,this.film)}}
 }
 const see=this.aiming||this.phase==='show'||this.phase==='stroke'||(this.phase==='roll'&&this.t<.12);this.alpha=clamp(this.alpha+(see?dt*6:-dt*4.5),0,1);
 }
 listen(){const s=this.sim;while(this.heard<s.log.length){const e=s.log[this.heard++];if(e.type==='down'&&e.a>0)this.rolled.push({id:e.a,t:this.clock});this.app.heard&&this.app.heard(e,s)}}
 trace(){const s=this.sim,p=this.paths,add=(l,i)=>{const q=l[l.length-1],x=s.x[i],z=s.z[i];if(!q||Math.hypot(q[0]-x,q[1]-z)>.012)l.push([x,z])};if(s.on(0))add(p.cue,0);if(!p.id){const h=s.log.find(e=>e.type==='hit'&&e.a===0);if(h)p.id=h.b}if(p.id&&s.on(p.id))add(p.ball,p.id)}
 promise(long=1){
-const s=this.sim,key=[this.angle.toFixed(5),this.power.toFixed(2),this.side.toFixed(2),this.up.toFixed(2),s.x[0].toFixed(4),s.z[0].toFixed(4),long,s.r[0]].join();if(key===this.key)return this.line;this.key=key;if(s.fx)return this.line=this.trail(long);
+const s=this.sim,key=[this.angle.toFixed(5),this.power.toFixed(2),this.side.toFixed(2),this.up.toFixed(2),this.tilt.toFixed(2),s.x[0].toFixed(4),s.z[0].toFixed(4),long,s.r[0]].join();if(key===this.key)return this.line;this.key=key;if(s.fx||this.tilt*Math.abs(this.side)>.03)return this.line=this.trail(long);
 const h=look(s,s.x[0],s.z[0],this.angle),g=this.probe,o=this.line={...h,cue:[],obj:null,legal:h.ball<0||!this.legal||this.legal.includes(h.ball)};
-for(let i=0;i<16;i++)g.take(i);g.r.set(s.r);g.m.set(s.m);g.wall.set(s.wall);g.put(0,s.x[0],s.z[0]);if(h.ball>0)g.put(h.ball,s.x[h.ball],s.z[h.ball]);g.fx=null;g.strike(this.angle,cueSpeed(this.power),this.side,this.up);
+for(let i=0;i<16;i++)g.take(i);g.r.set(s.r);g.m.set(s.m);g.wall.set(s.wall);g.put(0,s.x[0],s.z[0]);if(h.ball>0)g.put(h.ball,s.x[h.ball],s.z[h.ball]);g.fx=null;g.strike(this.angle,cueSpeed(this.power),this.side,this.up,this.tilt);
 let met=-1,went=0,px=0,pz=0;const reach=.56*long;for(let n=0;n<1400&&g.on(0)&&g.busy;n++){
 const v=[g.vx[0],g.vz[0]];g.step();if(met<0){if(g.log.some(e=>e.type==='hit'||e.type==='rail'||e.type==='jaw')){met=n;o.cue.push([h.x,h.z]);px=h.x;pz=h.z;if(h.ball>0){const l=Math.hypot(g.vx[h.ball],g.vz[h.ball]);if(l>.001)o.obj=this.short([g.vx[h.ball]/l,g.vz[h.ball]/l,clamp(l/Math.hypot(...v)*.5,.08,.42)*long],h.ball)}}continue}
 const x=g.x[0],z=g.z[0],d=Math.hypot(x-px,z-pz);if(d>.02){went+=d;o.cue.push([x,z]);px=x;pz=z;if(went>reach)break}if(n-met>130)break;
@@ -2257,7 +2423,7 @@ return o;
 }
 short(o,i){const s=this.sim,l=look(s,s.x[i],s.z[i],Math.atan2(o[1],o[0]),{r:s.r[i],skip:i});o[2]=Math.max(.012,Math.min(o[2],l.t-.004));return o}
 trail(long){
-const s=this.sim,g=this.probe,h={x:s.x[0],z:s.z[0],t:0,ball:-1,cue:[],obj:null,legal:true,lead:[[[s.x[0],s.z[0]]]]};g.copy(s);g.strike(this.angle,cueSpeed(this.power),this.side,this.up);let met=false,went=0,px=s.x[0],pz=s.z[0],after=0;
+const s=this.sim,g=this.probe,h={x:s.x[0],z:s.z[0],t:0,ball:-1,cue:[],obj:null,legal:true,lead:[[[s.x[0],s.z[0]]]]};g.copy(s);g.strike(this.angle,cueSpeed(this.power),this.side,this.up,this.tilt);let met=false,went=0,px=s.x[0],pz=s.z[0],after=0;
 for(let n=0;n<1100&&g.on(0)&&g.busy;n++){
 const from=g.log.length,sp=Math.hypot(g.vx[0],g.vz[0]);g.step();
 if(!met){
@@ -2269,13 +2435,13 @@ const d=Math.hypot(g.x[0]-px,g.z[0]-pz);if(d>.25){px=g.x[0];pz=g.z[0];break}if(d
 if(!met){h.x=g.x[0];h.z=g.z[0];h.lead[h.lead.length-1].push([h.x,h.z])}h.t=met?9:9;return h;
 }
 forecast(power=this.power){
-const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
-const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
+const key='f'+[this.angle.toFixed(5),power.toFixed(3),this.side.toFixed(2),this.up.toFixed(2),this.tilt.toFixed(2)].join()+this.balls().map(b=>b.x.toFixed(3)+b.z.toFixed(3)).join('');if(key===this.fkey)return this.plan2;this.fkey=key;
+const g=this.probe;g.copy(this.sim);g.strike(this.angle,cueSpeed(power),this.side,this.up,this.tilt);const o=this.plan2={cue:[[g.x[0],g.z[0]]],ball:[],id:0,end:null};
 for(let n=0;n<1500&&g.busy;n++){g.step();if(n%4===0){if(g.on(0))o.cue.push([g.x[0],g.z[0]]);if(!o.id){const h=g.log.find(e=>e.type==='hit'&&e.a===0);if(h)o.id=h.b}if(o.id&&g.on(o.id))o.ball.push([g.x[o.id],g.z[o.id]])}}
 o.end=g.on(0)?[g.x[0],g.z[0]]:null;return o;
 }
 poseCue(dt){
-const s=this.sim,id=this.cueId;if(this.alpha<=0||this.phase==='place')return null;const want=this.aiming||this.phase==='show'?steepness(s,s.x[0],s.z[0],this.angle,this.up):this.steep;this.steep=this.cueWas===undefined?want:mix(this.steep,want,1-Math.exp(-14*dt));this.cueWas=1;
+const s=this.sim,id=this.cueId;if(this.alpha<=0||this.phase==='place')return null;const want=this.aiming||this.phase==='show'?Math.max(this.tilt,steepness(s,s.x[0],s.z[0],this.angle,this.up)):this.steep;this.steep=this.cueWas===undefined?want:mix(this.steep,want,1-Math.exp(-14*dt));this.cueWas=1;
 let gap=this.gap||0,x=s.x[0],z=s.z[0];if(this.aiming||this.phase==='show'){const p=this.pulled,sway=p>0?0:Math.sin(this.clock*1.7)*.0024;gap=this.gap=mix(this.gap??GAP,GAP+p*DRAW+sway,1-Math.exp(-28*dt))}
 else if(this.phase==='roll'){[x,z]=this.where;gap=-Math.min(.05,this.t*.6)*(this.shot.up<0?.35:1)}
 else if(this.phase==='off')return null;
@@ -2310,7 +2476,7 @@ if(!this.aiming)this.touch=null;
 scene(o={}){const s=this.sim,c=this.poseCue(o.dt||0);return {sim:s,at:(i,p)=>this.tick.at(i,p),cues:c?[c]:[],ghost:this.ghost||(o.top?null:this.touch),tray:i=>inTray(s,this.rolled,i,this.clock)}}
 }
 const pocketNear=(x,z)=>POCKETS.findIndex(p=>Math.hypot(p.x-x,p.z-z)<(p.side?.1:.115));
-return {GOLD,HOT,MINT,Play,cuePose,inTray,pocketNear,steepness,strokeGap}});
+return {GOLD,HOT,MINT,MOST,Play,cuePose,inTray,pocketNear,steepness,strokeGap}});
 def('title.js',()=>{
 const {Q,clamp,mix,sub,unit,smooth,deg}=$('math.js');
 const {FLAP,FLOOR,EZ}=$('model.js');
@@ -2511,12 +2677,12 @@ def('session.js',()=>{
 const {clamp,wrap}=$('math.js');
 const {RAIL_TOP}=$('model.js');
 const {R,HX,HZ,POCKETS}=$('table.js');
-const {pocketNear}=$('play.js');
 const {VIEWS,viewGoal,watchGoal}=$('cameras.js');
 const {Reel}=$('reel.js');
+const {MINT,HOT,pocketNear}=$('play.js');
 class Session{
 constructor(app,id){
-this.app=app;this.id=id;this.play=app.play;this.ui=app.ui;this.queue=[];this.mine=false;this.paused=false;this.reel=null;this.zoom=1;this.yaw=0;this.pitch=0;this.held=null;this.locked=false;this.rested=null;this.still=null;this.quiet=false;this.said='';
+this.app=app;this.id=id;this.play=app.play;this.ui=app.ui;this.queue=[];this.mine=false;this.paused=false;this.reel=null;this.zoom=1;this.yaw=0;this.pitch=0;this.held=null;this.locked=false;this.rested=null;this.still=null;this.quiet=false;this.said='';this.sel=null;this.began=0;
 const p=this.play;p.after=(log,shot,film)=>this.settled(log,shot,film);p.wantPaths=false;p.until=null;p.films=[];p.sim.fx=null;app.hearer=this;
 }
 get set(){return this.app.save.data.settings}
@@ -2533,18 +2699,20 @@ say(text,tone,time){this.said=text;this.ui.say(text,tone,time)}
 update(dt){
 if(this.paused)return;if(this.reel){this.reel.update(dt);return}
 for(const q of this.queue.slice()){q.t-=dt;if(q.t<=0){this.queue.splice(this.queue.indexOf(q),1);q.fn()}}
-this.keys(dt);this.play.update(dt);this.tick(dt);
+this.began+=dt;this.keys(dt);this.play.update(dt);this.tick(dt);
 }
 keys(dt){
-const k=this.app.hands.held,p=this.play,ui=this.ui;if(ui.open||!k.size&&!this.edge()){this.keyT=0;return}
-const n=(k.has('d')?1:0)-(k.has('a')?1:0),shift=k.has('Shift');
+const k=this.app.keys,p=this.play,ui=this.ui;if(ui.open||!k.held.size&&!this.edge()){this.keyT=0;return}
+const n=k.axis('aimLeft','aimRight'),shift=k.is('fine');if(p.phase==='place'&&this.mine&&this.slide(dt,k,shift))return;
 if(n&&p.phase==='aim'&&this.mine){this.keyT=(this.keyT||0)+dt;const fast=shift?.0045:clamp(.05+(this.keyT-.25)*.35,.05,.6);p.nudge(n*fast*dt);this.hold()}else if(!n)this.keyT=0;
-const w=(k.has('w')?1:0)-(k.has('s')?1:0);if(w){this.powT=(this.powT||0)+dt;p.power=clamp(p.power+w*dt*(shift?.05:clamp(.1+this.powT*.35,.1,.6)),.01,1)}else this.powT=0;
-const q=(k.has('e')?1:0)-(k.has('q')?1:0);if(q){this.yaw=wrap(this.yaw+q*dt*1.5)}
-const s=(k.has('ArrowRight')?1:0)-(k.has('ArrowLeft')?1:0),u=(k.has('ArrowUp')?1:0)-(k.has('ArrowDown')?1:0);if((s||u)&&this.mine)p.spin(p.side+s*dt*.55,p.up+u*dt*.55);
+const w=k.axis('powerDown','powerUp');if(w&&this.mine){this.powT=(this.powT||0)+dt;p.power=clamp(p.power+w*dt*(shift?.05:clamp(.1+this.powT*.35,.1,.6)),.01,1)}else this.powT=0;
+const q=k.axis('camLeft','camRight'),up=k.axis('camDown','camUp');if(q)this.yaw=wrap(this.yaw+q*dt*1.5);if(up)this.pitch=clamp(this.pitch+up*dt*.7,-.5,.9);if((q||up)&&this.camera==='top')this.act('view','wide');
+const t=k.axis('tiltDown','tiltUp');if(t&&this.mine&&p.phase==='aim')p.lean(p.tilt+t*dt*(shift?.16:.6));
+const s=k.axis('spinLeft','spinRight'),u=k.axis('spinDown','spinUp');if((s||u)&&this.mine)p.spin(p.side+s*dt*.55,p.up+u*dt*.55);
 const e=this.edge();if(e){p.nudge(e*dt*.8)}
 }
-edge(){const h=this.app.hands.p;if(this.camera!=='cue'||!this.mine||this.locked||this.play.phase!=='aim'||!h.inside||h.touch||h.down||this.still)return 0;return h.x<14?-1:h.x>innerWidth-15?1:0}
+slide(dt,k,slow){const x=k.axis('aimLeft','aimRight')+k.axis('spinLeft','spinRight'),y=k.axis('powerDown','powerUp')+k.axis('spinDown','spinUp');if(!x&&!y)return false;const a=Math.round(this.app.cam.now.yaw/(Math.PI/2))*Math.PI/2,m=dt*(slow?.05:.5),c=Math.cos(a),s=Math.sin(a),p=this.play;p.move(p.spot[0]+(x*c-y*s)*m,p.spot[1]+(-x*s-y*c)*m);this.set1=true;return true}
+edge(){const h=this.app.hands.p;if(this.onlyKeys||this.camera!=='cue'||!this.mine||this.locked||this.play.phase!=='aim'||!h.inside||h.touch||h.down||this.still)return 0;return h.x<14?-1:h.x>innerWidth-15?1:0}
 hold(){const h=this.app.hands.p;this.still=[h.x,h.y];this.rested=this.play.angle}
 spotAt(p){return this.app.view.onPlane(p.x,p.y,R)}
 ballUnder(p,more=1.3){const [o,d]=this.app.view.ray(p.x,p.y),s=this.play.sim;let best=-1,near=1e9;for(let i=0;i<16;i++)if(s.on(i)){const a=s.x[i]-o[0],b=s.r[i]-o[1],c=s.z[i]-o[2],t=a*d[0]+b*d[1]+c*d[2],q=Math.hypot(a-d[0]*t,b-d[1]*t,c-d[2]*t);if(t>0&&t<near&&q<s.r[i]*more){near=t;best=i}}return best}
@@ -2552,9 +2720,10 @@ onTable(q,more=0){return !!q&&Math.abs(q[0])<HX+more&&Math.abs(q[1])<HZ+more}
 hover(p){
 const y=this.play;if(this.reel){this.reel.hover&&this.reel.hover(p);return}if(this.paused||!this.mine)return;if(this.over&&this.over(p))return;
 if(y.phase==='place'&&!this.set1){const q=this.spotAt(p);if(q)y.move(q[0],q[1]);return}
-if(y.phase!=='aim'||this.locked)return;if(this.still){if(Math.hypot(p.x-this.still[0],p.y-this.still[1])<9)return;this.still=null}
+if(y.phase!=='aim'||this.locked||this.onlyKeys)return;if(this.still){if(Math.hypot(p.x-this.still[0],p.y-this.still[1])<9)return;this.still=null}
 this.steer(p,p.shift?.2:1);clearTimeout(this.restT);this.restT=setTimeout(()=>{if(this.play.phase==='aim')this.rested=this.play.angle},170);
 }
+get onlyKeys(){return this.app.more.controls.preset==='keyboard'}
 steer(p,k=1){
 const y=this.play;if(this.camera==='cue'&&!this.freeAim){y.nudge(p.dx*this.app.cam.now.fov/innerHeight*1.05*k);return}
 const q=this.spotAt(p);if(q&&this.onTable(q,.3))y.aimAt(q[0],q[1]);
@@ -2585,19 +2754,40 @@ if(h.kind==='place'){this.set1=true;if(y.spotOk)this.app.sound.play('tap')}else 
 }
 drop(){if(this.reel)return;this.held=null;this.play.cancel()}
 wheel(dy){if(!this.paused)this.act('zoom',Math.exp(clamp(-dy,-120,120)*.0012))}
-key(e,k){
-const y=this.play;if(this.reel)return this.reel.key(e,k);const a=document.activeElement,onButton=a&&a.closest&&a.closest('button,[role=slider],input,select');
-if(k==='Escape'){if(y.phase==='pull'){y.cancel();this.held=null;this.say('Shot cancelled.');return true}this.act('pause');return true}
-if(this.ownKey&&this.ownKey(e,k))return true;
-if(k==='c'&&!e.repeat){this.act('view',VIEWS[(VIEWS.indexOf(this.camera)+1)%3]);return true}
-if(k==='x'){this.act('spin',[0,0]);return true}if(k==='p'&&!e.repeat){this.act('pin');return true}if(k==='+'||k==='='){this.act('zoom',1.12);return true}if(k==='-'){this.act('zoom',1/1.12);return true}
-if(k==='Tab'&&y.call&&this.mine&&y.phase==='aim'){this.choosePocket((y.pocket+(e.shiftKey?5:1)+6)%6);return true}
-if((k==='Enter'||k===' ')&&onButton)return false;
-if(k==='Enter'&&!e.repeat){if(!this.mine)return true;if(y.phase==='place')this.act('confirm');else if(y.phase==='aim')this.act('shoot');return true}
-if(k===' '){if(!e.repeat&&this.mine&&y.phase==='aim'){if(y.call&&y.pocket<0)this.needPocket();else y.hold(true)}return true}
-return ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','a','d','w','s','q','e'].includes(k);
+places(){return ['game']}
+key(e,k,say=k){
+if(this.reel)return this.reel.key(e,k);if(this.ownKey&&this.ownKey(e,k))return true;const a=this.app.keys.find(say,this.places());if(!a)return false;
+const f=document.activeElement;if((a.id==='shoot'||a.id==='shootBar')&&(k==='Enter'||k===' ')&&f&&f.closest&&f.closest('button,[role=slider],input,select'))return false;return this.run(a,e);
 }
-keyup(e,k){if(k===' ')this.play.hold(false)}
+run(a,e={}){
+const y=this.play,once=!e.repeat;if(this.reel||this.paused)return false;if(a.ball!==undefined){if(once)this.choose(a.ball);return true}if(a.hold)return true;
+const step=d=>{if(y.call&&this.mine&&y.phase==='aim')this.choosePocket(((y.pocket<0?d>0?-1:0:y.pocket)+d+6)%6);else this.nextBall(d)};
+const DO={pause:()=>{if(y.phase==='pull'){y.cancel();this.held=null;this.say('Shot cancelled.')}else this.act('pause')},view:()=>once&&this.act('view',VIEWS[(VIEWS.indexOf(this.camera)+1)%3]),overhead:()=>once&&this.act('view',this.camera==='top'?'cue':'top'),
+spinReset:()=>this.act('spin',[0,0]),pin:()=>once&&this.act('pin'),zoomIn:()=>this.act('zoom',1.12),zoomOut:()=>this.act('zoom',1/1.12),camReset:()=>{this.yaw=this.pitch=0;this.zoom=1},next:()=>step(1),prev:()=>step(-1),
+shootBar:()=>{if(!once||!this.mine)return;if(y.phase==='place')this.act('confirm');else if(y.phase==='aim')this.act('shoot')},shoot:()=>{if(once&&this.mine&&y.phase==='aim'){if(y.call&&y.pocket<0)this.needPocket();else y.hold(true)}},
+reset:()=>once&&this.prepare(),guide:()=>{if(!once)return;const l=['full','short','off'],n=l[(l.indexOf(this.set.guide)+1)%3];this.app.save.set('guide',n);y.key='';this.say({full:'Full aiming line.',short:'Short aiming line.',off:'No aiming line.'}[n],'',1.6)},
+inspect:()=>once&&this.inspect(),touch:()=>once&&this.touchRoom()}[a.id];
+if(DO){DO();return true}return !!(this.more&&this.more(a,e));
+}
+keyup(){if(this.play.charge&&!this.app.keys.is('shoot'))this.play.hold(false)}
+prepare(){const y=this.play;if(!this.mine||y.phase!=='aim')return;y.cancel();y.spin(0,0);y.lean(0);y.power=.4;this.sel=null;this.locked=false;y.faceNearest();this.hold();this.app.sound.play('move');this.say('Shot reset.','',1.4)}
+mayHit(id){const l=this.play.legal;return id>0&&(!l||l.includes(id))}
+choose(id){
+const y=this.play,s=y.sim;if(!s.on(id)){if(id===0&&y.phase==='place')return;this.app.sound.play('no');this.say(id?`The ${id} is not on the table.`:'The cue ball is in your hand.','',1.8);return}
+if(this.sel===id&&id===0&&this.mine&&y.phase==='aim'&&y.hand&&!this.noMove){this.sel=null;this.set1=false;y.pick();return}this.sel=id;this.app.sound.play('move');
+if(id&&this.app.more.controls.auto&&this.mine&&y.phase==='aim'){y.aimAt(s.x[id],s.z[id]);this.locked=false;this.hold()}
+this.say(id?`Ball ${id}, ${id===8?'the 8':id<8?'solid':'striped'}: ${this.mayHit(id)?'legal target':'not a legal target now'}.`:'The cue ball.'+(this.mine&&y.hand&&!this.noMove?' Press 0 again to move it.':''),id&&!this.mayHit(id)?'foul':'',2);this.onChoose&&this.onChoose(id);
+}
+nextBall(d){
+const s=this.play.sim,x=s.on(0)?s.x[0]:0,z=s.on(0)?s.z[0]:0;let l=[...Array(15).keys()].map(i=>i+1).filter(i=>s.on(i));const good=l.filter(i=>this.mayHit(i));if(good.length)l=good;if(!l.length)return;
+l.sort((a,b)=>Math.atan2(s.z[a]-z,s.x[a]-x)-Math.atan2(s.z[b]-z,s.x[b]-x));const at=l.indexOf(this.sel);this.choose(l[at<0?(d>0?0:l.length-1):(at+d+l.length)%l.length]);
+}
+inspect(on=!this.looking){this.looking=on;this.app.sound.play('click')}
+touchRoom(){
+const a=this.app,r=a.room,v=a.view;let best=null,d=1e9;for(const q of r.spots||[]){const p=typeof q.at==='function'?q.at(r.s):q.at;if(!p)continue;const w=v.spot(...p),k=Math.hypot(w[0]-innerWidth/2,w[1]-innerHeight*.35);if(w[2]>.1&&w[0]>0&&w[0]<innerWidth&&w[1]>0&&w[1]<innerHeight&&k<d&&q!==this.lastTouch){d=k;best=q}}
+if(!best){this.lastTouch=null;this.say('Nothing to touch from here. Turn the camera a little.','',2);return}this.lastTouch=best;best.poke(r.s,a);
+}
+markChosen(v){const s=this.play.sim,i=this.sel;if(i===null||i<0)return;if(!s.on(i)){this.sel=null;return}const ok=i===0||this.mayHit(i),c=ok?MINT:HOT,t=v.time,f=v.flats;f.ring(s.x[i],s.z[i],s.r[i]+.013+.002*Math.sin(t*5),Math.max(.0035,(v.thin||0)*2),c,1);f.ring(s.x[i],s.z[i],s.r[i]+.024,Math.max(.002,v.thin||0),c,.7,{dashes:8,turn:t});if(!ok)f.cross(s.x[i],s.z[i],s.r[i]*.7,HOT,1,{w:.004,list:'top',y:s.r[i]*2.05})}
 act(name,v){
 const y=this.play;if(this.reel&&name!=='pause'){this.reel.act&&this.reel.act(name,v);return}
 if(name==='view'){this.app.save.set('camera',v);this.yaw=this.pitch=0}else if(name==='zoom')this.zoom=clamp(this.zoom*v,.75,2.6);
@@ -2616,12 +2806,12 @@ if(k==='wide'&&(y.phase==='roll'||y.phase==='off'))o.x=o.z=0;if(k==='top'&&y.pha
 }
 speed(){const y=this.play;return y.phase==='roll'?1.7:this.held&&this.held.kind==='orbit'?14:this.camera==='cue'&&y.aiming?11:4.2}
 scene(dt){
-if(this.reel)return this.reel.scene(dt);const v=this.app.view,y=this.play;y.paint(v,{help:this.set.guide,own:this.mine,quiet:this.quiet});this.decorate(v,y.sim,dt);return this.dressScene(y.scene({dt,top:this.camera==='top'}),y.sim);
+if(this.reel)return this.reel.scene(dt);const v=this.app.view,y=this.play;y.paint(v,{help:this.set.guide,own:this.mine,quiet:this.quiet});this.decorate(v,y.sim,dt);this.markChosen(v);return this.dressScene(y.scene({dt,top:this.camera==='top'}),y.sim);
 }
-labels(sim,at){if(!this.set.numbers){if(this.hadTags){this.ui.numbers([]);this.hadTags=false}return}this.hadTags=true;const v=this.app.view,l=[],p=[0,0,0];for(let i=1;i<16;i++)if(sim.on(i)){at(i,p);const s=v.spot(p[0],p[1]+sim.r[i]*1.1,p[2]);if(s[2]>0)l.push({id:i,x:s[0]+13,y:s[1]-11})}this.ui.numbers(l)}
+labels(sim,at){const all=this.set.numbers||this.app.more.access.marks,one=this.sel>0?this.sel:0;if(!all&&!one){if(this.hadTags){this.ui.numbers([]);this.hadTags=false}return}this.hadTags=true;const v=this.app.view,l=[],p=[0,0,0];for(let i=1;i<16;i++)if(sim.on(i)&&(all||i===one)){at(i,p);const s=v.spot(p[0],p[1]+sim.r[i]*1.1,p[2]);if(s[2]>0)l.push({id:i,x:s[0]+13,y:s[1]-11,on:i===one})}this.ui.numbers(l)}
 hud(){
 const y=this.play,f=[...(this.foot?this.foot():[])];if(this.mine&&y.phase==='place')f.unshift(['Place the cue ball here',()=>this.act('confirm'),'main','check']);else if(this.mine&&y.phase==='aim'&&y.hand&&!this.noMove)f.push(['Move the cue ball',()=>{this.set1=false;y.pick()},'','hand']);
-return {...this.cards(),view:this.camera,power:y.power,live:y.phase==='pull'||y.phase==='show'?y.pulled:undefined,pulling:y.phase==='pull',side:y.side,up:y.up,pin:y.pin,shoot:this.mine&&y.phase==='aim',replay:y.films.length>0&&(y.phase==='aim'||y.phase==='place'||y.phase==='off'),foot:f};
+return {...this.cards(),view:this.camera,power:y.power,live:y.phase==='pull'||y.phase==='show'?y.pulled:undefined,pulling:y.phase==='pull',side:y.side,up:y.up,tilt:y.tilt,pin:y.pin,time:this.began,sel:this.sel,balls:this.looking?[...Array(15).keys()].map(i=>[i+1,!y.sim.on(i+1),this.mayHit(i+1)]):null,left:[...Array(15).keys()].filter(i=>y.sim.on(i+1)).length,shoot:this.mine&&y.phase==='aim',replay:y.films.length>0&&(y.phase==='aim'||y.phase==='place'||y.phase==='off'),foot:f};
 }
 openReel(o){const y=this.play;if(!y.films.length||y.phase==='roll'||y.phase==='stroke'||y.phase==='pull'||y.phase==='show')return;this.app.sound.play('click');this.reel=new Reel(this,y.films,o);this.ui.hud.hidden=this.ui.foot.hidden=true;this.ui.say('');this.app.layout()}
 closeReel(){if(!this.reel)return;this.reel.close();this.reel=null;this.ui.foot.hidden=false;this.app.layout()}
@@ -2649,7 +2839,7 @@ turn(){
 const m=this.match,y=this.play;this.locked=false;this.rested=null;this.still=null;this.set1=false;
 if(m.offer){if(m.turn===0)this.offer();else{m.choose(false);this.later(.6,()=>{this.say(`${m.names[1]} takes the table as it is, ball in hand.`);this.turn()})}return}
 this.mine=m.turn===0;
-if(this.mine){y.turn({hand:m.hand,legal:m.legal(),eight:m.onEight(),cue:this.gear.cue});if(m.hand&&m.shots)this.app.sound.play('move');if(m.onEight()&&!m.breaking)this.say('Call a pocket for the 8: click one, or press Tab.','',6)}
+if(this.mine){y.turn({hand:m.hand,legal:m.legal(),eight:m.onEight(),cue:this.gear.cue});if(m.hand&&m.shots)this.app.sound.play('move');if(m.onEight()&&!m.breaking)this.say('Call a pocket for the 8: press Tab, or click one.','',6)}
 else{y.phase='off';y.call=m.onEight();this.brain=think(y.sim,contextOf(m),m.rival,random((m.seed+m.shots*613+m.rack*29)>>>0));this.thought=0;this.plan=null}
 }
 async offer(){
@@ -2672,7 +2862,7 @@ app.sound.play(r.win===0?'win':r.win===1?'lose':r.foul?'foul':r.keep&&who===0?'g
 if(r.win>=0){this.later(1.5,()=>this.finish(r));return}this.store();this.later(r.foul?1.15:.55,()=>this.turn());
 }
 finish(r){
-const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,payNormal({rival:m.rival,balls,won}));
+const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,payNormal({balls,won,shots:m.took[0],perfect:m.perfect}));
 if(pay.paid){s.data.stats.racks++;if(won){s.data.stats.wins++;s.data.stats.won[m.rival]++;if(!m.scratches[0])app.track('cleanWin',1);if(m.rival!=='rookie')app.track('winHard',1)}}
 s.data.resume=m.over?null:{mode:'normal',match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
 const names=m.names,score=m.best>1?`${m.wins[0]} : ${m.wins[1]}`:null,B=[];
@@ -3540,7 +3730,7 @@ const warn=!fx.live||fx.train<TRAIN.end-.2,on=Math.floor(t*2.6)%2;for(const s of
 }
 return {ART,TwistLook}});
 def('crazy.js',()=>{
-const {CRAZY}=$('data.js');
+const {CRAZY,PAY}=$('data.js');
 const {random,newSeed,mix,ease,smooth}=$('math.js');
 const {rack,HEAD,R,POCKETS,nearestFree}=$('table.js');
 const {twist,setTwist,twistData,clearTwist,closePair,CrazyRun,Fx}=$('twists.js');
@@ -3563,7 +3753,7 @@ store(){const s=this.app.save,f=this.play.sim.fx;s.data.resume={mode:'crazy',run
 turn(){this.locked=false;this.rested=null;this.still=null;this.set1=false;if(this.run.over){this.finish();return}if(this.run.offer){this.offer();return}if(this.run.twist==='big'){this.grow=0;this.app.sound.play('charge')}else this.aim()}
 aim(){
 const r=this.run,y=this.play;this.mine=true;y.turn({hand:r.hand?(r.shot===0?'kitchen':'any'):false,legal:null,cue:this.gear.cue});
-if(r.shot===0)this.say('Clear the rack in ten shots, in any order.','',5);
+if(r.shot===0)this.say(`Ten shots, any order. ${num(PAY.crazy.goal)} points or an empty table win.`,'',5);
 }
 offer(){
 const r=this.run,y=this.play;this.mine=false;y.phase='off';clearTwist(y.sim);this.show1=0;this.peek=null;
@@ -3600,7 +3790,7 @@ this.seen=0;this.store();this.later(r.over?1.1:f.scratch?1:.45,()=>this.turn());
 finish(){
 const r=this.run,app=this.app,s=app.save,best=s.data.best.crazy,record=r.score>best;clearTwist(this.play.sim);this.done=true;const pay=s.pay(r.id,payCrazy({points:r.score,cleared:r.cleared}));
 if(pay.paid){s.data.stats.crazy++;if(record)s.data.best.crazy=r.score;if(r.cleared)app.track('crazyClear',1);app.track('crazyScore',r.score)}s.data.resume=null;s.write();app.sound.play(r.cleared||record?'win':'coin');
-app.ui.results({over:record?'New personal best':null,title:r.cleared?'Table cleared':'Out of shots',score:num(r.score),text:r.cleared?`Fifteen balls, ${r.shot===1?'one shot':r.shot+' shots'}.`:`${r.down.length} of 15 balls. Personal best: ${num(Math.max(best,r.score))}.`,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),
+app.ui.results({over:record?'New personal best':null,title:r.cleared?'Table cleared':r.score>=PAY.crazy.goal?'You win':'Out of shots',score:num(r.score),text:r.cleared?`Fifteen balls, ${r.shot===1?'one shot':r.shot+' shots'}.`:`${r.down.length} of 15 balls. Personal best: ${num(Math.max(best,r.score))}.`,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),
 buttons:[['Retry same layout',()=>app.start('crazy',{seed:r.seed}),'main','replay'],['New mix',()=>app.start('crazy',{}),'','play'],['Home',()=>app.leaveTo('home')]]});
 }
 goal(){if(this.ui.name==='twists')return viewGoal(this.app.cam,'top',{x:0,z:0,angle:0,zoom:1});return super.goal()}
@@ -3610,7 +3800,7 @@ if(this.peek&&this.peek.id==='big'&&sim.on(0))v.flats.ring(sim.x[0],sim.z[0],2*R
 }
 dressScene(o,sim,film){const f=film?sim.fx:this.peek||sim.fx;if(f)o.solid=v=>this.look.solids(v,f,v.time,film?1:this.show1);return o}
 cards(){
-const r=this.run,t=r.twist&&!r.offer?twist(r.twist):null,left=Math.min(r.until,CRAZY.shots)-r.shot;return {left:{name:'Score',note:`Best ${num(Math.max(r.best,r.score))}`,big:num(r.score),cls:'lit'},mid:{big:String(r.left),text:r.left===1?'shot left':'shots left',dots:Array.from({length:CRAZY.shots},(_,i)=>i<r.shot?'on':'')},right:t?{name:t.name,note:left===1?'last shot':`${left} shots`,text:t.rule,cls:'lit'}:{name:'Twist',note:`${15-r.down.length} balls left`}};
+const r=this.run,t=r.twist&&!r.offer?twist(r.twist):null,left=Math.min(r.until,CRAZY.shots)-r.shot;return {left:{name:'Score',note:r.score<PAY.crazy.goal?`${num(PAY.crazy.goal)} wins`:`Best ${num(Math.max(r.best,r.score))}`,big:num(r.score),cls:'lit'},mid:{big:String(r.left),text:r.left===1?'shot left':'shots left',dots:Array.from({length:CRAZY.shots},(_,i)=>i<r.shot?'on':'')},right:t?{name:t.name,note:left===1?'last shot':`${left} shots`,text:t.rule,cls:'lit'}:{name:'Twist',note:`${15-r.down.length} balls left`}};
 }
 pauseInfo(){return {text:'Your run is saved after every shot. You can leave and come back later.',restart:'New run',confirm:this.done?null:'This run is not finished. Its points will be lost.'}}
 restart(){this.app.start('crazy',{force:true})}
@@ -3642,7 +3832,7 @@ const PRESETS=[
 {id:'break',name:'Break',note:'Full power at the front ball.',balls:s=>[ball(0,HEAD-.12,.16),...rack(s)],power:1,up:.06}
 ];
 function study(film){
-const f=facts(film.log),s=new Sim().copy(film.start),c=film.cmd;s.strike(c.angle,cueSpeed(c.power),c.side,c.up);const o={facts:f,spin:null,from:[film.start.x[0],film.start.z[0]],rails:[f.cueRails,f.first?film.log.filter(e=>e.type==='rail'&&e.a===f.first).length:0]};
+const f=facts(film.log),s=new Sim().copy(film.start),c=film.cmd;s.strike(c.angle,cueSpeed(c.power),c.side,c.up,c.tilt||0);const o={facts:f,spin:null,from:[film.start.x[0],film.start.z[0]],rails:[f.cueRails,f.first?film.log.filter(e=>e.type==='rail'&&e.a===f.first).length:0]};
 if(f.first){while(s.time+P.step<f.firstT)s.step();const v=Math.hypot(s.vx[0],s.vz[0])||1e-6,dx=s.vx[0]/v,dz=s.vz[0]/v,r=s.r[0];o.speed=v;o.dir=[dx,dz];o.spin={roll:(s.wx[0]*dz-s.wz[0]*dx)*r/v,side:s.wy[0]*r/v};o.touch=[f.spot[0],f.spot[1]];const b=f.first;o.object=[film.start.x[b],film.start.z[b]];o.push=unit(o.object[0]-o.touch[0],o.object[1]-o.touch[1])}
 return o;
 }
@@ -3670,8 +3860,8 @@ const l=film.log.filter(e=>(e.a===id||e.type==='hit'&&e.b===id)&&['hit','rail','
 }
 const diamonds=(x,z,digits=1)=>`${((x+HX)/(2*HX)*8).toFixed(digits)} · ${((z+HZ)/(2*HZ)*4).toFixed(digits)}`;
 function thickness(o,u){const d=o.dir,ang=n=>wrap(Math.atan2(n[1],n[0])-Math.atan2(d[1],d[0])),need=ang(u),got=ang(o.push)*Math.sign(need||1),off=got-Math.abs(need);return {off,side:Math.abs(off)<deg(.35)?'right':off<0?'thick':'thin'}}
-const L1=before(2,.4,-10),L2=before(2,.22),L3=before(2,.4),L4=before(2,.8,-15),L6=before(3,.45,-6);
-const A1=shotLine(...L1,2,.4),A2=shotLine(...L2,2,.35,28),A3=shotLine(...L3,2,.4,32),A4=shotLine(...L4,2,.35),A6=shotLine(...L6,3,.45,10);
+const L1=before(2,.4,-10),L2=before(2,.22),L3=before(2,.4),L4=before(2,.8,-15),L6=before(3,.45,-6),L7=before(2,.34,-6);
+const A1=shotLine(...L1,2,.4),A2=shotLine(...L2,2,.35,28),A3=shotLine(...L3,2,.4,32),A4=shotLine(...L4,2,.35),A6=shotLine(...L6,3,.45,10),A7=shotLine(...L7,2,.42,7);
 const potted=(o,id)=>o.facts.pots.find(p=>p.ball===id),miss=o=>!o.facts.first?'You missed the ball completely. Try again.':o.facts.scratch?'The cue ball went in as well. Try a little softer.':'Not in yet. Try again.';
 const B5={cue:[.519,-.019],ball:[.4,-.44],angle:-1.8376,power:.5,mark:.353};
 const LESSONS=[
@@ -3692,7 +3882,17 @@ return {ok:false,mark:t.side,say:t.side==='thick'?'Too thick: you hit too much o
 {name:'Finish a rack',steps:[
 {text:'Watch: Regular sinks the cue ball, and that foul gives you ball in hand.',watch:true,legal:[10],balls:[ball(0,-.5,-.1),ball(10,...L6),ball(8,.3,-.36)],foul:{angle:Math.atan2(HZ-.0+.1,.5),power:.42,side:0,up:0}},
 {text:'You have the stripes: put the cue ball down where the 10 is easy, then sink it.',hand:true,balls:[ball(10,...L6),ball(8,.3,-.36)],power:.35,legal:[10],demo:{place:A6.cue,angle:A6.angle,power:.36,side:0,up:0},judge:(o,s)=>{const f=o.facts;if(f.pots.some(p=>p.ball===8))return {ok:false,say:'The 8 went in too early. In a match that loses the rack.'};if(potted(o,10)&&f.first===10)return f.scratch?{ok:false,say:'The 10 is in, but so is the cue ball. That is a foul.'}:{ok:true,say:'Your group is clear.'};return {ok:false,say:f.first===8?'The 8 may not be hit first while you still have a stripe.':miss(o)}}},
-{text:'Only the 8 is left: click the pocket you want, then sink the 8 in it.',eight:true,balls:[ball(0,.62,.12),ball(8,.3,-.36)],stay:true,power:.35,legal:[8],demo:null,judge:(o,s,q,called)=>{const p=potted(o,8);if(!p)return {ok:false,say:o.facts.scratch?'The cue ball went in. In a match your rival would now have ball in hand.':miss(o)};if(o.facts.scratch)return {ok:false,say:'The 8 is in, but so is the cue ball. That loses a rack.'};return p.pocket===called?{ok:true,say:'That is how you win a rack.'}:{ok:false,say:'The 8 went into another pocket than the one you called. That loses a rack.'}}}]}
+{text:'Only the 8 is left: click the pocket you want, then sink the 8 in it.',eight:true,balls:[ball(0,.62,.12),ball(8,.3,-.36)],stay:true,power:.35,legal:[8],demo:null,judge:(o,s,q,called)=>{const p=potted(o,8);if(!p)return {ok:false,say:o.facts.scratch?'The cue ball went in. In a match your rival would now have ball in hand.':miss(o)};if(o.facts.scratch)return {ok:false,say:'The 8 is in, but so is the cue ball. That loses a rack.'};return p.pocket===called?{ok:true,say:'That is how you win a rack.'}:{ok:false,say:'The 8 went into another pocket than the one you called. That loses a rack.'}}}]},
+{name:'No mouse needed',steps:[
+{text:K=>`Press ${K('ball3')}: the 3 is marked and the aim turns to it.`,near:[.6,0],balls:[ball(0,...A7.cue),ball(3,...L7),ball(6,.1,.4),ball(11,.9,.38)],aim:A7.angle+1.2,power:.35,pass:s=>s.sel===3,well:'That is ball selection. Shift and 1 to 6 are the balls 10 to 15, 0 is the cue ball.'},
+{text:K=>`Hold ${K('powerUp')} until the power is above 80%, then hold ${K('powerDown')} until it is below 40%.`,near:[.6,0],balls:[],keep:true,power:.35,pass:s=>{if(s.play.power>.8)s.flagged=true;return s.flagged&&s.play.power<.4},well:'With Shift both go slower.'},
+{text:K=>`Press ${K('overhead')} to look from above, and once more to come back down.`,balls:[],keep:true,pass:s=>{if(s.camera==='top')s.flagged=true;return s.flagged&&s.camera!=='top'},well:'C goes through all cameras. J and L turn them.'},
+{text:K=>`Hold ${K('tiltUp')} to raise the back of the cue above 20°, then hold ${K('tiltDown')} to bring it down again.`,near:[.6,0],balls:[],keep:true,pass:s=>{if(s.play.tilt>.35)s.flagged=true;return s.flagged&&s.play.tilt<.05},well:'A raised cue with side spin makes the cue ball curve.'},
+{text:K=>`Now without the mouse: ${K('aimLeft')} and ${K('aimRight')} aim, hold ${K('shoot')} and let go. Sink the 3 in the lit pocket.`,near:[.6,0],balls:[],keep:true,power:.35,pocket:2,ghost:A7.ghost,demo:{angle:A7.angle,power:.34,side:0,up:0},judge:o=>potted(o,3)?o.facts.scratch?{ok:false,say:'In, but the cue ball fell in too. A little softer.'}:{ok:true,say:'No mouse needed.'}:{ok:false,say:miss(o)}}]},
+{name:'Fouls and rules',steps:[
+{text:'You have the solids. Hit a solid ball first, and let any ball touch a cushion after that.',balls:[ball(0,-.5,.08),ball(2,.35,.2),ball(6,.5,-.3),ball(13,.05,.02),ball(9,.75,.05)],aim:.05,power:.4,legal:[2,6],demo:null,judge:o=>{const f=o.facts;if(!f.first)return {ok:false,say:'Nothing was hit. That is a foul.'};if(f.first>8)return {ok:false,say:`The ${f.first} is striped. Hitting it first is a foul.`};if(f.scratch)return {ok:false,say:'A solid first, but the cue ball fell in. That is a scratch, and a foul too.'};return f.pots.length||f.railed.size?{ok:true,say:'A legal shot: your ball first, then a cushion or a pocket.'}:{ok:false,say:'Right ball, but nothing touched a cushion afterwards. That is a foul too.'}}},
+{text:'Now a foul on purpose: hit a striped ball first.',balls:[ball(0,-.5,.08),ball(2,.35,.2),ball(13,.05,.02),ball(9,.75,.05)],aim:.3,power:.3,legal:[2],demo:null,judge:o=>o.facts.first>8?{ok:true,say:'That is a foul. In a match your rival may now put the cue ball anywhere.'}:{ok:false,say:'That was not a foul on a stripe. Aim at the 13 or the 9.'}},
+{text:'One more foul: sink the cue ball itself. That is a scratch.',balls:[ball(0,.6,.3),ball(4,-.5,-.2)],aim:-1.2,power:.4,pocket:5,demo:null,judge:o=>o.facts.scratch?{ok:true,say:'Scratch. Ball in hand for your rival, and on the 8 it costs the rack.'}:{ok:false,say:'The cue ball is still there. Send it straight into a pocket.'}}]}
 ];
 function spinJudge(way){return (o,s,q)=>{if(!potted(o,4))return {ok:false,say:miss(o)};if(o.facts.scratch)return {ok:false,say:way>0?'The cue ball ran into the pocket. Softer.':'The cue ball fell in. Try again.'};const l=q.line,d=(s.x[0]-l.ghost[0])*l.u[0]+(s.z[0]-l.ghost[1])*l.u[1];if(d*way>.06)return {ok:true,say:way>0?'That is follow.':'That is draw.'};return {ok:false,say:way>0?'In, but the cue ball stayed. Set the dot higher.':'In, but the cue ball did not come back. Lower, and with more speed.'}}}
 function findShot(sim,id){
@@ -3731,8 +3931,8 @@ const k=this.at+d;if(k<0||k>=this.hist.length||this.busy){this.app.sound.play('n
 get busy(){return ['roll','stroke','show'].includes(this.play.phase)}
 reset(){
 const y=this.play,f=y.phase==='roll'?y.film:this.shown;if(!f||y.phase==='stroke'){this.app.sound.play('no');if(!f)this.say('Shoot first. Then R brings everything back.','',3);return}
-const s=f.start,balls=[];for(let i=0;i<16;i++)if(s.on(i))balls.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)]});const c=f.cmd;this.edit=false;this.put({balls,tray:f.rolled.map(b=>b.id),target:f.target||this.target,task:f.task||null});this.push();
-this.turn(true);y.angle=c.angle;y.power=c.power;y.spin(c.side,c.up);this.hold();this.app.sound.play('tap');
+const s=f.start,balls=[];for(let i=0;i<16;i++)if(s.on(i))balls.push({id:i,x:s.x[i],z:s.z[i],q:[...s.q.subarray(i*4,i*4+4)]});const c=f.cmd;this.edit=false;this.sel=-1;this.put({balls,tray:f.rolled.map(b=>b.id),target:f.target||this.target,task:f.task||null});this.push();
+this.turn(true);y.angle=c.angle;y.power=c.power;y.spin(c.side,c.up);y.lean(c.tilt||0);this.hold();this.app.sound.play('tap');
 }
 setUp(id,quiet){
 const p=PRESETS.find(q=>q.id===id),seed=newSeed(),y=this.play;this.preset=id;y.lay(p.balls(seed),seed,{face:!['rack','break'].includes(id)});y.power=p.power;y.side=0;y.up=p.up||0;this.target=null;this.task=null;this.shown=null;this.last=null;this.plan=null;this.sel=-1;this.edit=false;this.push();if(!quiet){this.app.sound.play('tap');this.turn();y.up=p.up||0;this.say(p.note)}
@@ -3787,10 +3987,21 @@ const pow=y.phase==='pull'?Math.max(.03,y.pulled):y.power,key=[y.angle.toFixed(5
 if(this.cost<=4||this.rest>.13){if(this.plan&&this.planKey===key)return;const a=performance.now(),q=y.forecast(pow);this.planKey=key;this.plan={cue:tidy(q.cue,.0016),ball:tidy(q.ball,.0016),end:q.end};this.cost=this.cost*.6+(performance.now()-a)*.4}
 }
 ownKey(e,k){
-if(k==='r'&&!e.repeat){this.reset();return true}if(k==='b'&&!e.repeat){this.mode(!this.edit);return true}if(k==='t'&&!e.repeat){this.circle();return true}if(!this.edit)return false;
-const d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k],i=this.sel,s=this.play.sim;
+if(!this.edit||this.app.keys.find(e.shiftKey?'Shift+'+k:k,['practice']))return false;
+const K=this.app.keys,is=(...l)=>l.some(a=>K.of(a).includes(k)),d=is('spinUp','powerUp')?[0,1]:is('spinDown','powerDown')?[0,-1]:is('spinLeft','aimLeft')?[-1,0]:is('spinRight','aimRight')?[1,0]:null,i=this.sel,s=this.play.sim;
 if(d){if(i>=0&&s.on(i)){const a=Math.round(this.app.cam.now.yaw/(Math.PI/2))*Math.PI/2,m=e.shiftKey?.001:.01,x=(d[0]*Math.cos(a)-d[1]*Math.sin(a))*m,z=(-d[0]*Math.sin(a)-d[1]*Math.cos(a))*m,[u,w]=nearestFree(s,clamp(s.x[i]+x,-HX+R,HX-R),clamp(s.z[i]+z,-HZ+R,HZ-R),{ball:i});this.carry(i,u,w);this.push('k'+i);this.preset=''}return true}
-if((k==='Delete'||k==='Backspace')&&i>0){this.remove(i);return true}if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
+if(k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button,select'))){this.mode(false);return true}return false;
+}
+places(){return ['practice','game']}
+keys(dt){if(!this.edit)super.keys(dt);else{const k=this.app.keys,q=k.axis('camLeft','camRight');if(q)this.yaw+=q*dt*1.5}}
+run(a,e={}){if(a.id==='reset'){if(!e.repeat&&!this.paused)this.reset();return true}return super.run(a,e)}
+more(a,e){
+if(e.repeat&&!['undo','redo'].includes(a.id))return true;const s=this.play.sim,i=this.sel;
+if(a.id==='undo')this.undo(-1);else if(a.id==='redo')this.undo(1);else if(a.id==='edit')this.mode(!this.edit);else if(a.id==='circle')this.circle();
+else if(a.id==='tableReset'){if(!this.busy)this.setUp(this.preset||'rack')}
+else if(a.id==='remove'){if(!this.busy){if(i>0&&s.on(i))this.remove(i);else this.say('Choose a ball first: press its number.','',2.5)}}
+else if(a.id==='spawn'){if(!this.busy){const n=[...Array(15).keys()].map(k=>k+1).find(k=>!s.on(k));if(n){this.toggle(n);this.say(`Ball ${n} is on the table.${this.edit?'':' Shift + B moves balls.'}`,'',2.5)}else this.say('All fifteen balls are on the table.','',2)}}
+else return false;return true;
 }
 act(name,v){if(name==='confirm'){super.act(name,v);if(this.play.phase==='aim')this.push();return}super.act(name,v)}
 placed(){this.say('')}
@@ -3813,7 +4024,7 @@ const box=shut?h('div',{class:'tools bare'},fold):h('div',{class:'tools scroll'}
 h('select',{'aria-label':'Set up a shot',data:{k:'preset'},onchange:e=>{const v=e.target.value;e.target.blur();if(v&&!this.busy){this.folded=true;this.setUp(v)}}},h('option',{value:'',selected:!this.preset,disabled:!!this.preset},'Your own table'),PRESETS.map(p=>h('option',{value:p.id,selected:p.id===this.preset},p.name))),
 h('div',{class:'grid',role:'group','aria-label':'Balls on the table'},on.map((v,i)=>h('button',{type:'button',data:{k:'b'+(i+1)},class:'pip'+(this.sel===i+1?' at':''),'aria-pressed':String(v),'aria-label':`Ball ${i+1}, ${v?'on the table. Take away':'not on the table. Add'}`,title:v?'Take away':'Add',onclick:e=>{this.toggle(i+1);if(!this.ui.byKeys)e.currentTarget.blur()},onfocus:()=>{if(this.edit&&s.on(i+1))this.sel=i+1}},chip(i+1,{off:!v})))),
 h('div',{class:'two'},b('undo','Undo',()=>this.undo(-1),{icon:'undo',disabled:this.at<=0,title:'Ctrl + Z'}),b('redo','Redo',()=>this.undo(1),{icon:'redo',disabled:this.at>=this.hist.length-1,title:'Ctrl + Y'})),
-h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
+h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (Shift + T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
 h('h3',{},'Your layouts'),d.layouts.map((l,i)=>h('div',{class:'slot'},b('l'+i,l?`${i+1}: ${plural(l.balls.filter(q=>q.id).length,'ball')}`:`${i+1}: empty`,()=>this.load(i),{disabled:!l}),b('s'+i,'Save',()=>this.store(i),{'aria-label':`Save the table as layout ${i+1}`}))),
 flip('whole','Show the whole path',this.whole,v=>{this.whole=v;this.plan=null}),flip('marks','Dots on the cue ball',this.marks,v=>{this.marks=v}));
 const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.ui.sideBox.replaceChildren(box);box.scrollTop=y;if(was){const e=box.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}if(!this.fitted){this.fitted=true;this.app.layout()}
@@ -3822,7 +4033,7 @@ const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.u
 hud(){this.tools();const o=super.hud();if(this.edit)o.hide=['spin','power'];return o}
 cards(){
 const p=PRESETS.find(q=>q.id===this.preset),l=this.last,i=this.sel,s=this.play.sim,out={left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null};
-if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['Arrow keys','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball: the arrow keys move it a little.'}};
+if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['W A S D, arrows','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball or press its number. W, A, S, D or the arrow keys move it.'}};
 return {...out,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
 }
 foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push(['Again (R)',()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}
@@ -3864,19 +4075,19 @@ get q(){return LESSONS[this.n].steps[this.k]}
 get camera(){return this.view||this.set.camera}
 area(){const a=this.ui.area(),r=this.bar.getBoundingClientRect();if(r.height)a[1]=Math.max(a[1],r.bottom+6);return a}
 open(n,k=0,again=false){
-const y=this.play,q=LESSONS[n].steps[k],was={angle:y.angle,power:y.power,side:y.side,up:y.up},stay=!again&&(q.keep||q.stay)&&this.n===n&&this.k===k-1;
-this.n=n;this.k=k;this.queue.length=0;this.ghosts=null;this.over=false;this.calm=0;this.locked=false;this.still=null;this.set1=false;if(!again){this.tries=0;this.past=null;this.view=q.view||null;this.from=null}
+const y=this.play,q=LESSONS[n].steps[k],was={angle:y.angle,power:y.power,side:y.side,up:y.up,tilt:y.tilt},stay=!again&&(q.keep||q.stay)&&this.n===n&&this.k===k-1;
+this.n=n;this.k=k;this.queue.length=0;this.ghosts=null;this.over=false;this.calm=0;this.flagged=false;this.sel=null;this.locked=false;this.still=null;this.set1=false;if(!again){this.tries=0;this.past=null;this.view=q.view||null;this.from=null}
 if(!stay)y.lay(again&&this.from?this.from:q.balls,11+n*7+k,{face:true});if(!q.hand)this.from=y.balls();
 if(q.watch){this.mine=false;y.turn({hand:false,legal:q.legal,cue:'rosewood',keep:true});y.angle=q.foul.angle-.3;y.phase='off';this.later(1.6,()=>y.auto({...q.foul,pocket:-1}));this.say('');return}
 this.mine=true;y.turn({hand:q.hand?'any':false,legal:q.legal||null,eight:!!q.eight,cue:this.gear.cue,keep:true});
-if(again&&!q.hand){y.angle=was.angle;y.power=was.power;y.spin(was.side,was.up)}else if(!stay||q.stay){if(q.demo&&!q.hand)y.angle=q.aim??q.demo.angle+(q.turn||0);y.power=q.power||.4;if(q.stay)y.faceNearest()}this.hold();
+if(again&&!q.hand){y.angle=was.angle;y.power=was.power;y.spin(was.side,was.up);y.lean(was.tilt)}else if(!stay||q.stay){if(!q.hand&&(q.demo||q.aim!==undefined))y.angle=q.aim??q.demo.angle+(q.turn||0);y.power=q.power||.4;if(q.stay)y.faceNearest()}this.hold();
 if(q.eight&&this.tries>=2){y.hand='any';this.say('Not an easy one. You may move the cue ball now.','',6)}else if(!again)this.say('');
 }
-mayShoot(){if(!this.q.aimOnly)return true;this.say('Not yet. First put the see-through ball on the ring.','',3);return false}
+mayShoot(){if(this.q.pass){this.say('Not yet. First do what it says at the top.','',3);return false}if(!this.q.aimOnly)return true;this.say('Not yet. First put the see-through ball on the ring.','',3);return false}
 settled(log,shot,film){
 const y=this.play,s=y.sim,q=this.q,o=study(film),p=y.paths||{cue:[],ball:[]},rest={};this.mine=false;for(let i=0;i<16;i++)if(s.on(i))rest[i]={x:s.x[i],z:s.z[i]};Object.assign(film,{rest,paths:{cue:tidy(p.cue),ball:tidy(p.ball)}});
 if(q.watch){this.app.sound.play('foul');this.say(o.facts.scratch?'Foul. You may put the cue ball anywhere.':'Your turn.','foul',4);this.later(1.5,()=>this.next());return}
-const r=q.judge(o,s,q,shot.pocket);this.tries++;this.past={film,touch:o.touch,object:o.object,mark:r.mark||null,ok:r.ok,bounce:q.rail!==undefined?rebound(film,5,q.rail):null};
+if(!q.judge){this.open(this.n,this.k,true);this.say('Not yet. First do what it says at the top.','',3);return}const r=q.judge(o,s,q,shot.pocket);this.tries++;this.past={film,touch:o.touch,object:o.object,mark:r.mark||null,ok:r.ok,bounce:q.rail!==undefined?rebound(film,5,q.rail):null};
 if(r.ok){this.app.sound.play('good');this.say(r.say,'good',4);this.later(1.3,()=>this.next())}else{this.app.sound.play('move');this.say(r.say,'',7);this.later(1.7,()=>this.open(this.n,this.k,true))}
 }
 next(){if(this.k+1<LESSONS[this.n].steps.length){this.open(this.n,this.k+1);this.app.sound.play('tap')}else this.finish()}
@@ -3884,13 +4095,13 @@ finish(){
 const s=this.app.save,d=s.data;d.lessons[this.n]=Math.min(9,(d.lessons[this.n]||0)+1);s.write();this.over=true;this.mine=false;this.play.phase='off';this.app.sound.play('win');
 if(d.lessons.every(Boolean)&&!d.lessonsPaid){this.later(1,()=>this.reward());return}const left=this.later1();this.say(left<0?`Lesson ${this.n+1} is done.`:`Lesson ${this.n+1} is done. Next: ${LESSONS[left].name}.`,'good',9);
 }
-later1(){const d=this.app.save.data.lessons;for(let i=1;i<=6;i++){const k=(this.n+i)%6;if(!d[k])return k}return -1}
+later1(){const d=this.app.save.data.lessons;for(let i=1;i<=LESSONS.length;i++){const k=(this.n+i)%LESSONS.length;if(!d[k])return k}return -1}
 go(){const k=this.later1();if(k>=0)this.open(k);else this.match()}
 match(){this.app.start('normal',{rival:'rookie',best:1})}
 reward(){
-const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'Six lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
+const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'All lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
 let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
-app.ui.results({over:'All six lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
+app.ui.results({over:'All eight lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
 }
 showMe(){
 const y=this.play,q=this.q;if(this.ghosts||this.over||!this.mine||!['aim','place'].includes(y.phase))return;const s=new Sim().copy(y.sim);if(q.demo&&q.demo.place)s.put(0,...q.demo.place);else if(!s.on(0))s.put(0,...y.spot);
@@ -3902,19 +4113,22 @@ this.ghosts={p:new Projector(f),cmd:c,way:{cue:tidy(way.cue,.002),ball:tidy(way.
 endShow(){const g=this.ghosts;if(!g)return;this.ghosts=null;this.mine=true;this.play.phase=g.phase;this.hold();this.say('Now you.','',2.5)}
 tick(dt){
 const g=this.ghosts,y=this.play,q=this.q;if(g){for(const e of g.p.run(dt))this.app.sound.hear({...e,v:(e.v||0)*.45});if(!g.p.playing&&(g.wait-=dt)<0)this.endShow();return}
+if(q.pass&&this.mine&&!this.over&&q.pass(this)){this.mine=false;this.app.sound.play('good');this.say(q.well,'good',4.5);this.later(1.9,()=>this.next());return}
 if(q.aimOnly&&this.mine&&y.phase==='aim'){const off=Math.abs(wrap(y.angle-q.demo.angle)),moved=Math.abs(wrap(y.angle-(this.was??0)));this.was=y.angle;this.near=clamp(1-off/.09,0,1);if(off<.012&&moved<.004){this.calm+=dt;if(this.calm>.4){this.calm=0;this.app.sound.play('good');this.next()}}else this.calm=0}
 }
 down(p){if(this.ghosts){this.endShow();return}super.down(p)}
 act(name,v){if(name==='view'&&!this.reel)this.view=null;if(this.ghosts&&name!=='pause'&&name!=='view'&&name!=='zoom')return;super.act(name,v)}
-ownKey(e,k){if(this.over&&k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){this.go();return true}if(k==='h'&&!e.repeat){this.showMe();return true}return false}
+ownKey(e,k){if(this.over&&k==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){this.go();return true}return false}
+places(){return ['learn','game']}
+more(a,e){if(a.id!=='showMe')return false;if(!e.repeat)this.showMe();return true}
 restart(){this.open(this.n)}
-pauseInfo(){return {text:`Lesson ${this.n+1} of 6. Finished lessons stay finished.`,restart:'Start this lesson again'}}
+pauseInfo(){return {text:`Lesson ${this.n+1} of ${LESSONS.length}. Finished lessons stay finished.`,restart:'Start this lesson again'}}
 hud(){
-const d=this.app.save.data.lessons,q=this.q,L=LESSONS[this.n],can=!this.over&&!q.watch;
+const d=this.app.save.data.lessons,q=this.q,L=LESSONS[this.n],can=!this.over&&!q.watch&&!q.pass;
 this.ui.set('lesson',[this.n,this.k,this.over,d,can,!!this.ghosts],()=>{
 const was=document.activeElement&&this.bar.contains(document.activeElement)?document.activeElement.dataset.k:null,b=e=>{if(!this.ui.byKeys)e.currentTarget.blur()};
 this.bar.replaceChildren();put(this.bar,[h('div',{class:'steps',role:'group','aria-label':'Lessons'},LESSONS.map((l,i)=>h('button',{type:'button',data:{k:i},class:(i===this.n?'on ':'')+(d[i]?'ok1':''),title:l.name,'aria-label':`Lesson ${i+1}: ${l.name}${d[i]?', done':''}`,'aria-current':i===this.n?'step':null,onclick:e=>{b(e);this.app.sound.play('click');this.open(i)}},d[i]&&i!==this.n?icon('check'):i+1))),
-h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
+h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':typeof q.text==='function'?q.text(id=>this.app.keys.label(id)):q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (Shift + H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
 if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}this.resize();
 });
 const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;
@@ -3950,7 +4164,7 @@ if(P.bounce){const b=P.bounce,m=(a,k)=>[b.x+(a.x-b.x)*k,b.z+(a.z-b.z)*k],d1=Math
 }
 return {Lessons}});
 def('app.js',()=>{
-const {ITEMS,PAY,MODES,RIVALS}=$('data.js');
+const {ITEMS,PAY,MODES,RIVALS,START}=$('data.js');
 const {View}=$('view.js');
 const {Camera}=$('cameras.js');
 const {Bits}=$('bits.js');
@@ -3964,13 +4178,16 @@ const {Normal}=$('normal.js');
 const {Secrets}=$('secrets.js');
 const {part,bytes}=$('parts.js');
 const {h,logo}=$('dom.js');
+const {Keys}=$('keys.js');
 const bay=$('rooms/bay.js');
 class App{
 constructor(canvas,root,o={}){
 this.canvas=canvas;this.o=o;let store=null;try{store=window.localStorage}catch{}
 this.save=new Save(store);this.sound=new Sound(this.save.data.settings);this.ui=new UI(this,root);this.sound.oncaption=t=>this.ui.caption(t);this.save.onblocked=()=>this.ui.say('This browser stopped saving. Your progress lasts until you close the page. Settings can copy it.','foul',8);
 this.cam=new Camera();this.bits=new Bits();this.stage=null;this.hearer=null;this.paused=false;this.slow=[];this.watchers=[];
+this.keys=new Keys(()=>this.more.controls,()=>this.save.write());
 }
+get more(){return this.save.data.more}
 get data(){return this.save.data}
 get gear(){return this.save.data.gear}
 async boot(){
@@ -4032,7 +4249,7 @@ try{const m=await part(name,turn);clearInterval(t);if(!quiet)this.ui.loaded();re
 }
 }
 enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=null;this.stage=typeof make==='function'?make():make;this.paused=false;this.layout()}
-welcome(){this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+welcome(){this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
 home(){
 this.musicName=null;this.sound.quiet(false);this.sound.music(this.worn?.room);if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
 if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
@@ -4055,10 +4272,10 @@ this.ui.hud.inert=false;this.layout();
 }
 async modeOf(mode){if(mode==='crazy')return (await Promise.resolve($('crazy.js'))).Crazy;if(mode==='practice')return (await Promise.resolve($('practice.js'))).Practice;if(mode==='tutorial')return (await Promise.resolve($('lessons.js'))).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
 resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
-pause(){
+pause(then=''){
 const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
 const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
-const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();
+const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
 }
 act(name,v){const s=this.stage;s&&s.act&&s.act(name,v)}
 say(text,tone,t){this.ui.say(text,tone,t)}
@@ -4070,10 +4287,22 @@ struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.pl
 heard(e,s){this.sound.hear(e);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
 track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
 pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
-key(e,k,typing){
+async go(where){
+const s=this.stage;if(s&&s.pauseInfo&&!s.done){if(!this.paused)this.pause();if(!this.paused)return;const i=s.pauseInfo();if(!await this.ui.ask({title:'Leave the table?',text:i.leave||(this.data.resume?'This game is saved. Continue brings you back to it.':'This table will be cleared.'),buttons:[['Leave',true,'main'],['Keep playing',false]]}))return;this.paused=false;s.quit&&s.quit()}this.leaveTo(where);
+}
+everywhere(id){
+const playing=!!(this.stage&&this.stage.pauseInfo&&!this.stage.done),open=!this.ui.screen.hidden;
+if(id==='full')this.fullscreen();else if(id==='muteAll'){const s=!this.data.settings.muted;this.save.set('muted',s);this.settings();this.ui.say(s?'All sound off':'Sound on','',1.5)}
+else if(id==='mute'){const a=this.more.audio;a.muteMusic=!a.muteMusic;this.save.write();this.settings();this.ui.say(a.muteMusic?'Music off':'Music on','',1.5)}
+else if(id==='help'){if(playing&&!this.paused)this.pause('keys');else this.ui.controls()}
+else if(id==='settings'){if(playing){if(!this.paused)this.pause('settings')}else if(this.ui.name==='home'||!open)this.ui.settings({back:()=>this.home()})}
+else if(id==='shop'){if(this.ui.name!=='shop')this.go('shop')}else if(id==='maps'){if(this.ui.name!=='maps')this.go('maps')}
+else if(this.radio){if(id==='track')this.radio.next(true);else if(id==='music')this.radio.toggle()}
+}
+key(e,k,typing,say=k){
 if(typing&&k!=='Escape')return false;if(this.stop)return false;if(this.ui.key(e))return true;if(this.typed(k))return true;
-if(!this.ui.modal.hidden)return false;if(k==='f'&&!e.repeat){this.fullscreen();return true}if(k==='m'&&!e.repeat){const s=!this.data.settings.muted;this.save.set('muted',s);this.settings();this.ui.say(s?'Sound off':'Sound on','',1.5);return true}
-if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k));
+if(!this.ui.modal.hidden)return false;const a=this.keys.find(say,['all']);if(a){if(!e.repeat)this.everywhere(a.id);return true}
+if(!this.ui.screen.hidden)return false;return !!(this.stage&&this.stage.key&&this.stage.key(e,k,say));
 }
 }
 return {App}});
