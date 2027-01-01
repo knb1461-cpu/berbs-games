@@ -2,12 +2,13 @@
 // complete enough to go on with? A save that was cut off or changed by hand must never end at a table nobody can play.
 import {MODES,RIVALS,CRAZY} from './data.js';
 import {HX,HZ,R,POCKETS} from './table.js';
-import {TWISTS} from './twists.js';
+import {TWISTS,SMALL} from './twists.js';
+import {reach} from './physics.js';
 
 const clone=v=>JSON.parse(JSON.stringify(v)),is=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=(...l)=>l.every(v=>typeof v==='number'&&Number.isFinite(v)),whole=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,yes=(...l)=>l.every(v=>typeof v==='boolean'),
   list=(l,most,ok)=>Array.isArray(l)&&l.length<=most&&l.every(ok),once=l=>new Set(l).size===l.length,pair=(l,ok)=>list(l,2,ok)&&l.length===2,text=(v,most)=>typeof v==='string'&&v.length<=most,ids=l=>list(l,15,b=>whole(b,1,15))&&once(l),kind=id=>TWISTS.some(t=>t.id===id);
 // On the cloth, or on the edge of a pocket, where a ball may lie a little behind the line of the cushions
-const lies=(x,z)=>Math.abs(x)<=HX-R*.9&&Math.abs(z)<=HZ-R*.9||POCKETS.some(p=>Math.hypot(x-p.x,z-p.z)<.16),ball=b=>is(b)&&whole(b.id,0,15)&&num(b.x,b.z)&&lies(b.x,b.z)&&(b.q===undefined||list(b.q,4,v=>num(v))&&b.q.length===4&&Math.abs(Math.hypot(...b.q)-1)<.01),balls=l=>list(l,16,ball)&&once(l.map(b=>b.id));
+const lies=(x,z,r=R)=>Math.abs(x)<=HX-reach(r)*.93&&Math.abs(z)<=HZ-reach(r)*.93||POCKETS.some(p=>Math.hypot(x-p.x,z-p.z)<.16),ball=(b,small=[])=>is(b)&&whole(b.id,0,15)&&num(b.x,b.z)&&lies(b.x,b.z,small.includes(b.id)?SMALL:R)&&(b.q===undefined||list(b.q,4,v=>num(v))&&b.q.length===4&&Math.abs(Math.hypot(...b.q)-1)<.01),balls=(l,small)=>list(l,16,b=>ball(b,small))&&once(l.map(b=>b.id));
 // Balls that are on the table cannot be in the tray, and without a cue ball it has to be in somebody's hand
 const fits=(l,down,hand)=>l.every(b=>!down.includes(b.id))&&(!!hand||l.some(b=>b.id===0));
 
@@ -18,7 +19,7 @@ const spot=p=>is(p)&&num(p.x,p.z),THINGS={portal:d=>pair(d.p,spot)&&num(d.turn),
 
 // The game that waits, or null
 export function openGame(o){
-  if(!is(o)||!balls(o.balls))return null;
+  if(!is(o))return null;const few=o.mode==='crazy'&&is(o.fx)&&o.fx.id==='sizes'&&is(o.fx.d)&&Array.isArray(o.fx.d.small)?o.fx.d.small:[];if(!balls(o.balls,few))return null;   // tiny balls come closer to a cushion
   if(o.mode==='normal'||o.mode==='china'){const m=o.match,mode=o.mode;if(!match(m))return null;if(m.next===true)return clone({mode,match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode,match:m,balls:o.balls}):null}
   if(o.mode==='crazy'){const r=o.run;return run(r)&&fits(o.balls,r.down,r.hand)&&o.balls.length&&(r.offer||r.over||things(o.fx,r.twist))?clone({mode:'crazy',run:r,balls:o.balls,fx:r.offer||r.over?null:o.fx}):null}
   return null;
@@ -29,5 +30,5 @@ export function lastMode(o){
 }
 // A table somebody saved in Practice: the balls that are fine, and the circle if it is one
 export function layout(o){
-  if(!is(o)||!Array.isArray(o.balls))return null;const seen=new Set(),l=o.balls.filter(b=>ball(b)&&!seen.has(b.id)&&seen.add(b.id)).map(b=>({id:b.id,x:b.x,z:b.z})),t=o.target;return {balls:l,target:is(t)&&num(t.x,t.z,t.r)&&Math.abs(t.x)<=HX&&Math.abs(t.z)<=HZ&&t.r>=.05&&t.r<=.3?{x:t.x,z:t.z,r:t.r}:null};
+  if(!is(o)||!Array.isArray(o.balls))return null;const seen=new Set(),l=o.balls.filter(b=>ball(b,[])&&!seen.has(b.id)&&seen.add(b.id)).map(b=>({id:b.id,x:b.x,z:b.z})),t=o.target;return {balls:l,target:is(t)&&num(t.x,t.z,t.r)&&Math.abs(t.x)<=HX&&Math.abs(t.z)<=HZ&&t.r>=.05&&t.r<=.3?{x:t.x,z:t.z,r:t.r}:null};
 }

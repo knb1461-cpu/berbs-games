@@ -36,7 +36,7 @@ class Deck{
 
 export class Radio{
   constructor(app,{base='audio/',rnd=Math.random,now=()=>Date.now()}={}){
-    this.app=app;this.s=app.sound;this.base=base;this.rnd=rnd;this.now=now;this.decks=[new Deck(this),new Deck(this)];this.cur=0;this.at={};this.place=null;this.target=null;this.loading=false;this.bad=new Set();this.paused=false;this.blocked=false;this.hidden=false;this.duck=1;this.ducked=false;this.hold=0;this.rate=1;this.idle=0;this.reversed=0;this.onchange=()=>{};this.onnew=()=>{};
+    this.app=app;this.s=app.sound;this.base=base;this.rnd=rnd;this.now=now;this.decks=[new Deck(this),new Deck(this)];this.cur=0;this.at={};this.place=null;this.target=null;this.loading=false;this.bad=new Set();this.paused=false;this.blocked=false;this.hidden=false;this.lull=1;this.lulled=false;this.hold=0;this.rate=1;this.idle=0;this.reversed=0;this.onchange=()=>{};this.onnew=()=>{};
     this.mixed=typeof location!=='undefined'&&/^http/.test(location.protocol);this.last=performance.now();if(typeof setInterval!=='undefined')this.timer=setInterval(()=>this.step(),60);
     for(const e of ['pointerdown','keydown','wheel','touchstart'])addEventListener(e,()=>{this.idle=0},{capture:true,passive:true});let moved=0;addEventListener('pointermove',()=>{const t=performance.now();if(t-moved>500){moved=t;this.idle=0}},{passive:true});
   }
@@ -48,13 +48,13 @@ export class Radio{
   // What plays right now: the id of a track, 'band:…' or null
   get playing(){return this.target}
   get running(){return !this.paused&&!this.blocked&&!!this.target}
-  loud(){const a=this.app.more.audio;return this.app.data.settings.muted||a.muteMusic||this.s.hush?0:a.master*a.music**1.2*1.15*this.duck}
+  loud(){const a=this.app.more.audio;return this.app.data.settings.muted||a.muteMusic||this.s.hush?0:a.master*a.music**1.2*1.15*this.lull}
 
   // ── the way of the music through the mixer ──
   input(){
     if(this.in)return this.in;const c=this.s.ctx;this.in=c.createGain();this.bass=c.createBiquadFilter();this.bass.type='lowshelf';this.bass.frequency.value=130;this.bass.gain.value=0;this.low=c.createBiquadFilter();this.low.type='lowpass';this.low.frequency.value=19000;this.low.Q.value=.4;this.high=c.createBiquadFilter();this.high.type='highpass';this.high.frequency.value=10;
-    this.dry=c.createGain();this.wet=c.createGain();this.wet.gain.value=0;const d=c.createWaveShaper(),q=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;q[i]=Math.tanh(x*7)*.55}d.curve=q;this.duckG=c.createGain();
-    this.in.connect(this.bass);this.bass.connect(this.low);this.low.connect(this.high);this.high.connect(this.dry);this.high.connect(d);d.connect(this.wet);this.dry.connect(this.duckG);this.wet.connect(this.duckG);this.duckG.connect(this.s.mu);return this.in;
+    this.dry=c.createGain();this.wet=c.createGain();this.wet.gain.value=0;const d=c.createWaveShaper(),q=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;q[i]=Math.tanh(x*7)*.55}d.curve=q;this.lullG=c.createGain();
+    this.in.connect(this.bass);this.bass.connect(this.low);this.low.connect(this.high);this.high.connect(this.dry);this.high.connect(d);d.connect(this.wet);this.dry.connect(this.lullG);this.wet.connect(this.lullG);this.lullG.connect(this.s.mu);return this.in;
   }
 
   // ── what should play ──
@@ -103,7 +103,7 @@ export class Radio{
     const t=performance.now(),dt=Math.min(.5,(t-this.last)/1000);this.last=t;if(this.hidden)return;
     for(const d of this.decks)if(d.id){const was=d.level;d.level=d.level<d.to?Math.min(d.to,d.level+dt*d.speed):Math.max(d.to,d.level-dt*d.speed);if(!d.g||was!==d.level)d.apply();if(!d.to&&!d.level)d.stop()}
     const d=this.deck,e=d.el;if(!this.paused&&d.id&&d.to&&e&&e.duration&&!e.paused&&e.duration-e.currentTime<FADE+.1)this.ended(d);
-    const want=(this.ducked&&!this.loading?.62:1)*(this.softT>t&&!this.loading?this.softK:1);this.duck+=clamp(want-this.duck,-dt*1.2,dt*1.2);if(this.duckG)this.duckG.gain.setTargetAtTime(this.duck*(this.reversed?0:1),this.s.ctx.currentTime,.05);
+    const want=(this.lulled&&!this.loading?.62:1)*(this.softT>t&&!this.loading?this.softK:1);this.lull+=clamp(want-this.lull,-dt*1.2,dt*1.2);if(this.lullG)this.lullG.gain.setTargetAtTime(this.lull*(this.reversed?0:1),this.s.ctx.currentTime,.05);
     this.idle+=dt;this.sleepy(dt);if(this.hold>0&&(this.hold-=dt)<=0){this.hold=0;this.s.quiet(false,.5)}
     if(this.target==='idk'&&d.ready&&!this.paused){this.idkT=(this.idkT||0)+dt;if(!this.heard){this.app.more.heard.idk=true;this.app.save.write();this.onchange()}if(this.idkT>7&&!this.told){this.told=true;this.app.achieve&&this.app.achieve('shopmusic')}}
   }
@@ -111,7 +111,7 @@ export class Radio{
   ended(d){
     if(this.loading||this.o.mode==='auto'||this.o.repeat==='one'){this.pick(d.id,{again:true});return}if(this.o.repeat==='off'&&!this.o.shuffle){const l=this.list;if(l[l.length-1].id===d.id){d.to=0;this.target=null;this.place&&(this.over=true);this.onchange();return}}const id=this.step1(1);this.o.track=id;this.at[id]=0;this.pick(id);
   }
-  aiming(on){this.ducked=on}
+  aiming(on){this.lulled=on}
   // Something else makes music for a moment: softer until so many seconds from now
   soft(k,sec=.5){this.softK=k;this.softT=performance.now()+sec*1000}
   sleep(on){this.hidden=on;if(on)for(const d of this.decks)d.el&&d.el.pause();else{this.last=performance.now();if(!this.paused)for(const d of this.decks)if(d.id&&d.to)this.resume(d)}}

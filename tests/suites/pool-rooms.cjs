@@ -1,5 +1,5 @@
 'use strict';
-// pool24z: can you see the whole table from everywhere? Takes the corners of the seven rooms and thousands of places where the camera can
+// pool24z: can you see the whole table from everywhere? Takes the corners of all maps and thousands of places where the camera can
 // be, and looks along straight lines. No browser needed.
 const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
@@ -7,7 +7,7 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 const SIZES=[[1366,768,[60,66,86,62]],[2560,1080,[64,70,92,62]],[700,520,[52,54,72,62]],[768,1024,[60,66,86,62]],[420,820,[44,60,70,90]]];
 
 (async()=>{
-  const {Mesh}=await src('mesh.js'),{Camera,viewGoal,watchGoal,blocks}=await src('cameras.js'),{EX,EZ,RAIL_TOP}=await src('model.js'),{ITEMS}=await src('data.js'),{M4,sub,cross,dot,unit}=await src('math.js'),T=suite('pool24z: the table in the seven rooms'),view=new Float32Array(16),lens=new Float32Array(16),both=new Float32Array(16),three=[0,1,2];
+  const {Mesh}=await src('mesh.js'),{Camera,viewGoal,watchGoal,blocks}=await src('cameras.js'),{EX,EZ,RAIL_TOP}=await src('model.js'),{ITEMS}=await src('data.js'),{M4,sub,cross,dot,unit}=await src('math.js'),T=suite('pool24z: the table on every map'),ONLY=(process.env.MAPS||'').split(',').filter(Boolean),view=new Float32Array(16),lens=new Float32Array(16),both=new Float32Array(16),three=[0,1,2];
   const picture=(o,w,h)=>{M4.view(view,o.eye,o.at,o.up);M4.lens(lens,o.fov,w/h,.03,900,o.shift[0],o.shift[1]);return M4.mul(lens,view,both)},n2=l=>l.map(v=>v.toFixed(2)).join();
   // How far along the line from o in direction d is this triangle? 0: the line misses it.
   const hit=(o,d,[a,b,c])=>{const e=sub(b,a),f=sub(c,a),p=cross(d,f),k=dot(e,p);if(Math.abs(k)<1e-12)return 0;const s=sub(o,a),u=dot(s,p)/k;if(u<0||u>1)return 0;const q=cross(s,e),v=dot(d,q)/k;return v<0||u+v>1?0:dot(f,q)/k};
@@ -17,10 +17,11 @@ const SIZES=[[1366,768,[60,66,86,62]],[2560,1080,[64,70,92,62]],[700,520,[52,54,
   const cloth=[];for(let i=0;i<=8;i++)for(let k=0;k<=4;k++)cloth.push([(-1+i/4)*(EX-.02),RAIL_TOP+.004,(-1+k/2)*(EZ-.02)]);
   const SPOTS=[[0,0],[1.2,.56],[-1.2,-.56],[-1.2,.56],[1.2,-.56]];
 
-  for(const {id,name} of ITEMS.rooms){
-    const {room}=await src(`rooms/${id}.js`),walls=room.look.walls;
+  const open=async(id,part)=>part?(await src(`maps/${part}.js`)).rooms[id]:(await src(`rooms/${id}.js`)).room;
+  for(const {id,name,part} of ITEMS.rooms){
+    if(ONLY.length&&!ONLY.includes(id))continue;const room=await open(id,part),walls=room.look.walls;
     await T(`${name}: nothing between the camera and the table, nothing right in front of the camera, and the whole table in the picture`,async()=>{
-      const [all,loose]=triangles(room,walls),bad=[],cam=new Camera();let views=0;cam.motion=false;T.ok(all.length>5000,'the room is empty');
+      const [all,loose]=triangles(room,walls),bad=[],cam=new Camera();let views=0;cam.motion=false;T.ok(all.length>(part?300:5000),'the room is empty: '+all.length);
       for(const [w,h,area] of SIZES){cam.size(w,h,area);const tall=h>w;
         const look=(from,goal)=>{
           views++;cam.jump(goal);cam.step(1);const o=cam.out(walls),{eye,at,up,fov}=o,gone=new Set(loose.filter(p=>blocks(p,eye,at))),under=eye[1]<walls[1][1]+.12,say=t=>bad.push(`${from} in ${w}x${h}, camera at ${n2(eye)}: ${t}`);
@@ -42,7 +43,7 @@ const SIZES=[[1366,768,[60,66,86,62]],[2560,1080,[64,70,92,62]],[700,520,[52,54,
   }
 
   await T('turning, tilting and zooming slowly never makes the picture jump, and a change of view is a movement and not a cut',async()=>{
-    const bad=[];let most=0;for(const {id} of ITEMS.rooms){const {room}=await src(`rooms/${id}.js`),walls=room.look.walls;
+    const bad=[];let most=0;for(const {id,part} of ITEMS.rooms){if(ONLY.length&&!ONLY.includes(id))continue;const room=await open(id,part),walls=room.look.walls;
       for(const [w,h,area] of SIZES){const cam=new Camera();cam.size(w,h,area);cam.shakes=false;
         const points=()=>{const o=cam.out(walls),m=picture(o,w,h),l=[];for(const x of [-1,0,1])for(const z of [-1,0,1]){const q=M4.point(m,[x*EX,RAIL_TOP,z*EZ]);l.push(q[3]>.15&&Math.abs(q[0])<1.4&&Math.abs(q[1])<1.4?q:null)}return l},set=g=>{cam.jump(g);cam.motion=false;cam.step(1);cam.motion=true};
         // steps: how many pictures the whole movement takes. A point may move by 4 % of half a window from one to the next.

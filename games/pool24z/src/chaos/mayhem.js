@@ -16,10 +16,11 @@ import {street} from './street.js';
 import {people} from './people.js';
 import {things} from './things.js';
 import {stars} from './stars.js';
+import {local} from './local.js';
 import {dropMouth,parkour} from './mouth.js';
 import {Cat} from './cat.js';
 
-export const MAKERS={...street,...people,...things,...stars};
+export const MAKERS={...street,...people,...things,...stars,...local};
 // What somebody gets for seeing an event that came by itself
 const BADGE={car:'traffic',crowd:'people',hallway:'people',squeeze:'people',pit:'people',tiger:'tiger',skeletons:'skeletons',noclip:'noclip',kanye:'poolout',kanye0:'poolout',gamerkanye:'poolout',dqbrainrot:'dq',zerog:'zerog',brainrot:'brainrot',glitch:'reality',merge:'reality',concorde:'concorde',mouth:'mouth',mouths:'mouth',silence:'silence',wallmouth:'mouth',monitormouth:'mouth'};
 
@@ -28,7 +29,7 @@ export class Mayhem extends Normal{
     super(app,o,'china');const self=this,m=this.match;this.g=new Ground(this);
     this.chaos=new ChaosEventManager({level:()=>this.chaosSet.level,quality:()=>app.view.level,get room(){return app.room.id},people:()=>this.chaosSet.npcs&&this.chaosSet.crowd>0,horror:()=>!!this.chaosSet.horror,on:()=>this.chaosSet.events,
       make:(def,run)=>{const f=MAKERS[def.id];return f?f(self.g,run):null},started:r=>self.started(r),ended:r=>self.ended(r),broke:(def,e)=>console.error('pool24z: event '+def.id,e)},{seed:(m.seed^0x5eed)>>>0});
-    this.chaos.guests();this.chaos.plan=this.chaos.plan.filter(p=>p.turn>m.shots);this.holding=null;this.force=null;this.armedAt=-1;this.heldAt=-1;this.watched=0;this.slowT=0;this.zoomT=0;this.zoomIn=0;this.memeT=6;this.errT=14;this.gagT=9;this.fans=[];this.tvT=0;this.lampUp=0;this.skin=null;this.focusing=false;this.wantShot=null;this.cat=new Cat(app.view);this.stageOld=1;this.progress(true);
+    this.chaos.guests();this.chaos.plan=this.chaos.plan.filter(p=>p.turn>m.shots);this.holding=null;this.force=null;this.armedAt=-1;this.heldAt=o.resume&&!o.resume.match.next?m.shots:-1;this.watched=0;this.slowT=0;this.zoomT=0;this.zoomIn=0;this.memeT=6;this.errT=14;this.gagT=9;this.fans=[];this.tvT=0;this.lampUp=0;this.skin=null;this.focusing=false;this.wantShot=null;this.cat=new Cat(app.view);this.stageOld=1;this.progress(true);
   }
   get chaosSet(){return this.app.more.chaos}
   get cinema(){return this.chaosSet.cinema&&this.app.cam.motion}
@@ -92,9 +93,11 @@ export class Mayhem extends Normal{
   ended(r){
     if(this.holding===r){this.holding=null;if(!this.gone&&!this.done)this.later(.12,()=>{this.progress();super.turn()})}
   }
-  // The Chaos Remote: somebody wants to see this event now. It does not count for achievements.
+  // The Chaos Remote: somebody wants to see this event now. It does not count for achievements. DQ Brainrot calls the three guests,
+  // and the rest follows by itself.
   remote(id){
-    const e=event(id),y=this.play;if(!e)return false;if(id==='dqbrainrot'){this.dqb=false;for(const k of ['kanye','dq','mouth'])if(!this.chaos.has(k))this.remote(k);return true}   // the three guests, and the rest followsif(e.kind==='shot'){this.wantShot=id;this.say(`${e.name} comes with the next shot.`,'good',3);return true}
+    const e=event(id),y=this.play;if(!e)return false;if(id==='dqbrainrot'){this.dqb=false;for(const k of ['kanye','dq','mouth'])if(!this.chaos.has(k))this.remote(k);return true}   // the three guests, and the rest follows
+    if(e.kind==='shot'){this.wantShot=id;this.say(`${e.name} comes with the next shot.`,'good',3);return true}
     if(e.kind==='hold'){if(this.holding)return false;if(this.mine&&(y.phase==='aim'||y.phase==='place')){if(y.phase==='place')y.put(0,...y.spot);this.heldAt=this.match.shots;return this.hold(e,{remote:true})}this.wantHold=id;this.heldAt=-1;this.say(`${e.name} comes before the next shot.`,'good',3);return true}
     const why=this.chaos.refuse(e,{forced:true});if(why.startsWith('tag')||why.startsWith('not'))this.chaos.stop(why.split(' ').pop());return !!this.chaos.start(e,{remote:true});
   }

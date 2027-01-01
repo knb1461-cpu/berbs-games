@@ -1,6 +1,8 @@
 # pool24z 0.1 beta
 
-A 3D pool game for the browser, made for Chromebooks and Windows PCs. Five ways to play, seven rooms, coins and a shop, and 30 hidden secrets.
+A 3D pool game for the browser, made for Chromebooks and Windows PCs. Five ways to play, 35 maps, a shop, a radio, 42 achievements and 30 hidden secrets.
+
+**The Massive Chaos Update** is on the branch `beta/pool24z-chaos` and not online yet. [CHAOS-UPDATE.md](CHAOS-UPDATE.md) has its checklist, changelog, test results and open points.
 
 It needs a current browser with WebGL 2, such as Chrome or Edge. It needs no account, no server, no library and no other website.
 
@@ -8,7 +10,7 @@ It needs a current browser with WebGL 2, such as Chrome or Edge. It needs no acc
 | --- | --- |
 | Normal | Eight-ball by the rules, against Rookie, Regular or Expert. One rack or best of three |
 | Crazy | Ten shots for points. Every third shot brings a new twist |
-| China Mode | Break the rack, and one of six shows takes it from there |
+| China Mode | A match while 79 events try to get in the way. The old Break Show is a button in its setup |
 | Practice | Put the balls anywhere, see where a shot is going to end, try it again |
 | Tutorial | Six short lessons, 200 coins and a cue |
 | Multiplayer | Not in this version. It has a padlock and says "Coming Soon" |
@@ -22,7 +24,7 @@ It needs a current browser with WebGL 2, such as Chrome or Edge. It needs no acc
 | In the menu of Berb's Games | Press **Play** on its card. The website opens this page in a frame |
 | Online, by itself | Any place that hands out files will do, such as GitHub Pages. It works from any subfolder, because all paths are relative |
 
-The game itself is `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and the folder `parts/`. `cover.svg` is its picture in the menu of the website. Everything else here is the workshop, and players never load it.
+The game itself is `index.html`, `pool24z.js`, `pool24z.css`, `icon.svg` and the folders `parts/` and `audio/`. `cover.svg` is its picture in the menu of the website. Everything else here is the workshop, and players never load it.
 
 ## Controls
 
@@ -44,16 +46,19 @@ The mouse alone is enough, one finger on a trackpad too, and so is the keyboard.
 | Hold Space, let go | Charge and shoot |
 | Enter | Shoot with the power on the bar |
 | Arrow keys | Spin: where the tip hits the cue ball |
-| X, P | Tip back to the middle. Keep the spin for the next shot |
-| Tab | Next pocket for the 8 |
-| C | Next camera |
-| Q, E, +, − | Turn the camera, zoom |
+| X, Shift + X | Tip back to the middle. Keep the spin for the next shot |
+| 1 to 9, Shift + 1 to 6, Tab | Choose a ball, the next ball, or the next pocket for the 8 |
+| C, V, B | Next camera, overhead, look at the remaining balls |
+| J, L, I, K, +, − | Turn and tilt the camera, zoom |
+| Q, E | Raise and lower the back of the cue |
+| F | Touch something in the room |
 | Escape | Cancel a shot you have started to pull, or pause |
-| F, M | Full screen. Sound on and off |
-| R | Practice and Tutorial: back to before the shot |
-| B, T | Practice: move balls. A circle for the cue ball |
+| Shift + F, M, N, P | Full screen. Music on and off, next track, pause |
+| R | Back to before the shot, or reset its preparation |
+| Shift + B, Shift + T | Practice: move balls. A circle for the cue ball |
 | Ctrl + Z, Ctrl + Y, Delete | Practice: undo, redo, take the chosen ball away |
-| H | Tutorial: show me |
+| H, Shift + H | Aiming line. Tutorial: show me |
+| F1 | All keys. They can be changed in the settings |
 
 ## The save
 

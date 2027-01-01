@@ -115,8 +115,8 @@ class Page{
   }
   async key(key,opt={}){
     const map={Enter:[13,'\r'],Tab:[9],Escape:[27],' ':[32,' '],ArrowUp:[38],ArrowDown:[40],ArrowLeft:[37],ArrowRight:[39],Backspace:[8]};
-    const [code,text]=map[key]||[key.toUpperCase().charCodeAt(0),key];
-    const o={key,code:opt.code||(key.length===1&&/[a-z]/i.test(key)?'Key'+key.toUpperCase():key===' '?'Space':key==='/'?'Slash':key),windowsVirtualKeyCode:key==='/'?191:code,modifiers:opt.modifiers||0};
+    const [code,text]=map[key]||[key.toUpperCase().charCodeAt(0),key.length===1?key:undefined];
+    const o={key,code:opt.code||(key.length===1&&/[a-z]/i.test(key)?'Key'+key.toUpperCase():key===' '?'Space':key==='/'?'Slash':key),windowsVirtualKeyCode:key==='/'?191:key==='.'?190:code,modifiers:opt.modifiers||0};
     await this.send('Input.dispatchKeyEvent',{type:text&&!opt.modifiers?'keyDown':'rawKeyDown',...o,...(text&&!opt.modifiers?{text}:{})});
     if(opt.hold)await sleep(opt.hold);
     await this.send('Input.dispatchKeyEvent',{type:'keyUp',...o});

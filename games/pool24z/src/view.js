@@ -13,6 +13,8 @@ import * as S from './shaders.js';
 
 const HOT=new Set(['molten','runway','afterhours','neoncue','galaxy','glitchcue','developer']);
 const NONE=[0,0,0,0],NONE3=[0,0,0];
+// How far a shape reaches from its own middle, and the largest of its sizes. Something without corners to look at is always drawn.
+const reach=m=>{const p=m.pos;if(!p)return 1e9;let r=0;for(let i=0;i<p.length;i+=3)r=Math.max(r,p[i]*p[i]+p[i+1]*p[i+1]+p[i+2]*p[i+2]);return Math.sqrt(r)},big=s=>Array.isArray(s)?Math.max(Math.abs(s[0]),Math.abs(s[1]),Math.abs(s[2])):Math.abs(s);
 const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
 export const linear=c=>hex(c).map(lin);
 // Solid colors of the balls for each set. 0 is the cue ball.
@@ -82,12 +84,12 @@ export class View{
   setBalls(id){this.set=Math.max(0,SETS.indexOf(id));this.pal=new Float32Array(palette(id).flatMap(linear))}
   setCloth(color){this.cloth=linear(color);const l=this.cloth[0]*.3+this.cloth[1]*.59+this.cloth[2]*.11;this.guide=l>.16?[20,22,30]:[255,252,240]}
   cue(id){return this.cues[id]||(this.cues[id]=cueSheets(id).map(c=>new Texture(this.gpu,{w:CUE_SIZE[0],h:CUE_SIZE[1],source:c})))}
-  mesh(key,build){let s=this.meshes.get(key);if(!s){const m=build();s=new Shape(this.gpu,m.pack?m.pack():m);this.meshes.set(key,s)}return s}
+  mesh(key,build){let s=this.meshes.get(key);if(!s){const m=build();s=new Shape(this.gpu,m.pack?m.pack():m);s.reach=reach(m);this.meshes.set(key,s)}return s}
 
   // ── the room ──
   setRoom(room,light={}){
     const old=this.room;if(old)for(const s of old.shapes)this.gpu.drop(s);if(old&&old.sign)this.gpu.drop(old.sign);if(old)for(const p of old.own)this.gpu.drop(p);
-    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,quick=room.quick&&!light.room,make=(fn,l,q=false)=>{const m=new Mesh();fn(m);const s=keep(new Shape(g,m.pack(fits(m,l)||(q?quickLight(room,m):null))));s.parts=m.parts||[];return s};
+    const g=this.gpu,shapes=[],own=[],keep=s=>{shapes.push(s);return s},fits=(m,l)=>l&&l.length===m.count*3?l:null,quick=room.quick&&!light.room,make=(fn,l,q=false)=>{const m=new Mesh();fn(m);const s=keep(new Shape(g,m.pack(fits(m,l)||(q?quickLight(room,m):null))));s.parts=m.parts||[];s.reach=reach(m);return s};
     const o=this.room={def:room,shapes,own,baked:!!light.room||quick,tableBaked:!!light.table};
     o.main=make(m=>room.build(m),light.room,quick);o.top=room.top?make(m=>room.top(m),light.top,quick):null;
     o.loose=[o.main,o.top].flatMap(s=>s?s.parts.map(p=>Object.assign(p,{shape:s,see:1})):[]);o.halos=(room.halos||[]).map(h=>[h,o.loose.find(p=>[0,1,2].every(k=>h[k]>p.lo[k]-.05&&h[k]<p.hi[k]+.05))]);
@@ -109,8 +111,11 @@ export class View{
     const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],H=L.hang,kl=Math.hypot(...key.d)||1;
     set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,(L.exposure??1)*(photo?1:this.dim??1));set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
     set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
-    const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
+    this.sides(vp);const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
   }
+  // The four sides of what the camera sees. A thing that lies wholly outside of one of them is not drawn at all.
+  sides(m){const p=this.planes||(this.planes=new Float32Array(16));for(let i=0;i<4;i++){const a=i>>1,s=i%2?-1:1,o=i*4;let l=0;for(let k=0;k<4;k++){p[o+k]=m[k*4+3]+s*m[k*4+a];if(k<3)l+=p[o+k]**2}l=Math.sqrt(l)||1;for(let k=0;k<4;k++)p[o+k]/=l}}
+  sees(x,y,z,r){const p=this.planes;for(let i=0;i<16;i+=4)if(p[i]*x+p[i+1]*y+p[i+2]*z+p[i+3]<-r){this.gpu.left++;return false}return true}
   // Photographs the room once, all around. The balls, the cue and the floors mirror that photograph.
   capture(){
     if(!this.room)return;const gl=this.gpu.gl,eye=[0,.42,0],view=new Float32Array(16),lens=M4.lens(new Float32Array(16),Math.PI/2,1,.05,400),vp=new Float32Array(16),keep=this.env;this.env=this.noEnv;const w=this.wave;this.wave=[0,0,0,0];
@@ -145,7 +150,7 @@ export class View{
     k.with({uTint:this.tint});g.blend('off');
   }
   // A movable thing of the room: name, place, turn, size
-  prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh)return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1,uSway:NONE})}
+  prop(name,x,y,z,q=null,s=1,o=null){const sh=this.room.props[name];if(!sh||!this.sees(x,y,z,sh.reach*big(s)+(o&&o.uSway?1e9:.1)))return;const k=this.kitNow.use();M4.set(this.v2||(this.v2=new Float32Array(16)),x,y,z,q||[0,0,0,1],...(Array.isArray(s)?s:[s]));k.with({uModel:this.v2,...(o||{})});sh.draw();if(o)k.with({uTint:this.tint,uBright:1,uSway:NONE})}
   // A strip of paper or cloth along points; half: half of its width as a direction. Made anew for every picture.
   ribbon(name,pts,half,{color='#f4ecd8',uv=null,glow=0}={}){
     const n=pts.length;let r=(this.strips||(this.strips={}))[name];if(!r||r.n!==n){const idx=[];for(let i=0;i<n-1;i++){const a=i*2;idx.push(a,a+1,a+3,a,a+3,a+2)}const buf=new ArrayBuffer(n*2*36);r=this.strips[name]={n,f:new Float32Array(buf),b:new Int8Array(buf),u:new Uint8Array(buf),s:new Shape(this.gpu,{layout:LAYOUT,index:new Uint16Array(idx),room:n*72,moving:true})}}
@@ -154,7 +159,7 @@ export class View{
     r.s.fill(r.f,n*18);const k=this.kitNow.use(),gl=this.gpu.gl;k.with({uModel:this.one,uOwn:1});gl.disable(gl.CULL_FACE);r.s.draw();gl.enable(gl.CULL_FACE);
   }
   // Something movable that belongs to no room: built once, drawn anywhere. key: its name
-  thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});this.mesh(key,build).draw()}
+  thing(key,build,x,y,z,q=[0,0,0,1],s=1,o=null){const sh=this.mesh(key,build);if(!this.sees(x,y,z,sh.reach*big(s)+(o&&o.uSway?1e9:.1)))return;const k=this.kit();M4.set(this.v3||(this.v3=new Float32Array(16)),x,y,z,q,...(Array.isArray(s)?s:[s]));k.with({uOwn:1,uModel:this.v3,...(o||{})});sh.draw()}
   build(fn){const m=new Mesh();fn(m);return m}
   // Ink on the cloth: what is painted in the sheet, in one color. hw, hh: half its size; turn: the direction it is read in
   ink(sheet,x,z,hw,hh,turn,color,alpha=1){
@@ -185,7 +190,7 @@ export class View{
 
   // scene: {sim, at(i), cue, ghost, hide…}. See game.js.
   draw(scene,area=null){
-    const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;const o=this.room;
+    const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;g.left=0;const o=this.room;
     this.collect(scene);const sheet=!scene.bare&&!scene.noCloth&&this.shadeBalls();
     const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
     this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

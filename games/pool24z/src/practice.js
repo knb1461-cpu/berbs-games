@@ -116,7 +116,7 @@ export class Practice extends Session{
     if(a.id==='undo')this.undo(-1);else if(a.id==='redo')this.undo(1);else if(a.id==='edit')this.mode(!this.edit);else if(a.id==='circle')this.circle();
     else if(a.id==='tableReset'){if(!this.busy)this.setUp(this.preset||'rack')}
     else if(a.id==='remove'){if(!this.busy){if(i>0&&s.on(i))this.remove(i);else this.say('Choose a ball first: press its number.','',2.5)}}
-    else if(a.id==='spawn'){if(!this.busy){const n=[...Array(15).keys()].map(k=>k+1).find(k=>!s.on(k));if(n){this.toggle(n);this.say(`Ball ${n} is on the table.${this.edit?'':' Shift + B moves balls.'}`,'',2.5)}else this.say('All fifteen balls are on the table.','',2)}}
+    else if(a.id==='spawn'){if(!this.busy){const n=[...Array(15).keys()].map(k=>k+1).find(k=>!s.on(k));if(n){this.toggle(n);this.say(`Ball ${n} is on the table.${this.edit?'':` ${this.app.keys.label('edit')} moves balls.`}`,'',2.5)}else this.say('All fifteen balls are on the table.','',2)}}
     else return false;return true;
   }
   act(name,v){if(name==='confirm'){super.act(name,v);if(this.play.phase==='aim')this.push();return}super.act(name,v)}
@@ -140,8 +140,8 @@ export class Practice extends Session{
       const box=shut?h('div',{class:'tools bare'},fold):h('div',{class:'tools scroll'},fold,seg('What the pointer does',[[false,'Shoot'],[true,'Move balls']],this.edit,v=>this.mode(v)),
         h('select',{'aria-label':'Set up a shot',data:{k:'preset'},onchange:e=>{const v=e.target.value;e.target.blur();if(v&&!this.busy){this.folded=true;this.setUp(v)}}},h('option',{value:'',selected:!this.preset,disabled:!!this.preset},'Your own table'),PRESETS.map(p=>h('option',{value:p.id,selected:p.id===this.preset},p.name))),
         h('div',{class:'grid',role:'group','aria-label':'Balls on the table'},on.map((v,i)=>h('button',{type:'button',data:{k:'b'+(i+1)},class:'pip'+(this.sel===i+1?' at':''),'aria-pressed':String(v),'aria-label':`Ball ${i+1}, ${v?'on the table. Take away':'not on the table. Add'}`,title:v?'Take away':'Add',onclick:e=>{this.toggle(i+1);if(!this.ui.byKeys)e.currentTarget.blur()},onfocus:()=>{if(this.edit&&s.on(i+1))this.sel=i+1}},chip(i+1,{off:!v})))),
-        h('div',{class:'two'},b('undo','Undo',()=>this.undo(-1),{icon:'undo',disabled:this.at<=0,title:'Ctrl + Z'}),b('redo','Redo',()=>this.undo(1),{icon:'redo',disabled:this.at>=this.hist.length-1,title:'Ctrl + Y'})),
-        h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:'A circle for the cue ball to stop in (Shift + T)'}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
+        h('div',{class:'two'},b('undo','Undo',()=>this.undo(-1),{icon:'undo',disabled:this.at<=0,title:this.app.keys.label('undo')}),b('redo','Redo',()=>this.undo(1),{icon:'redo',disabled:this.at>=this.hist.length-1,title:this.app.keys.label('redo')})),
+        h('h3',{},'Challenge'),h('div',{class:'two'},b('ring',t?'No circle':'Circle',()=>this.circle(),{title:`A circle for the cue ball to stop in (${this.app.keys.label('circle')})`}),b('dare','New shot',()=>this.dare(),{title:'Sink the ball and stop in the circle'})),t?seg('Size of the circle',SIZES.map(([n],i)=>[i,n]),this.size,v=>this.resizeCircle(v)):null,
         h('h3',{},'Your layouts'),d.layouts.map((l,i)=>h('div',{class:'slot'},b('l'+i,l?`${i+1}: ${plural(l.balls.filter(q=>q.id).length,'ball')}`:`${i+1}: empty`,()=>this.load(i),{disabled:!l}),b('s'+i,'Save',()=>this.store(i),{'aria-label':`Save the table as layout ${i+1}`}))),
         flip('whole','Show the whole path',this.whole,v=>{this.whole=v;this.plan=null}),flip('marks','Dots on the cue ball',this.marks,v=>{this.marks=v}));
       const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.ui.sideBox.replaceChildren(box);box.scrollTop=y;if(was){const e=box.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}if(!this.fitted){this.fitted=true;this.app.layout()}
@@ -154,7 +154,7 @@ export class Practice extends Session{
     if(this.edit)return {...out,right:i>=0&&s.on(i)?{cls:'lit fit',facts:[['Chosen ball',i?'':'Cue ball',i],['Place',diamonds(s.x[i],s.z[i],2)],['W A S D, arrows','1 cm, with Shift 1 mm']]}:{cls:'lit fit',text:'Click a ball or press its number. W, A, S, D or the arrow keys move it.'}};
     return {...out,right:l?{cls:'lit fit',facts:[['First hit',l.first?'':'nothing',l.first],['Cushions',l.rails[1]?`Cue ball ${l.rails[0]}, ball ${l.rails[1]}`:String(l.rails[0])],['Spin at contact',l.spin],['Cue ball stops at',l.end]]}:{cls:'lit fit',text:'After a shot you can see here what the cue ball did.'}};
   }
-  foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push(['Again (R)',()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}
+  foot(){const o=[];if(this.edit)o.push(['Done',()=>this.mode(false),'main','check']);else if(this.shown&&!this.busy||this.play.phase==='roll')o.push([`Again (${this.app.keys.label('reset')})`,()=>this.reset(),'main','undo']);if(this.shown&&!this.busy&&!this.edit)o.push(['Slow motion',()=>this.openReel({speed:.25}),'','slow']);return o}
 
   // ── picture ──
   goal(){if(this.edit&&this.camera==='cue')return viewGoal(this.app.cam,'wide',{x:0,z:0,angle:0,zoom:this.zoom,yaw:this.yaw,pitch:this.pitch});return super.goal()}

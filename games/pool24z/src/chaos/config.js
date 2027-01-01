@@ -1,5 +1,5 @@
 // Every chaos event of China Mode: how likely it is, how long it takes, how long it rests, and what it cannot happen together with.
-// Only numbers and words. What an event does is written in street.js, people.js, things.js and stars.js.
+// Only numbers and words. What an event does is written in street.js, people.js, things.js, stars.js and local.js.
 //   n      number in the list of 33 main events (events that belong to a map have none)
 //   kind   'any'   starts at any time and never touches the balls
 //          'hold'  moves the table or the balls, so it only happens between two shots, for a few seconds, and can be skipped
@@ -24,20 +24,20 @@ export const LEVELS=[[0,'No chaos'],[.25,'Occasional chaos'],[.5,'Moderate chaos
 
 const E=(n,id,name,o)=>({n,id,name,kind:'any',stage:1,w:6,cool:60,time:9,tags:[],not:[],cost:1,say:[],...o});
 export const EVENTS=[
-  E(1,'car','Car Crash',{stage:3,w:9,cool:75,time:9.5,tags:['side','floor'],cost:2,say:['BRO FORGOT HOW TO DRIVE.','THAT WAS A PARKING SPOT. ALLEGEDLY.']}),
-  E(2,'crowd','Overcrowded Room',{stage:2,w:8,cool:80,time:15,tags:['floor','crowd'],cost:3,people:true,likely:{apartment:4,club:2},say:['WHY ARE THERE 847 PEOPLE IN HERE?']}),
+  E(1,'car','Car Crash',{stage:3,w:9,cool:75,time:9.5,tags:['side','floor'],cost:2,likely:{garage:4},say:['BRO FORGOT HOW TO DRIVE.','THAT WAS A PARKING SPOT. ALLEGEDLY.']}),
+  E(2,'crowd','Overcrowded Room',{stage:2,w:8,cool:80,time:15,tags:['floor','crowd'],cost:3,people:true,likely:{apartment:4,club:2,mansion:4,train:2},say:['WHY ARE THERE 847 PEOPLE IN HERE?']}),
   E(3,'celebrity','Internet Celebrity',{stage:2,w:6,cool:120,time:12,tags:['side','star'],cost:2,people:true,say:['HE IS FAMOUS. NOBODY KNOWS WHAT FOR.','PLEASE STOP FILMING THE CUE BALL.']}),
   E(4,'giant8','Giant 8-Ball',{kind:'hold',stage:3,w:9,cool:90,time:5.2,tags:['table'],say:['THE 8-BALL HAS DECLARED BANKRUPTCY.','THAT ONE COUNTS. PROBABLY.']}),
   E(5,'tiger','Tiger Invasion',{stage:3,w:9,cool:90,time:6.5,tags:['over'],cost:2,say:['WHO INVITED THE TIGER?']}),
   E(6,'skeletons','Skeleton Invasion',{stage:2,w:8,cool:80,time:11,tags:['ring'],cost:2,say:['THEY ARE ALL BONE. NO CUE.','TAG. YOU ARE IT. FOREVER.']}),
-  E(7,'towers','Pool Ball Towers',{stage:3,w:7,cool:100,time:11,tags:['side','swarm'],not:['heli','miniplane','concorde','flyby'],cost:3,say:['TEN OUT OF TEN. SEVEN WOULD STACK AGAIN.','SOMEBODY SPENT FOUR YEARS ON THAT.']}),
+  E(7,'towers','Pool Ball Towers',{stage:3,w:7,cool:100,time:11,tags:['side','swarm'],not:['heli','miniplane','concorde'],cost:3,say:['TEN OUT OF TEN. SEVEN WOULD STACK AGAIN.','SOMEBODY SPENT FOUR YEARS ON THAT.']}),
   E(8,'cart','Shopping Cart',{stage:2,w:8,cool:55,time:8,tags:['ring'],likely:{mall:4,cafeteria:1.5},say:['CLEAN-UP ON AISLE POOL.','HE ONLY CAME FOR MILK.']}),
   E(9,'double','Double Table',{stage:3,w:7,cool:90,time:9,tags:['side'],cost:2,say:['BUY ONE TABLE, GET ONE DROPPED.','THE OTHER TABLE IS JUST SHY.']}),
   E(10,'vacuum','Vacuum Cleaner',{stage:1,w:8,cool:70,time:11,tags:['ring','swarm'],say:['DO NOT MIND HIM. HE IS ON THE CLOCK.','THE BAG IS FULL. THE BAG IS VERY FULL.']}),
   E(11,'hand','Giant Hand',{kind:'hold',stage:3,w:8,cool:90,time:5.4,tags:['table'],say:['YOUR BALLS HAVE BEEN REORGANIZED.','THE DEVELOPER HAS LOST CONTROL.']}),
-  E(12,'heli','Helicopter Lift',{kind:'hold',stage:3,w:7,cool:110,time:7,tags:['table','sky'],not:['towers'],cost:2,say:['THE TABLE HAS BEEN EVICTED.','YOUR TABLE IS NOW BOARDING.']}),
+  E(12,'heli','Helicopter Lift',{kind:'hold',stage:3,w:7,cool:110,time:7,tags:['table','sky'],not:['towers'],cost:2,likely:{rooftop:4},say:['THE TABLE HAS BEEN EVICTED.','YOUR TABLE IS NOW BOARDING.']}),
   E(13,'band','Marching Band',{stage:2,w:7,cool:100,time:13,tags:['ring','music'],cost:2,people:true,say:['NOBODY BOOKED THEM. NOBODY CAN STOP THEM.']}),
-  E(14,'traffic','Miniature Traffic',{stage:2,w:8,cool:75,time:13,tags:['cloth'],say:['RUSH HOUR ON THE HEAD STRING.','TURN LEFT AT THE 7-BALL.']}),
+  E(14,'traffic','Miniature Traffic',{stage:2,w:8,cool:75,time:13,tags:['cloth'],likely:{bay:4},say:['RUSH HOUR ON THE HEAD STRING.','TURN LEFT AT THE 7-BALL.']}),
   E(15,'rain','Ball Rain',{stage:2,w:8,cool:70,time:8,tags:['swarm'],cost:2,say:['TODAY: CLOUDY WITH A CHANCE OF 9-BALLS.']}),
   E(16,'rage','Rage Quit',{stage:1,w:8,cool:60,time:7,tags:['guest'],say:['YOUR OPPONENT IS EXPERIENCING TECHNICAL DIFFICULTIES.','SKILL ISSUE DETECTED.']}),
   E(17,'quake','Earthquake',{kind:'shot',stage:3,w:8,cool:60,time:7,tags:['force'],say:['THE TABLE WOULD LIKE TO LEAVE.']}),
@@ -45,9 +45,9 @@ export const EVENTS=[
   E(19,'hole','Black Hole',{kind:'shot',stage:4,w:8,cool:60,time:7,tags:['force'],cost:2,say:['IT IS JUST A VERY CONFIDENT POCKET.']}),
   E(20,'longcue','Infinite Cue Stick',{stage:2,w:7,cool:80,time:9,tags:['over'],cost:2,say:['REGULATION LENGTH. TRUST ME.','THE CUE HAS REACHED OHIO.']}),
   E(21,'sport','Wrong Sport',{stage:2,w:7,cool:80,time:11,tags:['side'],cost:2,say:['WRONG SPORT. GREAT FORM.','THREE POINTS FOR POOL.']}),
-  E(22,'jam','NPC Traffic Jam',{stage:2,w:7,cool:80,time:11,tags:['side'],cost:2,people:true,likely:{apartment:3,mall:1.5},say:['ONE DOOR. FORTY PEOPLE. NO PLAN.']}),
-  E(23,'money','Money Rain',{stage:1,w:7,cool:70,time:9,tags:['swarm'],say:['THIS MONEY IS DECORATIVE.','TAXES WILL FIND YOU.']}),
-  E(24,'disco','Disco Takeover',{stage:2,w:7,cool:110,time:13,tags:['light','music','floor'],cost:2,people:true,say:['THE TABLE HAS BOOGIE RIGHTS.']}),
+  E(22,'jam','NPC Traffic Jam',{stage:2,w:7,cool:80,time:11,tags:['side'],cost:2,people:true,likely:{apartment:3,mall:1.5,train:4},say:['ONE DOOR. FORTY PEOPLE. NO PLAN.']}),
+  E(23,'money','Money Rain',{stage:1,w:7,cool:70,time:9,tags:['swarm'],likely:{lounge:4},say:['THIS MONEY IS DECORATIVE.','TAXES WILL FIND YOU.']}),
+  E(24,'disco','Disco Takeover',{stage:2,w:7,cool:110,time:13,tags:['light','music','floor'],cost:2,people:true,likely:{club:4},say:['THE TABLE HAS BOOGIE RIGHTS.']}),
   E(25,'chalk','Giant Chalk',{stage:1,w:7,cool:70,time:7,tags:['over'],say:['YOU CAN NEVER HAVE TOO MUCH CHALK.']}),
   E(26,'flip','Table Flip',{kind:'hold',stage:3,w:8,cool:90,time:5,tags:['table'],say:['ABSOLUTELY CALCULATED.','THE TABLE HAS BEEN EVICTED.']}),
   E(27,'tiny','Tiny Pool',{kind:'hold',stage:2,w:7,cool:90,time:6,tags:['table'],cost:2,say:['TRAVEL SIZE.','WHO WASHED THE TABLE AT 60 DEGREES?']}),
@@ -81,6 +81,15 @@ export const EVENTS=[
   E(0,'hallway','Crowded Hallway',{maps:['apartment'],w:11,cool:55,time:12,tags:['floor','crowd'],cost:3,people:true,say:['THE LANDLORD SAID MAX FOUR GUESTS.']}),
   E(0,'merge','Merged Worlds',{maps:['broken'],w:12,cool:45,time:11,tags:['side'],cost:2,say:['TWO ROOMS ENTER. ONE ROOM LEAVES.']}),
   E(0,'furniture','Endless Furniture',{maps:['broken'],w:12,cool:45,time:9,tags:['floor'],cost:2,say:['CTRL C. CTRL V. CTRL V. CTRL V.']}),
+  E(0,'records','Flying Records',{maps:['hall'],w:12,cool:50,time:9,tags:['swarm'],say:['THE JUKEBOX HAS OPINIONS. ROUND ONES.']}),
+  E(0,'tokens','Everybody Wins',{maps:['arcade'],w:12,cool:50,time:8,tags:['swarm'],say:['TOKENS. WORTH NOTHING SINCE 1989.']}),
+  E(0,'food','Food Fight',{maps:['cafeteria'],w:13,cool:50,time:8.6,tags:['swarm'],say:['THE PIZZA IS SQUARE. IT STILL FLIES.']}),
+  E(0,'pipe','The Big Pipe',{maps:['basement'],w:12,cool:55,time:9.4,tags:['swarm'],say:['SOMEBODY TOUCHED THE BIG PIPE.']}),
+  E(0,'capsules','The Claws Let Go',{maps:['japan'],w:12,cool:50,time:8.4,tags:['swarm'],say:['THIRTY YEARS OF PRIZES. ALL AT ONCE.']}),
+  E(0,'dice','Giant Dice',{maps:['lounge'],w:12,cool:50,time:8,tags:['floor'],say:['SEVEN DICE. NO BETS. NO IDEA.']}),
+  E(0,'lanterns','Loose Lanterns',{maps:['chinatown','shanghai'],w:12,cool:55,time:10.5,tags:['sky'],say:['THE LANTERNS HAVE SOMEWHERE TO BE.']}),
+  E(0,'fish','School Is Out',{maps:['reef','lab'],w:12,cool:55,time:10,tags:['ring'],say:['THE GLASS WAS ONLY A SUGGESTION.']}),
+  E(0,'eyes','All Windows Look At You',{maps:['level188'],w:12,cool:60,time:9,tags:['light'],horror:true,say:['THEY THINK YOU SHOULD AIM LEFT.']}),
 
   // ── the Backrooms ──
   E(0,'noclip','Table Noclip',{kind:'hold',maps:['BACK'],w:12,cool:80,time:5.6,tags:['table'],say:['THE TABLE HAS NOCLIPPED.']}),

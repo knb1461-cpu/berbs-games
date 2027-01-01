@@ -4,7 +4,7 @@ const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFil
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 
 (async()=>{
-  const {Match,kind,facts}=await src('rules.js'),{Sim,cueSpeed,POTTED}=await src('physics.js'),{rack,respot,free,HEAD,FOOT,R,POCKETS}=await src('table.js'),{think,contextOf}=await src('ai.js'),{random}=await src('math.js'),{Save,payNormal,payCrazy,payChina,KEY,BACKUP}=await src('save.js'),{PAY,CHALLENGES,ITEMS}=await src('data.js');
+  const {Match,kind,facts}=await src('rules.js'),{Sim,cueSpeed,POTTED}=await src('physics.js'),{rack,respot,free,HEAD,FOOT,R,POCKETS}=await src('table.js'),{think,contextOf}=await src('ai.js'),{random}=await src('math.js'),{Save,payNormal,payCrazy,payBreaks,item,KEY,BACKUP}=await src('save.js'),{PAY,CHALLENGES,ITEMS,START}=await src('data.js');
   const T=suite('pool24z: rules, computer players and coins');
   // a made-up shot: hit(5), rail(5), pot(5, 2), scratch
   const shot=(...parts)=>{let t=0;return [{type:'cue',t:0,a:0,b:-1},...parts.map(p=>{t+=.1;const [type,a,b=0]=p;return {type,t,a,b,x:0,z:0}})]},hit=b=>['hit',0,b],rail=(b,r=0)=>['rail',b,r],pot=(b,k=0)=>['pot',b,k];
@@ -65,14 +65,15 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
   await T('Expert beats Regular, Regular beats Rookie',()=>{let e=0,g=0;const n=8;for(let i=0;i<n;i++){e+=play('regular','expert',100+i).winner;g+=play('rookie','regular',200+i).winner}T.ok(e>n/2&&g>n/2,`Expert won ${e} of ${n}, Regular ${g} of ${n}`);return `Expert won ${e} of ${n} against Regular, Regular ${g} of ${n} against Rookie`});
 
   await T('what a rack, a run and three breaks pay',()=>{
-    const sum=l=>l.reduce((s,x)=>s+x.coins,0);T.same(sum(payNormal({rival:'regular',balls:7,won:true})),170,'the example from the description');T.same([sum(payNormal({rival:'rookie',balls:0,won:false})),sum(payNormal({rival:'expert',balls:3,won:true})),sum(payNormal({rival:'regular',balls:9,won:false}))],[35,200,70]);
-    T.same([sum(payCrazy({points:0})),sum(payCrazy({points:749})),sum(payCrazy({points:99999,cleared:true}))],[20,34,160]);T.same([sum(payChina({hits:0,skill:900})),sum(payChina({hits:3,skill:1000})),sum(payChina({hits:1,skill:99999}))],[0,70,90]);
+    const sum=l=>l.reduce((s,x)=>s+x.coins,0);T.same(['rookie','regular','expert'].map(rival=>sum(payNormal({rival,won:true}))),[100,100,100],'a win in Normal');T.same([sum(payNormal({won:false,shots:12})),sum(payNormal({won:false,shots:3})),sum(payNormal({won:true,perfect:true})),sum(payNormal({won:false,shots:12,perfect:true}))],[25,0,125,50],'a loss, a loss on purpose, and the perfect break');
+    T.same([sum(payNormal({won:true},PAY.china)),sum(payNormal({won:false,shots:12},PAY.china)),sum(payNormal({won:true,perfect:true},PAY.china))],[200,25,225],'China Mode');
+    T.same([sum(payCrazy({points:0})),sum(payCrazy({points:749})),sum(payCrazy({points:PAY.crazy.goal})),sum(payCrazy({points:10,cleared:true}))],[0,25,150,150]);T.same([sum(payBreaks({hits:0,skill:900})),sum(payBreaks({hits:3,skill:1000})),sum(payBreaks({hits:1,skill:99999}))],[0,50,40],'the Break Show');
   });
   const store=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m}};
   await T('buying: enough coins, once, stays bought after a reload; the same payout never comes twice',()=>{
-    const st=store();let s=new Save(st);T.same([s.data.coins,s.buy('rooms','garage'),s.buy('balls','classic'),s.buy('cues','chalkblue'),s.buy('balls','nope')],[100,'poor','owned','earned','unknown']);
-    T.same(s.pay('m1.0',[{text:'x',coins:170}]).total,170);T.same([s.pay('m1.0',[{text:'x',coins:170}]).paid,s.data.coins],[false,270],'paid once');T.same([s.buy('balls','seaglass'),s.data.coins,s.buy('balls','seaglass'),s.data.coins],['ok',20,'owned',20]);
-    T.same([s.equip('balls','seaglass'),s.equip('rooms','reef')],[true,false]);s=new Save(st);T.same([s.data.coins,s.data.gear.balls,s.data.gear.room,s.pay('m1.0',[{coins:5}]).paid],[20,'seaglass','bay',false],'after a reload');
+    const st=store();let s=new Save(st);T.same([s.data.coins,s.buy('rooms','hangar'),s.buy('balls','classic'),s.buy('cues','chalkblue'),s.buy('balls','nope')],[100,'poor','owned','earned','unknown']);
+    T.same(s.pay('m1.0',[{text:'x',coins:170}]).total,170);T.same([s.pay('m1.0',[{text:'x',coins:170}]).paid,s.data.coins],[false,270],'paid once');T.same([s.buy('balls','seaglass'),s.data.coins,s.buy('balls','seaglass'),s.data.coins],['ok',195,'owned',195]);
+    T.same([s.equip('balls','seaglass'),s.equip('rooms','reef')],[true,false]);s=new Save(st);T.same([s.data.coins,s.data.gear.balls,s.data.gear.room,s.pay('m1.0',[{coins:5}]).paid],[195,'seaglass','bay',false],'after a reload');
   });
   await T('a broken save falls back to the one before, a newer one is left alone, and strange values are repaired',()=>{
     const st=store();let s=new Save(st);s.pay('a',[{coins:50}]);s.pay('b',[{coins:50}]);st.setItem(KEY,'{broken');s=new Save(st);T.same([s.from,s.data.coins],['backup',150]);
@@ -80,12 +81,15 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
     const st3=store();st3.setItem(KEY,JSON.stringify({v:1,coins:-50,gear:{balls:'space',room:'x'},owned:{balls:['space','hack',5]},settings:{music:'loud',captions:false},secrets:{3:1,99:1}}));s=new Save(st3);T.same([s.data.coins,s.data.gear.balls,s.data.gear.room,s.data.owned.balls,s.data.settings.captions,s.found],[0,'space','bay',['classic','space'],false,1]);
     const none=new Save(null);none.pay('z',[{coins:5}]);T.same([none.works,none.data.coins],[false,105],'without storage it still plays');
   });
-  await T('copying a save to another computer works, a damaged text is refused',()=>{const a=new Save(store());a.pay('q',[{coins:900}]);a.buy('rooms','garage');const t=a.export(),b=new Save(store());T.ok(!b.import(t.slice(0,-3)+'abc'));T.ok(!b.import('hello'));T.ok(b.import(' '+t.slice(0,40)+'\n'+t.slice(40)));T.same([b.data.coins,b.owns('rooms','garage'),b.pay('q',[{coins:900}]).paid],[600,true,false])});
+  await T('copying a save to another computer works, a damaged text is refused',()=>{const a=new Save(store());a.pay('q',[{coins:900}]);a.buy('rooms','hangar');const t=a.export(),b=new Save(store());T.ok(!b.import(t.slice(0,-3)+'abc'));T.ok(!b.import('hello'));T.ok(b.import(' '+t.slice(0,40)+'\n'+t.slice(40)));T.same([b.data.coins,b.owns('rooms','hangar'),b.pay('q',[{coins:900}]).paid],[560,true,false])});
   await T('thirty secrets pay 25 once each; the last one brings the After Hours cue',()=>{const s=new Save(store()),marks=[];for(let i=1;i<=30;i++){const r=s.secret(i);if(r.mark)marks.push(r.mark);T.same(s.secret(i),null)}T.same([marks,s.found,s.data.coins,s.owns('cues','afterhours')],[[10,20,30],30,100+750,true])});
   await T('three challenges a day, one of each size, the same all day, collected once',()=>{
     let day='2026-12-28';const s=new Save(store(),{day:()=>day}),ids=s.today().map(c=>c.id);T.same(s.today().map(c=>CHALLENGES.find(q=>q.id===c.id).coins),[50,75,100]);const q=CHALLENGES.find(c=>c.id===ids[0]);
     T.same(s.collect(ids[0]),0,'not finished yet');for(let i=0;i<q.goal;i++)s.track(q.on,1,'k'+i);const before=s.data.coins;T.same([s.collect(ids[0]),s.collect(ids[0]),s.data.coins-before],[50,0,50]);day='2026-12-29';T.ok(s.today().every(c=>c.have===0&&!c.got),'a new day');const seen=new Set();for(let d=0;d<60;d++){day='d'+d;s.today().forEach(c=>seen.add(c.id))}T.ok(seen.size===CHALLENGES.length,'every challenge comes up some day: '+seen.size);
   });
-  await T('prices are the ones from the description',()=>{T.same(ITEMS.balls.map(i=>i.price),[0,250,450,650,900,1200,1600,2200]);T.same(ITEMS.cues.map(i=>i.price??i.earned?.slice(0,3)),[0,'Fin',200,350,600,950,1400,2000,'Fin']);T.same(ITEMS.rooms.map(i=>i.price),[0,400,750,1100,1500,2100,3000]);T.same(ITEMS.cloth.map(i=>i.price),[0,0,150,150,150,150]);T.same([PAY.tutorial,PAY.secret],[200,25])});
+  await T('prices are inside of the ranges from the description, and nothing costs more than before',()=>{
+    const P=k=>ITEMS[k].map(i=>i.price).filter(p=>p),within=(l,...r)=>l.forEach(p=>T.ok(r.some(([a,b])=>p>=a&&p<=b),l.join()+': '+p));within(P('cues'),[25,100],[150,300],[500,1000]);within(P('balls'),[50,300]);within(P('cloth'),[25,100]);for(const k of ['tables','pockets','lights','decals'])within(P(k),[100,500]);within(P('effects'),[100,750]);
+    const old={balls:{seaglass:250,candy:450,metallic:650,marble:900,clear:1200,porcelain:1600,space:2200},rooms:{garage:400,train:750,hangar:1100,shanghai:1500,reef:2100,lunar:3000}};for(const k in old)for(const id in old[k]){const i=item(k,id);if(i)T.ok((i.price||0)<=old[k][id]*.41,`${id}: ${i.price} was ${old[k][id]}`)}
+    T.same([START.coins+START.gift,PAY.normal.win,PAY.crazy.win,PAY.china.win,PAY.normal.loss,PAY.crazy.loss,PAY.china.loss,PAY.normal.perfect,PAY.tutorial,PAY.login],[250,100,150,200,25,25,25,25,100,50])});
   process.exitCode=T.done()?1:0;
 })();

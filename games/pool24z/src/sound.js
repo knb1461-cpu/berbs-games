@@ -25,7 +25,9 @@ export class Sound{
     const A=typeof window!=='undefined'&&(window.AudioContext||window.webkitAudioContext);if(!A)return;
     try{
       const c=this.ctx=new A({latencyHint:'interactive'}),bus=(to)=>{const g=c.createGain();g.connect(to);return g};
-      const press=c.createDynamicsCompressor();press.threshold.value=-12;press.ratio.value=5;press.release.value=.18;press.connect(c.destination);this.all=bus(press);this.fx=bus(this.all);this.mu=bus(this.all);this.am=bus(this.all);this.balls=bus(this.all);this.cue=bus(this.all);this.menu=bus(this.all);
+      const press=c.createDynamicsCompressor();press.threshold.value=-12;press.ratio.value=5;press.release.value=.18;
+      // whatever is still too loud after that is rounded off, so no peak ever leaves the speakers
+      const half=c.createGain(),end=c.createWaveShaper(),round=new Float32Array(1025);half.gain.value=.5;for(let i=0;i<1025;i++){const v=(i/512-1)*2,a=Math.abs(v);round[i]=Math.sign(v)*(a<.72?a:.72+.25*Math.tanh((a-.72)/.25))}end.curve=round;press.connect(half);half.connect(end);end.connect(c.destination);this.end=end;this.all=bus(press);this.fx=bus(this.all);this.mu=bus(this.all);this.am=bus(this.all);this.balls=bus(this.all);this.cue=bus(this.all);this.menu=bus(this.all);
       const n=c.sampleRate*2,b=this.noise=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=this.rnd()*2-1;
       // a small room: a short tail for clacks and music
       const l=Math.round(c.sampleRate*1.3),ir=c.createBuffer(2,l,c.sampleRate);for(let k=0;k<2;k++){const q=ir.getChannelData(k);for(let i=0;i<l;i++)q[i]=(this.rnd()*2-1)*(1-i/l)**3.4*(i<200?i/200:1)}this.hall=c.createConvolver();this.hall.buffer=ir;const wet=c.createGain();wet.gain.value=.16;this.hall.connect(wet);wet.connect(this.all);

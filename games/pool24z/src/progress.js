@@ -72,7 +72,7 @@ export class Progress{
   count(key,n=1){const c=this.m.n;c[key]=Math.min(9e9,(c[key]||0)+n);let done=false;for(const a of ACHIEVEMENTS)if(a.of===key&&c[key]>=a.goal)done=this.achieve(a.id)||done;if(!done)this.app.save.write()}
   // Achievements that follow from what is in the save
   check(quietly=false){
-    const s=this.app.save,d=s.data,o={quietly};if(d.stats.racks||d.stats.crazy||d.stats.china)this.achieve('first',o);if(d.stats.wins)this.achieve('win',o);if(d.lessonsPaid)this.achieve('graduate',o);if(this.m.open.exit)this.achieve('exit',o);
+    const s=this.app.save,d=s.data,o={quietly};if(d.stats.racks||d.stats.crazy||d.stats.china)this.achieve('first',o);if(d.stats.wins&&!(d.resume&&d.resume.match&&d.resume.match.next))this.achieve('win',o);if(d.lessonsPaid)this.achieve('graduate',o);if(this.m.open.exit)this.achieve('exit',o);
     for(const id of ['allmodes','globe','seenall','collector','book30']){const a=achievement(id);if(progressOf(a,s)>=a.goal)this.achieve(id,o)}
   }
   played(mode){this.count('mode:'+mode);this.check()}

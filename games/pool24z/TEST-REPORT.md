@@ -1,6 +1,6 @@
 # Test report: pool24z 0.1 beta
 
-Build 2026.12.30.1, December 30, 2026.
+Build 2026.12.30.1, December 30, 2026. This is the version that is online. The results of the Massive Chaos Update are in [CHAOS-UPDATE.md](CHAOS-UPDATE.md).
 
 - All 251 tests in 17 groups pass. 147 of them need a browser, and they pass in Chrome and in Edge.
 - At the setting for Chromebooks the game runs at 60 pictures a second on the test computer, even with its processor slowed down 6 times.

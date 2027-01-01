@@ -17,8 +17,8 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
       for(let i=0;i<90&&m.winner<0;i++){if(!s.on(0))s.put(0,...nearestFree(s,rnd.range(-1,1),rnd.range(-.4,.4)));shoot(s,rnd);const r=m.judge(s.log,rnd.int(6));for(const b of r.respot)s.put(b,...respot(s,b));if(r.cue&&!s.on(0))s.take(0);if(m.winner>=0)break;keep();if(m.offer){m.choose(false);keep()}}
       if(m.winner>=0&&!m.over){const o={mode:'normal',match:{...m.save(),next:true},balls:[]};T.same(openGame(json(o)),json(o),'between two racks');states.push(o)}
     }T.ok(edge>3,'no ball ever hung over a pocket');return `${n} tables, in ${edge} of them a ball hangs at a pocket`});
-  await T('Crazy: the same for forty runs with all eight twists',()=>{
-    let n=0;const seen=new Set();for(let k=0;k<40;k++){
+  await T('Crazy: the same for sixty runs with all eleven twists',()=>{
+    let n=0;const seen=new Set();for(let k=0;k<60;k++){
       const rnd=random(k+50),r=new CrazyRun({id:'c'+k,seed:k,best:500}),s=new Sim();s.put(0,HEAD,0);for(const b of rack(k))s.put(b.id,b.x,b.z);
       const keep=()=>{const o={mode:'crazy',run:r.save(),balls:lie(s),fx:s.fx?{id:s.fx.id,d:s.fx.d}:null};n++;const back=openGame(json(o));T.ok(back,'refused: '+JSON.stringify(o));T.same(back,json(o));if(back.fx){new Fx(back.fx.id,back.fx.d);seen.add(back.fx.id)}if(k<6)states.push(o)};keep();
       while(!r.over){if(r.offer){const id=r.offer[k%2];clearTwist(s);r.choose(id);setTwist(s,id,r.twistSeed);if(id==='big')s.size(0,R);keep()}if(r.twist==='big')s.size(0,2*R);if(!s.on(0)||r.hand)s.put(0,...nearestFree(s,rnd.range(-1,1),rnd.range(-.4,.4),{r:s.r[0]}));shoot(s,rnd);r.judge(s.log,s.fx);if(r.twist==='big')s.size(0,R);if(r.over||r.offer)clearTwist(s);else if(r.twist==='shuffle')s.fx=new Fx('shuffle',{closed:closePair(rnd,s.fx.d.closed)});else s.fx.reset();keep()}

@@ -6,7 +6,7 @@ import {make,sheet,words,K,SKY,concorde} from '../roomkit.js';
 
 const tap=(s,a,k='tap')=>a.sound.play(k);
 
-// â”€â”€ The Exit â”€â”€
+// ── The Exit ──
 const OUT=sheet(256,{exit:[0,0,256,96,words('EXIT',{bg:'#0c5a2a',c:'#eafff0'})],back:[0,96,256,96,words('NO WAY BACK IN',{bg:'#e8e4d6',c:'#5a5040',font:TEXT})]});
 const hill=(x,z)=>{const r=Math.hypot(x,z);return r<7?0:Math.min(1,(r-7)/12)*(Math.sin(x*.11+1)*1.1+Math.cos(z*.13)*1.0+.9)+Math.max(0,r-34)*.11*(1+.5*Math.sin(Math.atan2(z,x)*6))-(z<-9&&Math.abs(x)<12?clamp((-9-z)/4,0,1)*clamp((12-Math.abs(x))/4,0,1)*clamp((z+34)/6,0,1)*2.1:0)};
 const exit=make({id:'exit',size:[9,9,4],signs:OUT,style:{wood:'#a87a48',body:'#7a5430',rough:.45,trim:'#c9a24a',legs:'turned',inlay:'#fff6e0'},lamp:{kind:'glass',glass:'#3a7a4a',accent:'#c9a24a',up:1.7},
@@ -17,7 +17,7 @@ const exit=make({id:'exit',size:[9,9,4],signs:OUT,style:{wood:'#a87a48',body:'#7
     // the door, alone in the grass
     at(m,-4.2,-5.4,.6,()=>{K.door(m,0,0,1,2.05,{c:'#c9a93a',frame:'#e8e4d6',uv:OUT.uv('exit')});m.in(()=>{K.door(m,0,0,1,2.05,{c:'#c9a93a',frame:'#e8e4d6'});K.sign(m,0,1.4,.6,.22,OUT.uv('back'),{z:.05})},0,0,-.02,0,Math.PI)});
     at(m,4.3,3.9,-2.3,()=>{m.use('#8a6238',{r:.85,t:'wood'});for(let i=0;i<4;i++)m.box(0,.44,-.16+i*.115,1.7,.035,.1);for(let i=0;i<3;i++)m.box(0,.6+i*.14,-.26,1.7,.1,.03);for(const s of [-.7,.7]){m.box(s,0,.12,.07,.44,.07);m.box(s,0,-.24,.07,1.0,.07)}});at(m,-4.1,3.6,.6,()=>{m.use('#d8483a',{r:.95,t:'velvet',thin:1});m.quad([-.9,.012,.7],[.9,.012,.7],[.9,.012,-.7],[-.9,.012,-.7]);m.use('#9a7040',{r:.9,t:'carpet'});m.box(.4,.012,-.3,.5,.26,.34,{bevel:.03});m.rod([.15,.28,-.3],[.4,.46,-.3],.014,.014,{sides:5});m.rod([.4,.46,-.3],[.65,.28,-.3],.014,.014,{sides:5});m.use('#4a7ab0',{r:.3});m.in(()=>m.lathe([[.04,0],[.045,.2],[.02,.24],[.02,.28]],{sides:10}),-.3,.012,.2)});
-    for(const x of [-3.4,3.4])at(m,x,-2.9,0,()=>{m.use('#5a4630',{r:.9,t:'wood'});m.rod([0,0,0],[0,2.9,0],.05,.045,{sides:8})});const p=t=>[mix(-3.4,3.4,t),2.05-.35*Math.sin(Math.PI*t),-2.9];black(m);m.tube(Array.from({length:14},(_,i)=>p(i/13)),.005,{sides:4});for(let i=1;i<12;i++){const q=p(i/12);m.use('#ffe6a8',{r:.7,g:1.9});m.ball(q[0],q[1]-.05,q[2],.03,.04,.03,{sides:8})}},
+    for(const x of [-3.4,3.4])m.loose(()=>at(m,x,-2.9,0,()=>{m.use('#5a4630',{r:.9,t:'wood'});m.rod([0,0,0],[0,2.9,0],.05,.045,{sides:8})}));const p=t=>[mix(-3.4,3.4,t),2.05-.35*Math.sin(Math.PI*t),-2.9];m.loose(()=>{black(m);m.tube(Array.from({length:14},(_,i)=>p(i/13)),.005,{sides:4});for(let i=1;i<12;i++){const q=p(i/12);m.use('#ffe6a8',{r:.7,g:1.9});m.ball(q[0],q[1]-.05,q[2],.03,.04,.03,{sides:8})}})},
   look:{up:[.42,.5,.62],down:[.26,.3,.17],lamp:[1,.95,.84],key:{d:[.62,.5,-.55],c:[2.2,1.7,1.05]},fog:[.72,.72,.66,.006],walls:[[-4.6,F+.22,-4.1],[4.6,2.8,4.1],[-4,-3.5,4,3.5]],box:[[-20,F,-20],[20,12,20]],exposure:1},suns:[{d:[.62,.5,-.55],c:[2.2,1.7,1.05],soft:.02}],lights:[{p:[-3,1.8,-2.9],to:[3,1.8,-2.9],c:[.4,.3,.15]}],
   sky:SKY.day+'vec3 sky(vec3 d){vec3 c=day(d,vec3(.95,.78,.6),vec3(.2,.42,.78),vec3(.62,.5,-.55),vec3(1.,.84,.6));return c;}',
   panes:[{build:m=>m.in(()=>m.quad([-13,0,9],[13,0,9],[13,0,-15],[-13,0,-15]),0,F-.75,-20),glsl:`vec4 pane(vec2 uv,vec3 p,vec3 v){vec2 q=p.xz;float t=Eye.w;vec2 w=vec2(soft(q*1.1+t*.2),soft(q*1.1+9.-t*.17))-.5;vec3 n=normalize(vec3(w.x*.12,1.,w.y*.12));float f=.04+.96*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);vec3 c=mix(vec3(.95,.78,.6),vec3(.3,.5,.8),clamp(r.y*1.6,0.,1.))*.8;vec3 s=normalize(vec3(.62,.5,-.55));c+=vec3(1.,.8,.5)*pow(max(dot(r,s),0.),120.)*2.;float a=.72+.25*f;return vec4(c*(.35+.65*f)*a,a);}`}],
@@ -25,7 +25,7 @@ const exit=make({id:'exit',size:[9,9,4],signs:OUT,style:{wood:'#a87a48',body:'#7
   spots:[{id:'doorout',name:'The door',at:[-4.2,F+1,-5.3],r:.8,poke(s,a){a.sound.play('creak');a.say('Only wall behind it. You are out. You are really out.')}},{id:'bench',name:'Bench',at:[4.3,F+.5,3.9],r:.7,poke(s,a){tap(s,a);a.say('Sit for a minute. The table will wait.')}}],
   sound:{hum:[['lowpass',420,.3,.05],['bandpass',1600,.3,.02]],now:[[4,9,s=>s.farHiss(900+Math.random()*900,{d:3,g:.03,a:1.2,q:.4,pan:Math.random()*1.4-.7})],[3,8,s=>{for(let i=0;i<9;i++)s.far(4300,{t:i*.055,d:.03,g:.006,type:'triangle',pan:.6})}],[9,20,s=>{for(let i=0;i<4;i++)s.far(300+Math.random()*120,{t:i*.3,d:.1,g:.02,to:520,wet:.4,pan:-.5})}]]}});
 
-// â”€â”€ Kristoff's Room â”€â”€
+// ── Kristoff's Room ──
 // What the player has set: color of the lamps, day or night, screens on or off
 const now={rgb:0,night:true,screens:true};
 const RGB=[['#9a4dff',[.75,.3,1.5]],['#ff3a8a',[1.5,.28,.7]],['#35d6ff',[.25,1.1,1.4]],['#4aff8a',[.3,1.4,.6]],['#ff8a2a',[1.5,.75,.25]],['#ffffff',[1.1,1.1,1.1]]];
@@ -42,7 +42,7 @@ function paintScreens(g){
   box('spine',(g,w,h)=>{g.fillStyle='#14161c';g.fillRect(0,0,w,h);g.fillStyle='#e9edf2';g.font=`34px ${FONT}`;g.fillText('CONCORDE',16,44)});
 }
 const uv=k=>{const [x,y,w,h]=PICS[k];return [x/1024,y/1024,(x+w)/1024,(y+h)/1024]};
-const X0=-4.5,X1=4.6,Z0=-3.8,Z1=3.9,DEEP=-5.2,TOP=1.78,CX=-.9;
+const X0=-4.5,X1=4.6,Z0=-3.8,Z1=3.9,DEEP=-5.2,TOP=1.94,CX=-.9;
 function bedroom(m){
   const paint=()=>m.use('#c9cdd4',{t:'plaster',r:.95}),skirt=(a,b)=>{m.use('#f0f0ec',{r:.6});m.box((a+b)/2,F,.012,b-a,.1,.024,{skip:'-z-y'})};
   const side=(x,z,ry,a,b,holes=[],dark=false)=>m.in(()=>{dark?m.use('#3a3f4c',{t:'plaster',r:.95}):paint();wall(m,a,b,F,TOP,holes,.4);if(!holes.some(h=>h[2]<=F+.02))skirt(a,b)},x,0,z,0,ry);
@@ -83,7 +83,7 @@ kristoff.build=bedroom;kristoff.signSize=1024;kristoff.signs=g=>{g.fillStyle='#8
 // Before the room is put up, it asks what the player has chosen
 kristoff.ready=a=>{const b=a.data.more&&a.data.more.bed;if(b)Object.assign(now,{rgb:b.rgb%RGB.length,night:b.night,screens:b.screens})};
 Object.defineProperties(kristoff,{
-  look:{enumerable:true,get(){const c=RGB[now.rgb][1],n=now.night;return {exposure:1.05,up:n?[.12,.12,.16]:[.36,.38,.42],down:n?[.08,.08,.1]:[.24,.24,.24],env:1,fog:[0,0,0,0],lamp:[1,.92,.8],box:[[X0,F,Z0],[X1,TOP,Z1]],walls:[[X0+.35,F+.22,Z0+.35],[X1-.35,1.5,Z1-.35],[X0+.9,Z0+.8,X1-.9,Z1-.8]],key:n?undefined:{d:[.9,.55,.2],c:[.25,.24,.2]},tint:c}}},
+  look:{enumerable:true,get(){const c=RGB[now.rgb][1],n=now.night;return {exposure:1.05,up:n?[.12,.12,.16]:[.36,.38,.42],down:n?[.08,.08,.1]:[.24,.24,.24],env:1,fog:[0,0,0,0],lamp:[1,.92,.8],box:[[X0,F,Z0],[X1,TOP,Z1]],walls:[[X0+.35,F+.22,Z0+.35],[X1-.35,1.62,Z1-.35],[X0+.9,Z0+.8,X1-.9,Z1-.8]],key:n?undefined:{d:[.9,.55,.2],c:[.25,.24,.2]},tint:c}}},
   lights:{enumerable:true,get(){const c=RGB[now.rgb][1],n=now.night,k=now.screens?1:0,d=(X0+CX)/2;return [{p:[d-1.4,1.65,DEEP+.15],to:[d+1.4,1.65,DEEP+.15],c:c.map(v=>v*(n?1.5:.7))},{p:[d-1,F+.66,DEEP+.9],to:[d+1,F+.66,DEEP+.9],c:c.map(v=>v*(n?.5:.25))},{p:[d,.5,DEEP+.5],r:.3,c:[.55*k,.4*k,.85*k],n:[0,0,1]},{p:[2.9,1.6,2.1],c:n?[1.9,1.6,1.15]:[.5,.45,.35],n:[0,-1,0]},{p:[X0+.3,.1,1.55],c:n?[.8,.62,.36]:[.1,.08,.05]},n?{p:[4.4,.5,0],r:.8,c:[.16,.2,.34],n:[-1,0,0]}:{p:[4.5,.6,-1.2],to:[4.5,.6,1.2],r:.7,c:[3.4,3.3,3.1],n:[-1,0,0]}]}},
   suns:{enumerable:true,get(){return now.night?[]:[{d:[.9,.55,.2],c:[.25,.24,.2],soft:.05}]}}
 });

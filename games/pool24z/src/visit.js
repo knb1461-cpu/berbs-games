@@ -15,7 +15,7 @@ export class Visit{
   leave(){this.app.canvas.style.cursor='';this.app.ui.labels([])}
   open(){
     const a=this.app,r=a.room,name=item('rooms',r.id).name;a.ui.show('shop visit',[a.ui.head(name,()=>this.back(),h('span',{})),
-      h('aside',{class:'shelf looks'},h('h3',{},'Things to look at'),h('div',{class:'goods scroll'},this.list(r.spots||[]),(r.spots||[]).length?null:h('p',{class:'small'},'Nothing to touch here yet.')),
+      h('aside',{class:'shelf looks'},h('h3',{},'Things to look at'),h('div',{class:'goods scroll'},this.list((r.spots||[]).filter(s=>!s.hidden)),(r.spots||[]).length?null:h('p',{class:'small'},'Nothing to touch here yet.')),
         h('div',{class:'row'},[['minus','Further away',1.2],['plus','Closer',1/1.2]].map(([ic,t,k])=>h('button',{type:'button',class:'round small','aria-label':t,title:t,onclick:()=>{this.near(k)}},icon(ic))),h('button',{type:'button',class:'btn',onclick:()=>{this.whole();a.sound.play('move')}},'Whole room'))),
       h('div',{class:'under'},h('p',{class:'mixing'},'Drag to look around. Click things.'))],{back:()=>this.back(),cls:'visit'});
   }

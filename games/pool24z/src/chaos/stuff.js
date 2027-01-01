@@ -1,6 +1,6 @@
 // The prop room of China Mode: every thing that can fall, drive or dance through the picture. Things that exist many times are drawn in
 // one call (crowd.js), single things one by one. All shapes are made by hand from simple parts, nothing is loaded.
-import {Many,figure,skeleton,coat} from '../crowd.js';
+import {Many,figure,small,skeleton,coat} from '../crowd.js';
 import {K} from '../roomkit.js';
 import {Texture} from '../gl.js';
 import {Mesh} from '../mesh.js';
@@ -76,6 +76,17 @@ const S={
   shutter(m){m.use('#9aa2ab',{r:.45,m:.5,t:'ribs'});m.box(0,0,0,2.2,2.2,.05);m.use('#33373d',{r:.6});m.box(0,2.2,0,2.4,.4,.14);for(const s of [-1,1])m.box(s*1.15,0,0,.1,2.3,.12)},
   trunk(m){m.use('#3b6f3a',{r:.9});m.rod([0,0,0],[.1,1.9,0],.09,.06,{sides:8});for(let i=0;i<7;i++){const a=i/7*TAU;m.tube([[.1,1.9,0],[.1+Math.cos(a)*.4,2.15,Math.sin(a)*.4],[.1+Math.cos(a)*.95,1.8,Math.sin(a)*.95]],.05,{sides:5,flat:.3})}},
   jet(m){m.use('#f4f6f8',{r:.25});m.in(()=>m.lathe([[0,-.5],[.03,-.47],[.05,-.4],[.052,.25],[.03,.42],[0,.5]].map(p=>[p[0],p[1]]),{sides:12}),0,0,0,-Math.PI/2,0,0);m.use('#2a6fd0',{r:.3});m.prism([[-.5,.12],[-.5,.06],[0,-.12],[.5,.06],[.5,.12],[0,.04]].map(p=>[p[0],-p[1]]).reverse(),-.01,.006);m.box(0,.03,-.42,.012,.16,.09);m.box(0,.03,-.42,.3,.01,.06)},
+  // ── things of single maps (local.js) ──
+  die(m){m.use('#ffffff',{r:.22});m.box(0,-.5,0,1,1,1,{bevel:.1});m.use('#15151a',{r:.5});const P={1:[[0,0]],2:[[-.25,-.25],[.25,.25]],3:[[-.27,-.27],[0,0],[.27,.27]],4:[[-.25,-.25],[.25,.25],[-.25,.25],[.25,-.25]],5:[[-.27,-.27],[.27,.27],[-.27,.27],[.27,-.27],[0,0]],6:[[-.25,-.28],[.25,-.28],[-.25,0],[.25,0],[-.25,.28],[.25,.28]]},d=.495,F={1:(a,b)=>[a,d,b],6:(a,b)=>[a,-d,b],2:(a,b)=>[a,b,d],5:(a,b)=>[a,b,-d],3:(a,b)=>[d,a,b],4:(a,b)=>[-d,a,b]};for(const n in P)for(const [a,b] of P[n]){const p=F[n](a,b),s=p.map(v=>Math.abs(v)===d?.018:.088);m.ball(...p,...s,{sides:10,rows:6})}},
+  lantern(m){m.use('#ffffff',{r:.7,g:1.15});m.lathe([[.06,0],[.13,.03],[.175,.1],[.185,.15],[.175,.2],[.13,.27],[.06,.3]],{sides:14,wave:a=>1+.03*Math.cos(a*14)});m.use('#e0b040',{r:.3,m:.8});m.rod([0,-.02,0],[0,.01,0],.07,.07,{sides:10});m.rod([0,.29,0],[0,.32,0],.07,.07,{sides:10});m.use('#e8a02a',{r:.9});m.rod([0,-.02,0],[0,-.16,0],.012,.022,{sides:5})},
+  fish(m){m.use('#ffffff',{r:.25});m.ball(0,0,0,.032,.062,.12,{sides:14,rows:9});m.use('#f4f6fa',{r:.3});m.ball(0,0,.035,.0335,.064,.016,{sides:12,rows:7});m.use('#f0c070',{r:.5});for(const s of [-1,1])m.quad([0,s*.065,-.175],[0,0,-.085],[.004,0,-.085],[.004,s*.065,-.175],{two:true});m.ball(0,0,-.135,.006,.055,.04,{sides:8,rows:6});m.ball(0,.066,-.01,.005,.03,.05,{sides:8,rows:5});for(const s of [-1,1]){m.use('#ffffff',{r:.1});m.ball(s*.026,.014,.082,.011,.013,.013,{sides:8,rows:6});m.use('#0a0a0c',{r:.05});m.ball(s*.034,.014,.085,.005,.007,.007,{sides:6,rows:5})}},
+  eye(m){m.use('#f6f3ea',{r:.12,g:.35});m.ball(0,0,0,1,1,1,{sides:22,rows:14});m.use('#3f8f6a',{r:.1,g:.5});m.ball(0,0,.72,.52,.52,.36,{sides:18,rows:8});m.use('#050506',{r:.04});m.ball(0,0,.9,.26,.26,.2,{sides:14,rows:7})},
+  record(m){m.use('#101013',{r:.18});m.rod([0,-.003,0],[0,.003,0],.15,.15,{sides:26});m.use('#ffffff',{r:.6});m.rod([0,-.0045,0],[0,.0045,0],.05,.05,{sides:16});m.use('#101013');m.rod([0,-.0055,0],[0,.0055,0],.007,.007,{sides:6})},
+  token(m){m.use('#e8b83c',{r:.2,m:1});m.rod([0,-.003,0],[0,.003,0],.022,.022,{sides:10})},
+  pizza(m){m.use('#c98a3c',{r:.8});m.box(0,-.012,0,.17,.018,.13,{bevel:.006});m.use('#d8402a',{r:.6});m.box(0,.006,0,.155,.004,.115);m.use('#f6d070',{r:.6});m.box(0,.009,0,.145,.005,.105,{bevel:.002});m.use('#b02a20',{r:.5});for(const [x,z] of [[-.045,-.025],[.03,.02],[.05,-.03],[-.03,.03]])m.ball(x,.015,z,.016,.004,.016,{sides:8,rows:4})},
+  milk(m){m.use('#f6f8fb',{r:.5});m.box(0,-.05,0,.07,.085,.07);m.use('#2f6fd0',{r:.5});m.box(0,-.032,0,.0715,.03,.0715);m.use('#f6f8fb',{r:.5});m.prism([[-.035,-.035],[.035,-.035],[0,-.062]].map(p=>[p[0],-p[1]]),-.035,.035)},
+  capsule(m){m.use('#ffffff',{r:.25});m.ball(0,0,0,.05,.05,.05,{sides:14,rows:10});m.use('#eaf3f8',{r:.08});m.ball(0,0,0,.0515,.0515,.0515,{sides:14,rows:9,from:.5});m.use('#c8d0d8',{r:.3});m.ring(0,0,0,.051,.003,{sides:16,tube:4})},
+  plush(m){m.use('#ffffff',{r:.95});m.ball(0,0,0,.085,.1,.075,{sides:12,rows:9});m.ball(0,.14,.01,.075,.07,.068,{sides:12,rows:9});for(const s of [-1,1]){m.ball(s*.058,.2,0,.027,.027,.016,{sides:8,rows:6});m.ball(s*.088,.03,.02,.03,.05,.03,{sides:8,rows:6});m.ball(s*.045,-.085,.04,.035,.03,.05,{sides:8,rows:6})}m.use('#f5ead8',{r:.95});m.ball(0,.122,.065,.03,.024,.022,{sides:8,rows:6});m.use('#121214',{r:.2});m.ball(0,.13,.086,.01,.008,.006,{sides:6,rows:4});for(const s of [-1,1])m.ball(s*.028,.155,.07,.008,.009,.006,{sides:6,rows:4})},
   flake(m){m.use('#ffffff',{r:.8});m.box(0,-.002,0,.03,.004,.018)}
 };
 // One famous guest in a far too big black outfit. A cartoon, 1.8 m tall.
@@ -99,11 +110,12 @@ function entity(m){
   for(const [l,x] of [[2,-1],[3,1]]){s(l,[x*.12,1.4,0],[x*.17,1.02,-.02],.026,.018);s(l,[x*.17,1.02,-.02],[x*.18,.6,.03],.018,.012);P(l);for(let i=-1;i<2;i++)m.rod([x*.18,.6,.03+i*.015],[x*(.185+i*.008),.42,.04+i*.035],.008,.004,{sides:4})}P(1);m.rod([0,1.44,0],[0,1.6,.02],.022,.022,{sides:7});m.ball(0,1.72,.02,.062,.13,.075,{sides:12,rows:9});m.use('#e8e2c8',{g:1.1,b:1});for(const x of [-1,1])m.ball(x*.024,1.735,.086,.008,.008,.006,{sides:6});
 }
 const ACTORS={figure,suit:m=>figure(m,{suit:true}),skeleton,star,manny,entity};
-const MOST={ball:700,bill:260,brick:90,blob:200,flake:200,cone:60,car:40,chair:60,sofa:40,crate:40,bag:40,cart:12,figure:620,suit:60,skeleton:60,star:3,camera:40,shades:40,shako:30,horn:20,drum:12,cap:30,apron:30,wig:6,basket:12,frame:4,plank:40,shutter:8,flat:8,jet:12,trunk:20,cup:40,round:60};
+const AWAY={figure:small,suit:m=>small(m,{suit:true})};
+const MOST={ball:700,bill:260,brick:90,blob:200,flake:200,cone:60,car:40,chair:60,sofa:40,crate:40,bag:40,cart:12,figure:620,suit:60,skeleton:60,star:3,camera:40,shades:40,shako:30,horn:20,drum:12,cap:30,apron:30,wig:6,basket:12,frame:4,plank:40,shutter:8,flat:8,jet:12,trunk:20,cup:40,round:60,die:12,lantern:60,fish:80,eye:60,record:80,token:420,pizza:90,milk:60,capsule:160,plush:80};
 
 export class Stuff{
   constructor(app){this.app=app;this.v=app.view;this.pools=new Map();this.boards=new Map();this.used=new Set()}
-  pool(name){let p=this.pools.get(name);if(!p){const a=ACTORS[name];p=new Many(a||S[name],MOST[name]||24,{people:!!a});this.pools.set(name,p)}return p}
+  pool(name){let p=this.pools.get(name);if(!p){const a=ACTORS[name];p=new Many(a||S[name],MOST[name]||24,{people:!!a,small:AWAY[name]||null});this.pools.set(name,p)}return p}
   // One more of something
   put(name,x,y,z,o){this.pool(name).put(x,y,z,o)}
   // Nobody stands between the camera and the table. 1: not in the way, 0: would hide a part of it. top: how high they reach

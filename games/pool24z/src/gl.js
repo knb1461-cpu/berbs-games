@@ -1,7 +1,7 @@
 // A thin layer over WebGL 2. Everything it makes remembers how it was made, so a lost graphics context can be rebuilt.
 export class GPU{
   constructor(canvas){
-    this.canvas=canvas;this.all=new Set();this.lost=false;this.onlost=this.onback=null;this.calls=0;this.tris=0;
+    this.canvas=canvas;this.all=new Set();this.lost=false;this.onlost=this.onback=null;this.calls=0;this.tris=0;this.left=0;
     const gl=this.gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true,stencil:true,powerPreference:'high-performance'});
     if(!gl)throw new Error('no-webgl2');
     this.start();

@@ -1,16 +1,16 @@
 'use strict';
-// pool24z: the six lessons and the ready-made tables of Practice. No browser needed.
+// pool24z: the eight lessons and the ready-made tables of Practice. No browser needed.
 const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 
 (async()=>{
-  const {LESSONS,PRESETS,study,spinText,diamonds,tidy,rebound,challenge,findShot,shotLine,thickness}=await src('coach.js'),{Sim,cueSpeed}=await src('physics.js'),{Film,Projector}=await src('replay.js'),{free,HX,HZ,R,POCKETS,HEAD}=await src('table.js'),{random}=await src('math.js');
+  const {LESSONS,PRESETS,study,spinText,diamonds,tidy,rebound,challenge,findShot,shotLine,thickness}=await src('coach.js'),{Sim,cueSpeed}=await src('physics.js'),{Film,Projector}=await src('replay.js'),{free,HX,HZ,R,POCKETS,HEAD}=await src('table.js'),{random}=await src('math.js'),{label,action}=await src('keys.js');
   const T=suite('pool24z: lessons and Practice'),near=(a,b,d,t='')=>T.ok(Math.abs(a-b)<=d,`${t} ${a} is not close to ${b}`);
   // Plays one shot the way the game does. Gives back the table afterwards, what the lesson sees, and the film.
   const play=(balls,c)=>{const s=new Sim();for(const b of balls)s.put(b.id,b.x,b.z);if(c.place)s.put(0,...c.place);const f=new Film(s,c);s.strike(c.angle,cueSpeed(c.power),c.side||0,c.up||0);while(s.busy&&s.time<25){s.step();f.step(s)}f.end(s.log);f.rest={};for(let i=0;i<16;i++)if(s.on(i))f.rest[i]={x:s.x[i],z:s.z[i]};return {s,o:study(f),f}};
   const steps=LESSONS.flatMap((l,n)=>l.steps.map((q,k)=>({q,name:`${n+1}.${k+1} ${l.name}`}))),shot=steps.filter(t=>t.q.judge&&t.q.demo);
 
-  await T('six lessons, one sentence at a time',()=>{T.same(LESSONS.length,6);for(const {q,name} of steps){T.ok(q.text&&q.text.length<100,name+' is too long');T.same((q.text.match(/[.!?](\s|$)/g)||[]).length,1,name)}});
+  await T('eight lessons, one sentence at a time',()=>{T.same(LESSONS.length,8);for(const {q,name} of steps){const text=typeof q.text==='function'?q.text(id=>label(action(id).keys[0])):q.text;T.ok(text&&text.length<115,name+' is too long: '+text.length);T.same((text.match(/[.!?](\s|$)/g)||[]).length,1,name)}});
   await T('the shot that "Show me" plays passes its lesson',()=>{for(const {q,name} of shot){const {s,o}=play(q.balls,q.demo),r=q.judge(o,s,q,q.pocket);T.ok(r.ok,`${name}: ${r.say}`)}});
   await T('a beginner has room for small mistakes: aim and power',()=>{
     const out=[];for(const {q,name} of shot){let best=0;for(let p=.14;p<=.8;p+=.06){let run=0;for(let a=-24;a<=24;a+=2){const {s,o}=play(q.balls,{...q.demo,power:p,angle:q.demo.angle+a/1000});if(q.judge(o,s,q,q.pocket).ok){run++;best=Math.max(best,run)}else run=0}}out.push(`${name.slice(0,3)} ${best*2}`);T.ok(best*2>=12,`${name}: only ${best*2} thousandths wide`)}return out.join(', ')+' (thousandths of the way)'});

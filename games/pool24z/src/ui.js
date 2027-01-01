@@ -27,13 +27,14 @@ export class UI{
   // ── screens ──
   // back: what Escape and the back button do. cls: look of the screen
   show(name,kids,{back=null,cls='',focus=true,key=null}={}){
+    this.fm&&this.fm.away();
     this.screen.className=name+' '+cls;this.screen.replaceChildren();put(this.screen,[kids]);this.screen.hidden=false;this.name=name;this.root.dataset.screen=name.split(' ')[0];this.back=back;this.onkey=key;this.hold(true);if(/over/.test(cls))for(const e of this.extra.querySelectorAll('.pop'))e.remove();   // no number over a window
     if(focus){const f=this.screen.querySelector('[autofocus]')||this.screen.querySelector('button:not([disabled]),[tabindex="0"]');if(f)f.focus({preventScroll:true})}this.app.layout&&this.app.layout();
   }
   close(){this.screen.hidden=true;this.screen.replaceChildren();this.name='';this.root.dataset.screen='';this.back=null;this.onkey=null;this.hold(false);this.app.layout&&this.app.layout()}
   // A small window over everything. buttons: [[text, value, look], …]. Gives back a promise with the value.
   ask({title,text='',body=null,buttons=[['OK',true,'main']],cls='',escape}){
-    return new Promise(done=>{
+    this.fm&&this.fm.away();return new Promise(done=>{
       const before=document.activeElement,end=v=>{if(this.modal.hidden)return;this.modal.hidden=true;this.modal.replaceChildren();this.screen.inert=this.film.inert=false;this.hold(!this.screen.hidden);this.modalEnd=null;this.sound.play(v?'click':'back');if(before&&before.isConnected)before.focus({preventScroll:true});done(v)};
       this.modalEnd=()=>end(escape===undefined?buttons[buttons.length-1][1]:escape);
       this.modal.replaceChildren(h('div',{class:'box '+cls,role:'dialog','aria-modal':'true','aria-label':title},h('h2',{},title),text?h('p',{},text):null,body,h('div',{class:'row end'},buttons.map(([t,v,c],i)=>button(t,()=>end(v),{class:c||'',autofocus:i===0})))));
@@ -44,6 +45,8 @@ export class UI{
   key(e){
     const f=document.activeElement,back=e.key==='Escape'||(e.key==='Backspace'&&!(f&&f.matches('textarea,select,input:not([type=checkbox])')));
     if(!this.modal.hidden){if(back){this.modalEnd&&this.modalEnd();return true}return this.walk(e,this.modal)}
+    // the radio lies on top: Escape closes it first, and the arrows stay in it while it has the focus
+    const fm=this.fm,inside=fm&&fm.shown&&fm.box.contains(f);if(fm&&fm.shown&&(e.key==='Escape'||back&&inside)){fm.close();const b=this.screen.hidden?null:this.screen.querySelector('[data-id="fm"]');if(b)b.focus({preventScroll:true});else if(inside)f.blur();return true}if(inside)return this.walk(e,fm.box);
     if(this.screen.hidden)return false;if(this.onkey&&this.onkey(e))return true;
     if(back&&this.back){this.sound.play('back');this.back();return true}return this.walk(e,this.screen);
   }
@@ -78,7 +81,7 @@ export class UI{
     const s=this.app.save.data;this.show('modes',[this.head('Choose your table',o.back),h('div',{class:'tiles'},MODES.map(m=>{
       const best=m.id==='crazy'&&s.best.crazy?`Best ${fmt(s.best.crazy)}`:m.id==='china'&&s.best.china?`Best ${fmt(s.best.china)}`:m.id==='tutorial'?`${s.lessons.filter(Boolean).length} of ${s.lessons.length}`:m.id==='normal'&&s.stats.wins?`${s.stats.wins} won`:null;
       if(m.locked)return h('div',{class:'tile locked',role:'group','aria-label':`${m.name}, coming soon`},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},`${m.name} — ${m.line}`),h('p',{},'Not in this version.')),h('button',{type:'button',class:'padlock','aria-label':'Look at the padlock',onclick:e=>o.lock(e)},icon('lock')));
-      return h('button',{type:'button',class:'tile',data:{id:m.id},onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
+      return h('button',{type:'button',class:'tile',data:{id:m.id},autofocus:m.id===(s.last&&MODES.some(q=>q.id===s.last.mode&&!q.locked)?s.last.mode:'normal'),onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
   }
   setup(o){                                                              // who, and one rack or best of three
     let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head(o.name||'Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`A win pays $${o.bonus}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
@@ -133,9 +136,9 @@ export class UI{
   buildHud(){
     const A=this.app,b=(cls,ic,text,act)=>h('button',{type:'button',class:'round '+cls,'aria-label':text,title:text,onclick:e=>{this.sound.play('click');act(e);if(!this.byKeys)e.currentTarget.blur()}},icon(ic));
     this.cards=[h('div',{class:'card l'}),h('div',{class:'mid'}),h('div',{class:'card r'})];
-    this.views={cue:b('','cue','View down the cue (C)',()=>A.act('view','cue')),wide:b('','wide','Broadcast view (C)',()=>A.act('view','wide')),top:b('','top','Overhead view (C)',()=>A.act('view','top'))};
-    this.replayB=b('replay','replay','Replay the last shot',()=>A.act('replay'));this.pinB=b('pin small','pin','Keep the spin after the shot (P)',()=>A.act('pin'));
-    const ns=(t,o)=>{const e=document.createElementNS(SVG,t);for(const k in o)e.setAttribute(k,o[k]);return e},spin=this.spin=ns('svg',{viewBox:'-50 -50 100 100',class:'spin',role:'slider',tabindex:'0','aria-label':'Where the cue hits the ball. Arrow keys move it, X puts it in the middle.','aria-valuenow':'0'});
+    this.views={cue:b('','cue','View down the cue',()=>A.act('view','cue')),wide:b('','wide','Broadcast view',()=>A.act('view','wide')),top:b('','top','Overhead view',()=>A.act('view','top'))};
+    this.replayB=b('replay','replay','Replay the last shot',()=>A.act('replay'));this.pinB=b('pin small','pin','Keep the spin after the shot',()=>A.act('pin'));
+    const ns=(t,o)=>{const e=document.createElementNS(SVG,t);for(const k in o)e.setAttribute(k,o[k]);return e},spin=this.spin=ns('svg',{viewBox:'-50 -50 100 100',class:'spin',role:'slider',tabindex:'0','aria-label':'Where the cue hits the ball','aria-valuenow':'0'});
     spin.innerHTML='<defs><radialGradient id="sb" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#e3d9bf"/><stop offset="1" stop-color="#a89b7c"/></radialGradient></defs><circle r="46" fill="url(#sb)"/><circle r="26" fill="none" stroke="#0b1326" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M-9 0H9M0-9V9" stroke="#0b1326" stroke-opacity=".35"/><circle class="tiphint" r="10.5" fill="none" stroke="#12805f" stroke-width="3.5" hidden/><circle class="dot" r="7.5" fill="#2f7fd6" stroke="#0b1326" stroke-width="2"/>';this.dot=spin.querySelector('.dot');this.tipHint=spin.querySelector('.tiphint');
     const tipAt=e=>{const r=spin.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100-50,y=(e.clientY-r.top)/r.height*100-50;A.act('spin',[x/52,-y/52])};spin.addEventListener('pointerdown',e=>{spin.setPointerCapture(e.pointerId);this.spinning=true;tipAt(e);e.preventDefault()});spin.addEventListener('pointermove',e=>{if(this.spinning)tipAt(e)});spin.addEventListener('pointerup',()=>{this.spinning=false});spin.addEventListener('pointercancel',()=>{this.spinning=false});spin.addEventListener('dblclick',()=>A.act('spin',[0,0]));
     const power=this.power=ns('svg',{viewBox:'0 0 66 260',class:'power',role:'slider',tabindex:'0','aria-label':'Power','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'}),arc='M56 250Q6 130 56 10';
@@ -143,13 +146,18 @@ export class UI{
     const powerAt=e=>{const r=power.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*260;A.act('power',clamp((250-y)/240,.01,1))};power.addEventListener('pointerdown',e=>{power.setPointerCapture(e.pointerId);this.powering=true;powerAt(e);e.preventDefault()});power.addEventListener('pointermove',e=>{if(this.powering)powerAt(e)});power.addEventListener('pointerup',()=>{this.powering=false});power.addEventListener('pointercancel',()=>{this.powering=false});
     power.addEventListener('keydown',e=>{const d={ArrowUp:.01,ArrowRight:.01,ArrowDown:-.01,ArrowLeft:-.01,PageUp:.1,PageDown:-.1}[e.key];if(d){A.act('power',clamp((this.lastPower||0)+d,.01,1));e.preventDefault();e.stopPropagation()}});
     this.pct=h('b',{class:'pct'},'0%');this.shootB=h('button',{type:'button',class:'btn main shoot',onclick:e=>{A.act('shoot');if(!this.byKeys)e.currentTarget.blur()}},h('span',{},'Shoot'));this.sideBox=h('div',{class:'sidebox'});
-    const lean=d=>()=>A.act('lean',d*Math.PI/36);this.tiltT=h('b',{},'0°');this.tiltBox=h('div',{class:'tiltbox',role:'group','aria-label':'How high the back of the cue is'},b('small','plus','Raise the back of the cue (Q)',lean(1)),this.tiltT,b('small','minus','Lower the back of the cue (E)',lean(-1)));this.strip=h('div',{class:'strip'},this.stripA=h('p',{}),this.stripB=h('p',{}),this.stripC=h('p',{class:'pick1'}));this.ballBox=h('div',{class:'ballbox',hidden:true,role:'group','aria-label':'Balls on the table'});
+    const lean=d=>()=>A.act('lean',d*Math.PI/36);this.tiltT=h('b',{},'0°');this.tiltBox=h('div',{class:'tiltbox',role:'group','aria-label':'How high the back of the cue is'},b('small','plus','Raise the back of the cue',lean(1)),this.tiltT,b('small','minus','Lower the back of the cue',lean(-1)));this.strip=h('div',{class:'strip'},this.stripA=h('p',{}),this.stripB=h('p',{}),this.stripC=h('p',{class:'pick1'}));this.ballBox=h('div',{class:'ballbox',hidden:true,role:'group','aria-label':'Balls on the table'});
     put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)',()=>A.act('pause'))),h('div',{class:'lcol'},this.views.cue,this.views.wide,this.views.top,h('hr'),b('small','plus','Zoom in (+)',()=>A.act('zoom',1.18)),b('small','minus','Zoom out (−)',()=>A.act('zoom',1/1.18)),this.replayB),h('div',{class:'spinbox'},spin,this.pinB),h('div',{class:'rcol'},power,this.pct,this.shootB),this.tiltBox,this.strip,this.ballBox,this.sideBox]);
+  }
+  // Buttons say which key does the same. Somebody may have changed it.
+  tells(){
+    const K=this.app.keys,l=['view','overhead','pin','tiltUp','tiltDown','spinReset'].map(i=>K.label(i));this.set('tells',l,()=>{const put1=(e,text,k)=>{const s=k==='no key'?text:`${text} (${k})`;e.title=s;e.setAttribute('aria-label',s)},[v,o,p,u,d,x]=l;
+      put1(this.views.cue,'View down the cue',v);put1(this.views.wide,'Broadcast view',v);put1(this.views.top,'Overhead view',o);put1(this.pinB,'Keep the spin after the shot',p);put1(this.tiltBox.firstChild,'Raise the back of the cue',u);put1(this.tiltBox.lastChild,'Lower the back of the cue',d);this.spin.setAttribute('aria-label',`Where the cue hits the ball. Arrow keys move it${x==='no key'?'':`, ${x} puts it in the middle`}.`)});
   }
   set(part,key,fn){const k=JSON.stringify(key??null);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
   // s: {left, mid, right: nodes as data, view, power, live, side, up, pin, shoot, replay, foot: [[text, act, look]], hide: ['spin','power']}
   play(s){
-    if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
+    if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}this.tells();
     const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.facts?h('dl',{class:'facts'},c.facts.map(([k,v,b])=>h('div',{},h('dt',{},k),h('dd',{class:b?'hit':''},b?chip(b):null,b&&!v?`Ball ${b}`:v)))):null,c.dots?h('div',{class:'dots',...(c.title?{title:c.title,role:'img','aria-label':c.title}:{})},c.dots.map(d=>h('u',{class:d}))):null])});
     card(0,s.left);card(1,this.flash||s.mid);card(2,s.right);
     this.set('view',[s.view,s.replay,s.pin,s.hide],()=>{for(const k in this.views){this.views[k].classList.toggle('on',s.view===k);this.views[k].setAttribute('aria-pressed',String(s.view===k))}this.replayB.hidden=!s.replay;this.pinB.classList.toggle('on',!!s.pin);this.pinB.setAttribute('aria-pressed',String(!!s.pin));const no=s.hide||[];this.hud.querySelector('.spinbox').hidden=no.includes('spin');this.hud.querySelector('.rcol').hidden=no.includes('power');this.hud.querySelector('.lcol').hidden=no.includes('views')});

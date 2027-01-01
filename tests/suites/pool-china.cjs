@@ -1,10 +1,10 @@
 'use strict';
-// pool24z: China Mode without pictures. Points, the order of the scenes, and that every show counts every ball exactly once.
+// pool24z: the Break Show of China Mode without pictures. Points, the order of the scenes, and that every show counts every ball exactly once.
 const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 
 (async()=>{
-  const {make,takeNow,contact,count,facts,over,MOVES,LEADIN}=await src('show/take.js'),{SETS,TWISTED,target,precision,judge,ChinaRun}=await src('show/score.js'),{Sim,Ticker,cueSpeed,FALLING,POTTED,STILL,MOVING}=await src('physics.js'),{rack,HEAD,FOOT,R,POCKETS}=await src('table.js'),{random}=await src('math.js'),{CHINA}=await src('data.js'),{payChina}=await src('save.js'),{Stand}=await src('show/tape.js');
+  const {make,takeNow,contact,count,facts,over,MOVES,LEADIN}=await src('show/take.js'),{SETS,TWISTED,target,precision,judge,ChinaRun}=await src('show/score.js'),{Sim,Ticker,cueSpeed,FALLING,POTTED,STILL,MOVING}=await src('physics.js'),{rack,HEAD,FOOT,R,POCKETS}=await src('table.js'),{random}=await src('math.js'),{CHINA}=await src('data.js'),{payBreaks}=await src('save.js'),{Stand}=await src('show/tape.js');
   const T=suite('pool24z: China Mode, points and shows'),full=(seed,z=.02,x=HEAD)=>{const s=new Sim();s.put(0,x,z);for(const b of rack(seed))s.put(b.id,b.x,b.z);return s},shot=(angle,power=1,side=0,up=0)=>({angle,power,side,up,pocket:-1});
   const at=(s,t)=>Math.atan2(t.z-s.z[0],t.x-s.x[0]);
 
@@ -19,7 +19,7 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
   await T('later runs: two different scenes with a twist, then always the giant ball; all scenes take turns',()=>{
     let recent=[];const seen=[];for(let k=0;k<20;k++){const r=new ChinaRun({seed:k*31+1,recent}),l=[];for(let i=0;i<3;i++){l.push(r.scene());r.book({hit:true,x:0,z:0,pots:0,scratch:false})}T.same([l[2].scene,l[2].other,l[2].twist],['finale',false,null]);T.ok(l[0].scene!==l[1].scene&&SETS.includes(l[0].scene)&&SETS.includes(l[1].scene));T.ok(l[0].twist!==l[1].twist&&TWISTED.includes(l[0].twist));seen.push(l[0].scene,l[1].scene);recent=[...recent,...r.shown].slice(-8)}
     for(let i=0;i+6<=seen.length;i+=2)T.same(new Set(seen.slice(i,i+6)).size,5,'a scene comes back too early: '+seen.slice(i,i+6))});
-  await T('coins of a run: nothing without a hit, never more than 110',()=>{T.same(payChina({hits:0,skill:0}).reduce((s,l)=>s+l.coins,0),0);T.same(payChina({hits:1,skill:200}).reduce((s,l)=>s+l.coins,0),34);T.same(payChina({hits:3,skill:9999}).reduce((s,l)=>s+l.coins,0),110)});
+  await T('coins of a run: nothing without a hit, never more than 60',()=>{T.same(payBreaks({hits:0,skill:0}).reduce((s,l)=>s+l.coins,0),0);T.same(payBreaks({hits:1,skill:200}).reduce((s,l)=>s+l.coins,0),22);T.same(payBreaks({hits:3,skill:9999}).reduce((s,l)=>s+l.coins,0),60)});
 
   await T('a shot past the rack is a miss, a cue ball that rolls out too early too',()=>{const s=full(4);T.same(contact(s,shot(1.3,.6)),null);T.same(contact(s,shot(0,.02)),null);T.same(takeNow(s,shot(1.3,.6),{scene:'finale',seed:1}),null);T.ok(contact(s,shot(at(s,target(4,0)))))});
   await T('the takeover is the same step at 30, 60 and 144 pictures a second',()=>{

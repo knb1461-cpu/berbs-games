@@ -15,11 +15,14 @@ export class RadioView{
     this.box=h('section',{class:'fm',hidden:true,'aria-label':'24Z FM'},h('header',{},this.logo=h('button',{type:'button',class:'fmlogo',title:'24Z FM','aria-label':'The sign of 24Z FM',onclick:()=>this.tap()},h('b',{},'24Z'),h('span',{},'FM')),h('i',{class:'eq big'},Array.from({length:14},()=>h('u'))),h('div',{class:'gap'}),h('button',{type:'button',class:'rb',data:{k:'min'},title:'Minimize','aria-label':'Minimize the radio',onclick:()=>this.close()},icon('minus'))),
       h('div',{class:'fmnow'},this.name,this.use),h('div',{class:'fmrow'},this.bar,this.clock),h('div',{class:'fmrow mid1'},this.shufB,B('prev','Previous track',()=>radio.prev(),'prev'),this.playB,B('skip','Next track',()=>radio.next(),'next'),this.repB),
       h('label',{class:'fmrow'},icon('speaker'),this.vol),this.auto,this.tracks);
+    this.box.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()});   // a button of the radio is pressed, nobody shoots
     this.news=h('div',{class:'fmnews',role:'status','aria-live':'polite'});ui.root.append(this.pill,this.box,this.news);setInterval(()=>this.tick(),250);this.midnight();this.draw();
   }
   get shown(){return !this.box.hidden}
   open(){this.box.hidden=false;this.pill.hidden=true;this.r.o.open=true;this.draw();const b=this.box.querySelector('[data-k=play]');if(b&&this.ui.byKeys)b.focus()}
   close(){this.box.hidden=true;this.pill.hidden=false;this.r.o.open=false;this.ui.sound.play('back');this.ui.app.save.write()}
+  // Another screen or a window comes up: the radio makes room, without a sound
+  away(){if(this.shown){this.box.hidden=true;this.pill.hidden=false;this.r.o.open=false}}
   toggle(){if(this.shown)this.close();else this.open()}
   // Ten hits on the sign, and the radio breaks
   tap(){this.ui.sound.play('tap');this.logo.classList.remove('hit');void this.logo.offsetWidth;this.logo.classList.add('hit');clearTimeout(this.tapT);this.tapT=setTimeout(()=>{this.taps=0},4000);if(++this.taps>=10){this.taps=0;this.box.classList.add('broken');setTimeout(()=>this.box.classList.remove('broken'),11000);this.r.breakIt();this.ui.app.count&&this.ui.app.count('brokenradio')}}

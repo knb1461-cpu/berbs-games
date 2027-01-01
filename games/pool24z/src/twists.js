@@ -128,6 +128,8 @@ function layout(sim,rnd){
 }
 export function clearTwist(sim){
   sim.fx=null;const grow=[];for(let i=1;i<16;i++)if(sim.r[i]!==R){sim.size(i,R);if(sim.on(i)){sim.y[i]=R;grow.push(i)}}
+  // a small ball can lie closer to a cushion than a big one fits
+  for(const i of grow)if(!POCKETS.some(p=>Math.hypot(sim.x[i]-p.x,sim.z[i]-p.z)<.16)){const w=sim.wall[i];sim.x[i]=Math.max(w-HX,Math.min(HX-w,sim.x[i]));sim.z[i]=Math.max(w-HZ,Math.min(HZ-w,sim.z[i]))}
   for(const i of grow)if(sim.x.some((x,j)=>j!==i&&sim.on(j)&&Math.hypot(x-sim.x[i],sim.z[j]-sim.z[i])<2*R)){const x=sim.x[i],z=sim.z[i];sim.take(i);sim.put(i,...nearestFree(sim,x,z,{r:R}))}
   if(sim.r[0]!==R){sim.size(0,R);if(sim.on(0))sim.y[0]=R}}
 

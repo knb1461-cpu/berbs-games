@@ -39,6 +39,8 @@ async function table({size=[1366,768],args=[]}={}){
     quick:(code,most=30,dt=1/60)=>p.eval(`(()=>{const A=INSIDE.app,n=${Math.round(most/dt)};for(let i=0;i<n;i++){const S=A.stage,y=A.play,W=A.over;if(${code})return i*${dt};A.advance(${dt})}throw new Error(${J('never happened: '+code)})})()`),
     // Chance from a seed: the same evening every time
     seed:n=>g.run(`let q=${n}>>>0;Math.random=()=>{q=(q+0x6D2B79F5)>>>0;let t=q;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}`),
+    // What secrets and hidden achievements have paid so far. Some depend on luck or on the hour, so money is counted without them.
+    gifts:()=>g.get("25*A.save.found+INSIDE.get('progress.js').ACHIEVEMENTS.reduce((s,a)=>s+(A.more.done[a.id]?a.coins:0),0)"),
     text:sel=>g.get(`((document.querySelector(${J(sel)})||{}).textContent||'')`),
     // One turn of the person in Normal, planned by the brain of Expert and then played with the buttons. false: the rack is over
     async turn(n=1){
@@ -52,7 +54,7 @@ async function table({size=[1366,768],args=[]}={}){
     // Looks at everything on the top layer. bad: controls that are covered, cut off, nameless or tiny, words in almost the color of
     // what is behind them, and words nobody should ever read
     look:()=>p.eval(`(()=>{
-      const on=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden',m=document.querySelector('#modal'),s=document.querySelector('#screen'),box=!m.hidden?m:!s.hidden?s:document.querySelector('#ui'),bad=[],names=[],off=[];
+      const on=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden',m=document.querySelector('#modal'),s=document.querySelector('#screen'),f=document.querySelector('.fm'),box=!m.hidden?m:f&&!f.hidden?f:!s.hidden?s:document.querySelector('#ui'),bad=[],names=[],off=[];
       for(const e of box.querySelectorAll('button,input,select,textarea,a,[role=slider]')){
         if(!on(e)||e.closest('[inert]')||e.closest('[aria-hidden=true]'))continue;const l=e.closest('label'),name=(e.getAttribute('aria-label')||e.textContent.trim()||e.title||(l?l.textContent:'')||(e.labels&&e.labels[0]?e.labels[0].textContent:'')).trim().replace(/\\s+/g,' ').slice(0,44);(e.disabled?off:names).push(name);if(!name)bad.push('no name: '+e.outerHTML.slice(0,90));
         e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);

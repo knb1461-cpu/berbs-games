@@ -36,7 +36,7 @@ const KEY='pool24z.save.1',js=JSON.stringify,HERE="!!document.querySelector('#sc
     await home.eval('for(const [k,v] of Object.entries('+js(pool({n:7,coins:340,earned:240,stats:{racks:3,wins:2,won:{rookie:2,regular:0,expert:0},crazy:0,china:0,pots:11}}))+'))localStorage.setItem(k,v);1');
     await home.click('.shelf.main [data-game=pool24z] .btn');g=await b.waitPage(p=>p!==home&&!p.closed&&p.eval("document.title.startsWith('pool24z')"));await g.until(HERE,30000);await on(g,'home');t.ok(/340/.test(await g.game("document.querySelector('#ui').textContent")),'the coins are not there');
     // The keys go to the game: M switches the sound off, and that is saved at once.
-    await g.key('m');await g.until('JSON.parse(localStorage.getItem('+js(KEY)+')).settings.muted===true',8000);const s=await save(home);t.same([s.coins,s.stats.wins,s.n>7],[340,2,true]);
+    await g.key('m',{modifiers:8});await g.until('JSON.parse(localStorage.getItem('+js(KEY)+')).settings.muted===true',8000);const s=await save(home);t.same([s.coins,s.stats.wins,s.n>7],[390,2,true]);
   });
   await t('Copy save works in the frame, and the text holds the whole save',async()=>{
     // The text is caught before it reaches the clipboard, which belongs to whoever uses this computer.

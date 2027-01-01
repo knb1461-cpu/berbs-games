@@ -1,11 +1,11 @@
 'use strict';
-// pool24z: the eight twists of Crazy mode and the points of a run. No browser needed.
+// pool24z: the eleven twists of Crazy mode and the points of a run. No browser needed.
 const {suite,ROOT}=require('../driver.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
 
 (async()=>{
   const {TWISTS,setTwist,clearTwist,twistData,CrazyRun,Fx,PORTAL,POST,TRAIN,PLANET,closePair,plug}=await src('twists.js'),{Sim,cueSpeed,MOVING,POTTED,FALLING}=await src('physics.js'),{rack,free,HEAD,HX,HZ,R,POCKETS}=await src('table.js'),{random}=await src('math.js'),{CRAZY,PHYSICS}=await src('data.js');
-  const T=suite('pool24z: the eight twists and the points of Crazy mode'),near=(a,b,d,t='')=>T.ok(Math.abs(a-b)<=d,`${t} ${a} is not close to ${b}`);
+  const T=suite('pool24z: the eleven twists and the points of Crazy mode'),near=(a,b,d,t='')=>T.ok(Math.abs(a-b)<=d,`${t} ${a} is not close to ${b}`);
   const table=(balls=[],cue=[-.6,0])=>{const s=new Sim();s.put(0,...cue);for(const [i,x,z] of balls)s.put(i,x,z);return s},full=seed=>{const s=new Sim();s.put(0,HEAD,0);for(const q of rack(seed))s.put(q.id,q.x,q.z);return s};
   const speed=(s,i)=>Math.hypot(s.vx[i],s.vz[i]);
 
@@ -50,7 +50,7 @@ const src=f=>import(pathToFileURL(path.join(ROOT,'games/pool24z/src',f)).href);
     r=new CrazyRun({seed:3});r.choose('ice');T.same(r.judge(log(hit(1),['rail',1,2],pot(1))).got,150,'bank');T.same(r.judge(log(hit(2),pot(0))).scratch,true);T.same([r.score,r.hand],[50,true]);r.judge(log(hit(2),pot(0)));T.same(r.score,0,'not below zero');r.judge(log(hit(2),pot(2)));T.same([r.score,r.hand],[100,false])});
   await T('ten shots; a cleared table pays 200 for every shot left',()=>{let r=new CrazyRun({seed:8});for(let i=0;i<10;i++){T.ok(!r.over,'over after '+i);if(r.offer)r.choose(r.offer[0]);r.judge(log(hit(1)))}T.same([r.over,r.cleared,r.left],[true,false,0]);r=new CrazyRun({seed:8});r.choose(r.offer[0]);r.judge(log(hit(1),...Array.from({length:10},(_,i)=>pot(i+1))));const o=r.judge(log(hit(11),...[11,12,13,14,15].map(i=>pot(i))));T.same([r.over,r.cleared,r.left],[true,true,8]);T.ok(o.lines.some(l=>l.points===1600))});
   await T('two different twists before shots 1, 4, 7 and 10, never the one just played, every twist comes up',()=>{
-    const seen=new Set();for(let seed=0;seed<300;seed++){const r=new CrazyRun({seed});const at=[];while(!r.over){if(r.offer){at.push(r.shot);T.ok(r.offer.length===2&&r.offer[0]!==r.offer[1],'two times the same');T.ok(!r.offer.includes(r.twist),`offers ${r.twist} again`);r.offer.forEach(i=>seen.add(i));r.choose(r.offer[seed%2])}r.judge(log(hit(1)))}T.same(at,[0,3,6,9])}T.same(seen.size,8);
+    const seen=new Set();for(let seed=0;seed<300;seed++){const r=new CrazyRun({seed});const at=[];while(!r.over){if(r.offer){at.push(r.shot);T.ok(r.offer.length===2&&r.offer[0]!==r.offer[1],'two times the same');T.ok(!r.offer.includes(r.twist),`offers ${r.twist} again`);r.offer.forEach(i=>seen.add(i));r.choose(r.offer[seed%2])}r.judge(log(hit(1)))}T.same(at,[0,3,6,9])}T.same(seen.size,TWISTS.length);
     const a=new CrazyRun({seed:77}),b=new CrazyRun({seed:77});T.same(a.offer,b.offer,'the same seed is the same mix')});
   await T('a run can be stored in the middle and goes on exactly there',()=>{const a=new CrazyRun({seed:12});a.choose(a.offer[1]);a.judge(log(hit(1),pot(4)));const b=new CrazyRun(JSON.parse(JSON.stringify(a.save())));T.same(b.save(),a.save());for(const r of [a,b]){r.judge(log(hit(1)));r.judge(log(hit(1)))}T.same(b.offer,a.offer)});
   T.ok(PORTAL>R&&PHYSICS.ballRadius===R);process.exitCode=T.done()?1:0;
