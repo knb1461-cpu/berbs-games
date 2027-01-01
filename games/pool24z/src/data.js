@@ -184,7 +184,7 @@ export const ITEMS={
     {id:'level188',name:'Level 188: Endless Windows',price:350,cat:'Backrooms',part:'deep',line:'A courtyard. Somebody is always looking.',events:'All windows look at you.'},
     {id:'levelrun',name:'Level !: Run For Your Life',price:400,cat:'Backrooms',part:'deep',line:'Red light, long hallway, short legs.',events:'A giant 8-ball chases everybody down the hallway.'},
     {id:'exit',name:'The Exit',cat:'Secret',part:'home',secret:true,open:'Win a match on every Backrooms map',line:'Grass, wind, and no walls at all.',events:'Almost none. It is nice here.'},
-    {id:'kristoff',name:"Kristoff's Room",cat:'Developer',part:'home',secret:true,open:'Type the right name into the code box',line:'Four screens, one Concorde, and a table that just fits.',events:'The Concorde grows up. The screens start to talk.'}
+    {id:'kristoff',name:"Kristoff's Room",cat:'Developer',part:'home',secret:true,open:'Type the right name into the code box',line:'Four screens, one Concorde, and a table that just fits.',note:'Draft: built from a list of what is in the room, not from photos. The layout is not confirmed yet.',events:'The Concorde grows up. The screens start to talk.'}
   ]
 };;
 

@@ -61,6 +61,12 @@ export const K={
   ball(m,x,y,z,r,c,o={}){m.use(c,{r:.08,...o});m.ball(x,y,z,r,r,r,{sides:20})}
 };
 
+// A plane made of bricks, with its nose toward -x. s: its length
+export function concorde(m,s=1,{white='#f2f3f1',blue='#1c3f8f',red='#c8202c'}={}){m.in(()=>{m.scale(s);const w=()=>m.use(white,{r:.28});w();m.in(()=>m.lathe([[0,-.5],[.006,-.47],[.016,-.42],[.026,-.34],[.029,-.25],[.029,.3],[.02,.42],[.004,.5],[0,.5]],{sides:14}),0,0,0,0,0,-Math.PI/2);
+  const W=[[-.2,.03],[-.06,.075],[.08,.135],[.2,.22],[.28,.255],[.345,.25]];for(const q of [1,-1])for(let i=0;i<W.length-1;i++){const [a,b]=W[i],[c,d]=W[i+1],t=(x,z,y)=>[x,y-.016,z*q],l=[t(a,.01,.004),t(c,.01,.004),t(c,d,.001),t(a,b,.001)],u=[t(a,b,-.003),t(c,d,-.003),t(c,.01,-.006),t(a,.01,-.006)];if(q<0){l.reverse();u.reverse()}l.reverse();u.reverse();m.quad(...l);m.quad(...u)}
+  m.quad([.24,.02,.004],[.47,.02,.004],[.47,.15,.002],[.4,.15,.002]);m.quad([.47,.02,-.004],[.24,.02,-.004],[.4,.15,-.002],[.47,.15,-.002]);m.use(blue,{r:.3});m.quad([.4,.06,.0052],[.47,.06,.0052],[.47,.11,.0042],[.423,.11,.0042]);m.quad([.47,.06,-.0052],[.4,.06,-.0052],[.423,.11,-.0042],[.47,.11,-.0042]);m.use(red,{r:.3});m.quad([.423,.112,.0045],[.47,.112,.0045],[.47,.147,.0035],[.447,.147,.0035]);m.quad([.47,.112,-.0045],[.423,.112,-.0045],[.447,.147,-.0035],[.47,.147,-.0035]);
+  m.use('#8d9299',{r:.4,m:.4});for(const q of [-1,1]){m.box(.27,-.05,q*.11,.17,.03,.055,{bevel:.004});m.use('#1a1b1e',{r:.8});m.box(.357,-.046,q*.11,.006,.022,.045);m.use('#8d9299',{r:.4,m:.4})}m.use('#15181d',{r:.2});m.box(-.405,.012,0,.02,.009,.022);for(let i=0;i<24;i++)for(const q of [-1,1])m.box(-.3+i*.025,.009,q*.0275,.008,.005,.004);w();for(let i=0;i<26;i++)m.box(-.32+i*.026,.0275,0,.014,.006,.014)})}
+
 // ── a whole map ──
 // o: {id, size:[half x, half z, top], floor, wall, low, ceil: [color, surface, roughness, pattern size], holes:{n,s,e,w}, open: list of
 // sides without a wall, fit(m): furniture, over(m): what hangs below the ceiling, …}. Everything else is passed on as it is.
