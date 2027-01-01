@@ -39,7 +39,7 @@ export class China extends Session{
   }
   constructor(app,{seed=null}={}){
     super(app,'china');const s=app.save.data;this.show=app.cast.show;this.step='aim';this.takes=[];this.work=null;this.take=null;app.gameName=GAME.title;
-    this.run=new ChinaRun({seed:seed??newSeed(),first:!s.china.hit,recent:s.china.scenes.slice(),best:s.best.china});s.last={mode:'china'};app.save.write();this.lay();
+    this.run=new ChinaRun({seed:seed??newSeed(),first:!s.china.hit,recent:s.china.scenes.slice(),best:s.best.china});s.last={mode:'breaks'};app.save.write();this.lay();
   }
   ready(){this.turn()}
   resumed(){if(this.step==='after'&&!this.reel)this.card();else if(this.step==='show'&&this.show.playing)this.show.retune()}
@@ -141,6 +141,6 @@ export class China extends Session{
   }
   act(name,v){if(this.reel||!this.show.on||name==='pause')super.act(name,v)}
   pauseInfo(){return {text:this.step==='aim'?'Three breaks, one shot each.':'The show waits for you.',restart:'New run',confirm:'This run is not finished. Its points will be lost.',leave:'This run is not finished. Its points will be lost.'}}
-  restart(){this.app.start('china',{force:true})}
+  restart(){this.app.start('breaks',{force:true})}
   leave(){if(this.reel){this.reel.close();this.reel=null}else if(this.show.on)this.show.tune('room');this.closeShow();super.leave()}
 }

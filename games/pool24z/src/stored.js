@@ -19,13 +19,13 @@ const spot=p=>is(p)&&num(p.x,p.z),THINGS={portal:d=>pair(d.p,spot)&&num(d.turn),
 // The game that waits, or null
 export function openGame(o){
   if(!is(o)||!balls(o.balls))return null;
-  if(o.mode==='normal'){const m=o.match;if(!match(m))return null;if(m.next===true)return clone({mode:'normal',match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode:'normal',match:m,balls:o.balls}):null}
+  if(o.mode==='normal'||o.mode==='china'){const m=o.match,mode=o.mode;if(!match(m))return null;if(m.next===true)return clone({mode,match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode,match:m,balls:o.balls}):null}
   if(o.mode==='crazy'){const r=o.run;return run(r)&&fits(o.balls,r.down,r.hand)&&o.balls.length&&(r.offer||r.over||things(o.fx,r.twist))?clone({mode:'crazy',run:r,balls:o.balls,fx:r.offer||r.over?null:o.fx}):null}
   return null;
 }
 // What was played last, for “Again” on the title
 export function lastMode(o){
-  if(!is(o)||!MODES.some(m=>m.id===o.mode&&!m.locked))return null;const l={mode:o.mode};if(o.mode==='normal'){if(RIVALS.some(r=>r.id===o.rival))l.rival=o.rival;if([1,3].includes(o.best))l.best=o.best}return l;
+  if(!is(o)||o.mode!=='breaks'&&!MODES.some(m=>m.id===o.mode&&!m.locked))return null;const l={mode:o.mode};if(o.mode==='normal'||o.mode==='china'){if(RIVALS.some(r=>r.id===o.rival))l.rival=o.rival;if([1,3].includes(o.best))l.best=o.best}return l;
 }
 // A table somebody saved in Practice: the balls that are fine, and the circle if it is one
 export function layout(o){

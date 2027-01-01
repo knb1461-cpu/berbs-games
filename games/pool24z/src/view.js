@@ -107,7 +107,7 @@ export class View{
   fill(vp,eye,photo=false,L=this.look()){
     const f=this.frame,l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
     const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],H=L.hang,kl=Math.hypot(...key.d)||1;
-    set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
+    set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,(L.exposure??1)*(photo?1:this.dim??1));set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
     set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
     const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
   }
@@ -189,20 +189,23 @@ export class View{
     this.collect(scene);const sheet=!scene.bare&&!scene.noCloth&&this.shadeBalls();
     const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
     this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    if(scene.first)scene.first(this);if(!scene.alone)this.fade(o,scene.tour);
+    const T=scene.sway,home=()=>this.fill(this.vp,this.eye);              // sway: the whole table with its balls is somewhere else for a moment (China Mode)
+    if(scene.first)scene.first(this);if(!scene.alone)this.fade(o,scene.tour);if(T)this.shifted(T);
     if(!scene.bare)this.drawTable(scene,o,sheet);
-    this.drawBalls(scene);this.drawCues(scene);
+    this.drawBalls(scene);this.drawCues(scene);if(scene.twins&&scene.twins.length)for(const m of scene.twins){this.shifted(m);this.drawTable({...scene,wear:0},o,true)}if(T||scene.twins)home();
     const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&(scene.lampSeen||this.eye[1]<LAMP.y+.12+lift);   // lift: a lamp that swings far also rises
     if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y+lift,this.lampSwing[1],Q.euler(-this.lampSwing[1]*.7,0,this.lampSwing[5]||this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
     if(scene.solid)scene.solid(this);
-    if(!scene.alone)this.drawRoom(this.eye,this.vp,false);
-    g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
+    if(!scene.alone)this.drawRoom(this.eye,this.vp,false);if(scene.rooms&&scene.rooms.length){for(const m of scene.rooms){this.shifted(m);this.kit().with({uOwn:o.baked?0:1});this.solid(o.main,false)}home()}
+    if(T)this.shifted(T);g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');if(T)home();
     if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
     if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
     if(scene.glass)scene.glass(this);if(!scene.alone)for(const [h,p] of o.halos)this.halo(h[0],h[1],h[2],h[3],h[4],(h[5]??1)*(p?this.left(p):1));
     this.drawSprites();if(!scene.alone)this.drawFading(o);gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
     g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
   }
+  // Draws what follows as if it had been moved, turned or made smaller by m
+  shifted(m){const a=M4.mul(this.vp,m,this.vpT||(this.vpT=new Float32Array(16))),e=M4.point(M4.flip(m),this.eye);this.fill(a,[e[0],e[1],e[2]])}
   // sheet: the shadows of the balls are already in the sheet that the cloth wears
   drawTable(scene,o,sheet=false){
     const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25));if(this.decor)this.decor.solid(this)}

@@ -5,7 +5,7 @@ import {tidyKeys} from './keys.js';
 
 export const REV=1;
 export const AUDIO={master:.8,music:.35,balls:.85,cue:.8,menu:.5,ambience:.25,special:.6,muteMusic:false,clean:false};
-export const CHAOS={level:1,crowd:1,shake:1,sounds:1,particles:1,animations:1,horror:true,memes:true,npcs:true,events:true,cinema:false};
+export const CHAOS={level:1,crowd:1,shake:1,sounds:1,particles:1,animations:1,horror:true,memes:true,npcs:true,events:true,cinema:true};
 export const STEPS=[0,.25,.5,1,1.5,2];
 export const blankMore=()=>({
   rev:REV,audio:{...AUDIO},radio:{mode:'auto',shuffle:false,repeat:'all',track:'friday',small:true,open:false},heard:{idk:false},

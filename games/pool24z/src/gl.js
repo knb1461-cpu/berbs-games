@@ -86,7 +86,7 @@ export class Texture{
   make(){
     const gl=this.gpu.gl,t=this.target,wrap=this.repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;this.id=gl.createTexture();gl.bindTexture(t,this.id);this.levels=this.mips?Math.floor(Math.log2(Math.max(this.w,this.h)))+1:1;
     const inside=this.kind==='depth'?gl.DEPTH_COMPONENT24:this.srgb?gl.SRGB8_ALPHA8:gl.RGBA8;
-    if(this.kind==='array'||this.kind==='3d')gl.texStorage3D(t,this.levels,inside,this.w,this.h,this.d);else gl.texStorage2D(t,this.levels,inside,this.w,this.h);
+    if(this.kind==='array'||this.kind==='3d')gl.texStorage3D(t,this.levels,inside,this.w,this.h,this.d);else if(!this.plain)gl.texStorage2D(t,this.levels,inside,this.w,this.h);
     gl.texParameteri(t,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(t,gl.TEXTURE_WRAP_T,wrap);if(this.kind==='3d')gl.texParameteri(t,gl.TEXTURE_WRAP_R,wrap);
     gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,this.smooth?gl.LINEAR:gl.NEAREST);gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,this.mips?gl.LINEAR_MIPMAP_LINEAR:this.smooth?gl.LINEAR:gl.NEAREST);
     if(this.kind==='depth'){gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(t,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)}

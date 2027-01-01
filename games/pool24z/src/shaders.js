@@ -73,6 +73,9 @@ layout(location=6)in vec4 aB;uniform mat4 uSkin[SOFT];
 #ifdef COAT
 out vec3 vQ;uniform float uFur;
 #endif
+#ifdef MOUTH
+uniform vec4 uMouth;
+#endif
 #ifdef MANY
 layout(location=8)in vec4 iA;layout(location=9)in vec4 iB;layout(location=10)in vec4 iC;layout(location=11)in vec4 iTint;
 #endif
@@ -93,6 +96,10 @@ void main(){
   vec3 at=aP,an=aN.xyz;
 #ifdef CROWD
   int code=int(aN.w*127.+.5);person(code%16,iTint.w,Eye.w,at,an);
+#endif
+#ifdef MOUTH
+  // open, wide, smile: every corner knows how far it goes up or down with the lips
+  float lw=aN.w*127./63.-1.;at.y+=lw*uMouth.x*.3;at.x*=1.+uMouth.y*.16-uMouth.x*.12;at.y+=uMouth.z*at.x*at.x*.55;at.z+=uMouth.x*.03*(1.-abs(lw));
 #endif
 #ifdef COAT
   at+=(aN.xyz+vec3(-.7,-.35,0.)*uFur)*uFur*aUV.y*.013;

@@ -287,7 +287,7 @@ constructor(gpu,o){this.gpu=gpu;Object.assign(this,{kind:'2d',w:1,h:1,d:1,repeat
 make(){
 const gl=this.gpu.gl,t=this.target,wrap=this.repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;this.id=gl.createTexture();gl.bindTexture(t,this.id);this.levels=this.mips?Math.floor(Math.log2(Math.max(this.w,this.h)))+1:1;
 const inside=this.kind==='depth'?gl.DEPTH_COMPONENT24:this.srgb?gl.SRGB8_ALPHA8:gl.RGBA8;
-if(this.kind==='array'||this.kind==='3d')gl.texStorage3D(t,this.levels,inside,this.w,this.h,this.d);else gl.texStorage2D(t,this.levels,inside,this.w,this.h);
+if(this.kind==='array'||this.kind==='3d')gl.texStorage3D(t,this.levels,inside,this.w,this.h,this.d);else if(!this.plain)gl.texStorage2D(t,this.levels,inside,this.w,this.h);
 gl.texParameteri(t,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(t,gl.TEXTURE_WRAP_T,wrap);if(this.kind==='3d')gl.texParameteri(t,gl.TEXTURE_WRAP_R,wrap);
 gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,this.smooth?gl.LINEAR:gl.NEAREST);gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,this.mips?gl.LINEAR_MIPMAP_LINEAR:this.smooth?gl.LINEAR:gl.NEAREST);
 if(this.kind==='depth'){gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(t,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)}
@@ -905,7 +905,7 @@ const CORNERS=[];for(const x of [-1,1])for(const z of [-1,1])CORNERS.push([x*(EX
 const back=(yaw,pitch)=>[Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw)];
 const top=(yaw,pitch)=>[-Math.sin(pitch)*Math.sin(yaw),Math.cos(pitch),-Math.sin(pitch)*Math.cos(yaw)];
 class Camera{
-constructor(){this.now=null;this.goal={t:[0,0,0],yaw:.3,pitch:.6,dist:3,fov:deg(38)};this.speed=5;this.w=1280;this.h=720;this.area=[0,0,0,0];this.kick=0;this.time=0;this.motion=true;this.shakes=true;this.sx=this.sy=0;this.o={eye:[0,0,0],at:[0,0,0],up:[0,1,0],fov:1,shift:[0,0]}}
+constructor(){this.now=null;this.goal={t:[0,0,0],yaw:.3,pitch:.6,dist:3,fov:deg(38)};this.speed=5;this.w=1280;this.h=720;this.area=[0,0,0,0];this.kick=0;this.rumble=0;this.time=0;this.motion=true;this.shakes=true;this.sx=this.sy=0;this.o={eye:[0,0,0],at:[0,0,0],up:[0,1,0],fov:1,shift:[0,0]}}
 size(w,h,area=this.area){this.w=w;this.h=h;this.area=area}
 get aspect(){return this.w/this.h}
 free(){const [l,t,r,b]=this.area;return [Math.max(.2,(this.w-l-r)/this.w),Math.max(.2,(this.h-t-b)/this.h)]}
@@ -915,10 +915,10 @@ hit(k){this.kick=Math.min(1,this.kick+k)}
 step(dt){
 this.time+=dt;const n=this.now,g=this.goal,k=this.motion?1-Math.exp(-this.speed*dt):1;if(!n)return;
 for(let i=0;i<3;i++)n.t[i]=mix(n.t[i],g.t[i],k);n.yaw+=wrap(g.yaw-n.yaw)*k;n.pitch=mix(n.pitch,g.pitch,k);n.dist=mix(n.dist,g.dist,k);n.fov=mix(n.fov,g.fov,k);n.whole=mix(n.whole||0,g.whole||0,k);n.cap=mix(n.cap||0,g.cap||0,k);
-const [l,t,r,b]=g.area||this.area;this.sx=mix(this.sx,-(l-r)/this.w-(g.sx||0),k);this.sy=mix(this.sy,(t-b)/this.h-(g.sy||0),k);this.kick*=Math.exp(-7*dt);
+const [l,t,r,b]=g.area||this.area;this.sx=mix(this.sx,-(l-r)/this.w-(g.sx||0),k);this.sy=mix(this.sy,(t-b)/this.h-(g.sy||0),k);this.kick*=Math.exp(-7*dt);this.rumble*=Math.exp(-2.6*dt);
 }
 out(walls=null){
-const n=this.now,o=this.o,b=back(n.yaw,n.pitch),u=top(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012:0;let d=n.cap?Math.min(n.dist,1/n.cap):n.dist,r=Math.tan(n.fov/2),sx=this.sx,sy=this.sy;
+const n=this.now,o=this.o,b=back(n.yaw,n.pitch),u=top(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012+this.rumble*.034:0;let d=n.cap?Math.min(n.dist,1/n.cap):n.dist,r=Math.tan(n.fov/2),sx=this.sx,sy=this.sy;
 if(walls){
 const low=walls[2],s=smooth(.3,.5,n.pitch);
 for(let i=0;i<3;i++)if(b[i]){
@@ -1362,6 +1362,9 @@ layout(location=6)in vec4 aB;uniform mat4 uSkin[SOFT];
 #ifdef COAT
 out vec3 vQ;uniform float uFur;
 #endif
+#ifdef MOUTH
+uniform vec4 uMouth;
+#endif
 #ifdef MANY
 layout(location=8)in vec4 iA;layout(location=9)in vec4 iB;layout(location=10)in vec4 iC;layout(location=11)in vec4 iTint;
 #endif
@@ -1382,6 +1385,9 @@ m=m*transpose(mat4(iA,iB,iC,vec4(0,0,0,1)));
 vec3 at=aP,an=aN.xyz;
 #ifdef CROWD
 int code=int(aN.w*127.+.5);person(code%16,iTint.w,Eye.w,at,an);
+#endif
+#ifdef MOUTH
+float lw=aN.w*127./63.-1.;at.y+=lw*uMouth.x*.3;at.x*=1.+uMouth.y*.16-uMouth.x*.12;at.y+=uMouth.z*at.x*at.x*.55;at.z+=uMouth.x*.03*(1.-abs(lw));
 #endif
 #ifdef COAT
 at+=(aN.xyz+vec3(-.7,-.35,0.)*uFur)*uFur*aUV.y*.013;
@@ -1750,7 +1756,7 @@ look(){return this.room?.def.look||{}}
 fill(vp,eye,photo=false,L=this.look()){
 const f=this.frame,l=L.lamp||[1,.86,.66],set=(i,a,b,c,d)=>{f[i]=a;f[i+1]=b;f[i+2]=c;f[i+3]=d};f.set(vp);
 const up=L.up||[.2,.2,.24],down=L.down||[.08,.07,.07],fog=L.fog||[0,0,0,0],key=L.key||{d:[0,1,0],c:[0,0,0]},box=L.box||[[-6,-.79,-5],[6,2.6,5]],H=L.hang,kl=Math.hypot(...key.d)||1;
-set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,L.exposure??1);set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
+set(16,...eye,this.time);if(H){set(20,H[0],H[1],H[2],L.power??1);set(24,H[3],H[4],H[5],L.even??0)}else{set(20,this.lampSwing[0]+(this.lampSwing[4]||0),LAMP.y+(this.lampSwing[2]||0)+(this.lampSwing[3]||0),this.lampSwing[1],this.lampOn*(L.power??1));set(24,LAMP.hx,LAMP.hz,LAMP.round,L.even??.62)}set(28,...l,(L.exposure??1)*(photo?1:this.dim??1));set(32,...up,L.env??1);set(36,...down,photo?1:0);set(40,...fog);
 set(44,key.d[0]/kl,key.d[1]/kl,key.d[2]/kl,this.detail);set(48,...key.c,this.flash);set(52,...box[0],0);set(56,...box[1],0);set(60,...this.cloth,1);set(64,...this.wave);
 const gl=this.gpu.gl;gl.bindBuffer(gl.UNIFORM_BUFFER,this.ub);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.ub);
 }
@@ -1809,20 +1815,22 @@ const gl=this.gpu.gl,g=this.gpu;if(g.lost||!this.room)return;g.calls=0;g.tris=0;
 this.collect(scene);const sheet=!scene.bare&&!scene.noCloth&&this.shadeBalls();
 const W=this.el.width,H=this.el.height;if(scene.frame){gl.viewport(0,0,W,H);gl.clearColor(.018,.03,.066,1);gl.clear(gl.COLOR_BUFFER_BIT)}if(area){gl.enable(gl.SCISSOR_TEST);gl.scissor(...area);gl.viewport(...area)}else gl.viewport(0,0,W,H);
 this.fill(this.vp,this.eye);g.blend('off');gl.clearColor(...(scene.paper||[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-if(scene.first)scene.first(this);if(!scene.alone)this.fade(o,scene.tour);
+const T=scene.sway,home=()=>this.fill(this.vp,this.eye);              // sway: the whole table with its balls is somewhere else for a moment (China Mode)
+if(scene.first)scene.first(this);if(!scene.alone)this.fade(o,scene.tour);if(T)this.shifted(T);
 if(!scene.bare)this.drawTable(scene,o,sheet);
-this.drawBalls(scene);this.drawCues(scene);
+this.drawBalls(scene);this.drawCues(scene);if(scene.twins&&scene.twins.length)for(const m of scene.twins){this.shifted(m);this.drawTable({...scene,wear:0},o,true)}if(T||scene.twins)home();
 const lift=this.lampSwing[2]||0,lampSeen=!scene.noLamp&&(scene.lampSeen||this.eye[1]<LAMP.y+.12+lift);   // lift: a lamp that swings far also rises
 if(lampSeen&&!this.noLamp){const k=this.kit();M4.set(this.v2||(this.v2=new Float32Array(16)),this.lampSwing[0],LAMP.y+lift,this.lampSwing[1],Q.euler(-this.lampSwing[1]*.7,0,this.lampSwing[5]||this.lampSwing[0]*.7));k.with({uOwn:1,uModel:this.v2,uTint:this.tint});o.lamp.draw()}
 if(scene.solid)scene.solid(this);
-if(!scene.alone)this.drawRoom(this.eye,this.vp,false);
-g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');
+if(!scene.alone)this.drawRoom(this.eye,this.vp,false);if(scene.rooms&&scene.rooms.length){for(const m of scene.rooms){this.shifted(m);this.kit().with({uOwn:o.baked?0:1});this.solid(o.main,false)}home()}
+if(T)this.shifted(T);g.blend('mix');this.drawFlats('mix');g.blend('add');this.drawFlats('add');if(T)home();
 if(o.panes.length&&!scene.alone)this.drawPanes(this.eye);
 if(scene.ghost)for(const q of [].concat(scene.ghost))this.drawGhost(q);
 if(scene.glass)scene.glass(this);if(!scene.alone)for(const [h,p] of o.halos)this.halo(h[0],h[1],h[2],h[3],h[4],(h[5]??1)*(p?this.left(p):1));
 this.drawSprites();if(!scene.alone)this.drawFading(o);gl.disable(gl.DEPTH_TEST);g.blend('mix');this.drawFlats('top');gl.enable(gl.DEPTH_TEST);
 g.blend('off');if(area)gl.disable(gl.SCISSOR_TEST);
 }
+shifted(m){const a=M4.mul(this.vp,m,this.vpT||(this.vpT=new Float32Array(16))),e=M4.point(M4.flip(m),this.eye);this.fill(a,[e[0],e[1],e[2]])}
 drawTable(scene,o,sheet=false){
 const g=this.gpu,sh=this.shade(),k=this.kit(sh);k.with({uOwn:o.tableBaked&&!scene.live?0:1,uWaved:.8});if(!scene.noBody){o.table.draw();this.thing('flap',()=>this.build(m=>{m.use('#c9993f',{r:.32,m:1});m.box(0,-.07,0,.08,.07,.004,{bevel:.0015});m.use('#8a6522',{r:.4,m:1});m.rod([0,-.056,.002],[0,-.056,.011],.006,.007,{sides:10})}),FLAP[0],FLAP[1]+.035,EZ-.0145,Q.axis(1,0,0,-(this.flap||0)*1.25));if(this.decor)this.decor.solid(this)}
 if(!scene.noCloth){const c=this.program('cloth'+sh,S.clothVS,sh+S.clothFS);c.use({uEnv:this.env,uFelt:this.felt,uModel:this.one,uWear:scene.wear??1,uShade:sheet?this.sheet:this.white,...(sh?{uShadow:this.shadow.map,uSun:this.shadow.vp}:{})});(scene.clothShape||this.clothShape).draw();if(this.decor&&!scene.clothShape)this.decor.ink(this)}
@@ -1957,7 +1965,7 @@ const {clamp}=$('math.js');
 const {tidyKeys}=$('keys.js');
 const REV=1;
 const AUDIO={master:.8,music:.35,balls:.85,cue:.8,menu:.5,ambience:.25,special:.6,muteMusic:false,clean:false};
-const CHAOS={level:1,crowd:1,shake:1,sounds:1,particles:1,animations:1,horror:true,memes:true,npcs:true,events:true,cinema:false};
+const CHAOS={level:1,crowd:1,shake:1,sounds:1,particles:1,animations:1,horror:true,memes:true,npcs:true,events:true,cinema:true};
 const STEPS=[0,.25,.5,1,1.5,2];
 const blankMore=()=>({
 rev:REV,audio:{...AUDIO},radio:{mode:'auto',shuffle:false,repeat:'all',track:'friday',small:true,open:false},heard:{idk:false},
@@ -2172,12 +2180,12 @@ const run=r=>is(r)&&text(r.id,40)&&num(r.seed,r.score,r.twistSeed,r.best,r.combo
 const spot=p=>is(p)&&num(p.x,p.z),THINGS={portal:d=>pair(d.p,spot)&&num(d.turn),pinball:d=>list(d.p,3,spot)&&d.p.length===3,ice:d=>num(d.x,d.z,d.hx,d.hz),boost:d=>whole(d.rail,0,5),planet:spot,train:()=>true,big:()=>true,shuffle:d=>pair(d.closed,k=>whole(k,0,5))},things=(f,id)=>is(f)&&f.id===id&&is(f.d)&&THINGS[id](f.d);
 function openGame(o){
 if(!is(o)||!balls(o.balls))return null;
-if(o.mode==='normal'){const m=o.match;if(!match(m))return null;if(m.next===true)return clone({mode:'normal',match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode:'normal',match:m,balls:o.balls}):null}
+if(o.mode==='normal'||o.mode==='china'){const m=o.match,mode=o.mode;if(!match(m))return null;if(m.next===true)return clone({mode,match:m,balls:[]});return m.next===undefined&&m.winner<0&&o.balls.length&&fits(o.balls,m.down,m.hand)?clone({mode,match:m,balls:o.balls}):null}
 if(o.mode==='crazy'){const r=o.run;return run(r)&&fits(o.balls,r.down,r.hand)&&o.balls.length&&(r.offer||r.over||things(o.fx,r.twist))?clone({mode:'crazy',run:r,balls:o.balls,fx:r.offer||r.over?null:o.fx}):null}
 return null;
 }
 function lastMode(o){
-if(!is(o)||!MODES.some(m=>m.id===o.mode&&!m.locked))return null;const l={mode:o.mode};if(o.mode==='normal'){if(RIVALS.some(r=>r.id===o.rival))l.rival=o.rival;if([1,3].includes(o.best))l.best=o.best}return l;
+if(!is(o)||o.mode!=='breaks'&&!MODES.some(m=>m.id===o.mode&&!m.locked))return null;const l={mode:o.mode};if(o.mode==='normal'||o.mode==='china'){if(RIVALS.some(r=>r.id===o.rival))l.rival=o.rival;if([1,3].includes(o.best))l.best=o.best}return l;
 }
 function layout(o){
 if(!is(o)||!Array.isArray(o.balls))return null;const seen=new Set(),l=o.balls.filter(b=>ball(b)&&!seen.has(b.id)&&seen.add(b.id)).map(b=>({id:b.id,x:b.x,z:b.z})),t=o.target;return {balls:l,target:is(t)&&num(t.x,t.z,t.r)&&Math.abs(t.x)<=HX&&Math.abs(t.z)<=HZ&&t.r>=.05&&t.r<=.3?{x:t.x,z:t.z,r:t.r}:null};
@@ -2391,6 +2399,7 @@ return `<svg class="word" viewBox="-8 -37 ${x-21+16} 119" role="img" aria-label=
 }
 const favicon=()=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112"><rect x="-6" y="-6" width="112" height="112" rx="26" fill="#0b1326"/>${MARK}</svg>`;
 const I={
+remote:'<rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="7.5" r="1.6"/><path d="M10 12h.01M14 12h.01M10 15h.01M14 15h.01M10 18h.01M14 18h.01"/>',
 shuffle:'<path d="M3 7h4l10 10h4M17 7h4M3 17h4l3-3M18 4l3 3-3 3M18 14l3 3-3 3"/>',repeat:'<path d="M5 12V9a3 3 0 0 1 3-3h11M16 3l3 3-3 3M19 12v3a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>',prev:'<path d="M18 5v14L8 12Z" fill="currentColor"/><path d="M6 5v14"/>',skip:'<path d="M6 5v14l10-7Z" fill="currentColor"/><path d="M18 5v14"/>',speaker:'<path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',radio:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8 17 3"/><circle cx="8.5" cy="14" r="2.6"/><path d="M14 12h4M14 16h4"/>',map:'<path d="m3 6 6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5ZM9 3.5V18M15 6v14.5"/>',cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5H3.5v2A3.5 3.5 0 0 0 7 10.5M17 5h3.5v2a3.5 3.5 0 0 1-3.5 3.5M12 14v4M8 20.5h8"/>',heart:'<path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20Z"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5v.1M15.5 15.5v.1M12 12v.1M15.5 8.5v.1M8.5 15.5v.1" stroke-width="2.8"/>',search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',key:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10v.1M10 10v.1M14 10v.1M18 10v.1M7 14h10"/>',people:'<circle cx="8.5" cy="8" r="3"/><path d="M3 19c0-3.5 2.5-5.5 5.5-5.5S14 15.5 14 19"/><circle cx="16.5" cy="9" r="2.4"/><path d="M16.5 13.8c2.6 0 4.5 1.9 4.5 4.7"/>',bolt:'<path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" fill="currentColor"/>',
 pause:'<path d="M8 5v14M16 5v14"/>',cue:'<path d="M3 21 15 9"/><circle cx="18" cy="6" r="3.2"/>',wide:'<path d="M5 18 8 7h8l3 11Z"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/>',top:'<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M12 6.5v2M12 15.5v2"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
 pin:'<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3Z"/><path d="M12 14v7"/>',replay:'<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/>',lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',play:'<path d="M7 4.5v15l12-7.5Z" fill="currentColor"/>',back:'<path d="M14.5 5 7.5 12l7 7"/>',next:'<path d="m9.5 5 7 7-7 7"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -2450,12 +2459,115 @@ const n=Math.floor(t/1.5);if(n!==this.turned){this.turned=n;if(n){let m;do m=LIN
 }
 }
 return {LINES,Loader,RARE,rare}});
+def('chaos/config.js',()=>{
+const RATE={
+quiet:15,                                                              // seconds between two events in stage 1 at 100 percent
+hold:.2,shot:.13,                                                      // chance per turn and per shot in stage 1 at 100 percent
+first:5,                                                               // seconds of peace after the match has started
+most:[[0,0],[.25,1],[.5,2],[1,3],[1.5,4],[2,6]],                       // how many at once, for each intensity
+work:{potato:2,low:4,mid:7,high:10,ultra:13}                           // how much work at once, for each picture quality
+};
+const BACK=['hub','level0','level1','level2','level37','level94','level188','levelrun'];
+const STAGES=['','Something Feels Wrong','Brainrot Begins','Complete Disorder','Reality Is Broken','The Final 8-Ball'];
+const LEVELS=[[0,'No chaos'],[.25,'Occasional chaos'],[.5,'Moderate chaos'],[1,'The intended China Mode'],[1.5,'Extreme chaos'],[2,'Maximum Brainrot']];
+const E=(n,id,name,o)=>({n,id,name,kind:'any',stage:1,w:6,cool:60,time:9,tags:[],not:[],cost:1,say:[],...o});
+const EVENTS=[
+E(1,'car','Car Crash',{stage:3,w:9,cool:75,time:9.5,tags:['side','floor'],cost:2,say:['BRO FORGOT HOW TO DRIVE.','THAT WAS A PARKING SPOT. ALLEGEDLY.']}),
+E(2,'crowd','Overcrowded Room',{stage:2,w:8,cool:80,time:15,tags:['floor','crowd'],cost:3,people:true,likely:{apartment:4,club:2},say:['WHY ARE THERE 847 PEOPLE IN HERE?']}),
+E(3,'celebrity','Internet Celebrity',{stage:2,w:6,cool:120,time:12,tags:['side','star'],cost:2,people:true,say:['HE IS FAMOUS. NOBODY KNOWS WHAT FOR.','PLEASE STOP FILMING THE CUE BALL.']}),
+E(4,'giant8','Giant 8-Ball',{kind:'hold',stage:3,w:9,cool:90,time:5.2,tags:['table'],say:['THE 8-BALL HAS DECLARED BANKRUPTCY.','THAT ONE COUNTS. PROBABLY.']}),
+E(5,'tiger','Tiger Invasion',{stage:3,w:9,cool:90,time:6.5,tags:['over'],cost:2,say:['WHO INVITED THE TIGER?']}),
+E(6,'skeletons','Skeleton Invasion',{stage:2,w:8,cool:80,time:11,tags:['ring'],cost:2,say:['THEY ARE ALL BONE. NO CUE.','TAG. YOU ARE IT. FOREVER.']}),
+E(7,'towers','Pool Ball Towers',{stage:3,w:7,cool:100,time:11,tags:['side','swarm'],not:['heli','miniplane','concorde','flyby'],cost:3,say:['TEN OUT OF TEN. SEVEN WOULD STACK AGAIN.','SOMEBODY SPENT FOUR YEARS ON THAT.']}),
+E(8,'cart','Shopping Cart',{stage:2,w:8,cool:55,time:8,tags:['ring'],likely:{mall:4,cafeteria:1.5},say:['CLEAN-UP ON AISLE POOL.','HE ONLY CAME FOR MILK.']}),
+E(9,'double','Double Table',{stage:3,w:7,cool:90,time:9,tags:['side'],cost:2,say:['BUY ONE TABLE, GET ONE DROPPED.','THE OTHER TABLE IS JUST SHY.']}),
+E(10,'vacuum','Vacuum Cleaner',{stage:1,w:8,cool:70,time:11,tags:['ring','swarm'],say:['DO NOT MIND HIM. HE IS ON THE CLOCK.','THE BAG IS FULL. THE BAG IS VERY FULL.']}),
+E(11,'hand','Giant Hand',{kind:'hold',stage:3,w:8,cool:90,time:5.4,tags:['table'],say:['YOUR BALLS HAVE BEEN REORGANIZED.','THE DEVELOPER HAS LOST CONTROL.']}),
+E(12,'heli','Helicopter Lift',{kind:'hold',stage:3,w:7,cool:110,time:7,tags:['table','sky'],not:['towers'],cost:2,say:['THE TABLE HAS BEEN EVICTED.','YOUR TABLE IS NOW BOARDING.']}),
+E(13,'band','Marching Band',{stage:2,w:7,cool:100,time:13,tags:['ring','music'],cost:2,people:true,say:['NOBODY BOOKED THEM. NOBODY CAN STOP THEM.']}),
+E(14,'traffic','Miniature Traffic',{stage:2,w:8,cool:75,time:13,tags:['cloth'],say:['RUSH HOUR ON THE HEAD STRING.','TURN LEFT AT THE 7-BALL.']}),
+E(15,'rain','Ball Rain',{stage:2,w:8,cool:70,time:8,tags:['swarm'],cost:2,say:['TODAY: CLOUDY WITH A CHANCE OF 9-BALLS.']}),
+E(16,'rage','Rage Quit',{stage:1,w:8,cool:60,time:7,tags:['guest'],say:['YOUR OPPONENT IS EXPERIENCING TECHNICAL DIFFICULTIES.','SKILL ISSUE DETECTED.']}),
+E(17,'quake','Earthquake',{kind:'shot',stage:3,w:8,cool:60,time:7,tags:['force'],say:['THE TABLE WOULD LIKE TO LEAVE.']}),
+E(18,'zerog','Zero Gravity',{kind:'shot',stage:3,w:8,cool:60,time:8,tags:['force'],likely:{moonbase:2,lunar:3},say:['PHYSICS ENGINE HAS LEFT THE CHAT.']}),
+E(19,'hole','Black Hole',{kind:'shot',stage:4,w:8,cool:60,time:7,tags:['force'],cost:2,say:['IT IS JUST A VERY CONFIDENT POCKET.']}),
+E(20,'longcue','Infinite Cue Stick',{stage:2,w:7,cool:80,time:9,tags:['over'],cost:2,say:['REGULATION LENGTH. TRUST ME.','THE CUE HAS REACHED OHIO.']}),
+E(21,'sport','Wrong Sport',{stage:2,w:7,cool:80,time:11,tags:['side'],cost:2,say:['WRONG SPORT. GREAT FORM.','THREE POINTS FOR POOL.']}),
+E(22,'jam','NPC Traffic Jam',{stage:2,w:7,cool:80,time:11,tags:['side'],cost:2,people:true,likely:{apartment:3,mall:1.5},say:['ONE DOOR. FORTY PEOPLE. NO PLAN.']}),
+E(23,'money','Money Rain',{stage:1,w:7,cool:70,time:9,tags:['swarm'],say:['THIS MONEY IS DECORATIVE.','TAXES WILL FIND YOU.']}),
+E(24,'disco','Disco Takeover',{stage:2,w:7,cool:110,time:13,tags:['light','music','floor'],cost:2,people:true,say:['THE TABLE HAS BOOGIE RIGHTS.']}),
+E(25,'chalk','Giant Chalk',{stage:1,w:7,cool:70,time:7,tags:['over'],say:['YOU CAN NEVER HAVE TOO MUCH CHALK.']}),
+E(26,'flip','Table Flip',{kind:'hold',stage:3,w:8,cool:90,time:5,tags:['table'],say:['ABSOLUTELY CALCULATED.','THE TABLE HAS BEEN EVICTED.']}),
+E(27,'tiny','Tiny Pool',{kind:'hold',stage:2,w:7,cool:90,time:6,tags:['table'],cost:2,say:['TRAVEL SIZE.','WHO WASHED THE TABLE AT 60 DEGREES?']}),
+E(28,'court','NPC Courtroom',{stage:2,w:7,cool:100,time:13,tags:['side'],cost:2,people:true,say:['ALL RISE FOR THE HONORABLE JUDGE RACK.']}),
+E(29,'glitch','Reality Glitch',{stage:4,w:8,cool:70,time:6,tags:['light'],cost:2,likely:{broken:4},say:['THIS IS STILL A POOL GAME. PROBABLY.','HAVE YOU TRIED TURNING REALITY OFF AND ON?']}),
+E(30,'brainrot','Absolute Brainrot',{stage:4,w:5,cool:120,time:10,tags:['all'],cost:0,say:['THE DEVELOPER HAS LOST CONTROL.','MAXIMUM BRAINROT ACHIEVED.']}),
+E(31,'kanye','Kanye West Takeover',{stage:1,w:0,chance:.02,at:{stage:.25,queen:.08,level0:.08,kristoff:.08},time:15,cool:999,tags:['star','side'],cost:3,say:['LADIES AND GENTLEMEN. THE COLLEGE POOLOUT.']}),
+E(32,'dq','Dairy Queen Takeover',{stage:1,w:0,chance:.05,at:{queen:.5},time:15,cool:999,tags:['restaurant'],cost:3,say:['DQ HAS ACQUIRED THE POOL TABLE.']}),
+E(33,'mouth','Giant Talking Mouth',{stage:1,w:0,chance:.05,at:{queen:.5,kristoff:.1},time:15,cool:999,tags:['mouth'],cost:2,horror:true,say:['IT HAS OPINIONS.']}),
+E(0,'dqbrainrot','DQ Brainrot',{stage:1,w:0,cool:999,time:12,tags:['all'],cost:0,say:['SIR, THIS IS A DAIRY QUEEN.']}),
+E(0,'wronguniverse','Wrong Universe',{stage:2,w:.5,cool:400,time:6,tags:['music'],hidden:true}),
+E(0,'silence','The Silence',{stage:2,w:.5,cool:400,time:8,tags:['music'],hidden:true}),
+E(0,'luggage','Luggage Carts',{maps:['airport'],w:12,cool:45,time:10,tags:['ring'],say:['BAGGAGE CLAIM IS EVERYWHERE NOW.']}),
+E(0,'miniplane','Miniature Airplanes',{maps:['airport','hangar'],w:11,cool:45,time:11,tags:['sky'],not:['towers'],say:['CLEARED FOR TAKEOFF ON CLOTH ONE.']}),
+E(0,'announce','Airport Announcement',{maps:['airport'],w:10,cool:40,time:6,tags:['voice'],say:['LAST CALL FOR THE 3-BALL.','GATE 8 IS NOW A SIDE POCKET.','UNATTENDED CUES WILL BE CHALKED.']}),
+E(0,'mouths','Hungry Mouths',{maps:['queen'],w:10,cool:60,time:9,tags:['mouth'],horror:true,cost:2,say:['THEY WOULD LIKE TO ORDER.']}),
+E(0,'icecream','Flying Ice Cream',{maps:['queen'],w:12,cool:40,time:8,tags:['swarm'],say:['FREE SAMPLES. INCOMING.']}),
+E(0,'staff','Dancing Employees',{maps:['queen'],w:10,cool:55,time:11,tags:['side'],people:true,say:['THE SHIFT MANAGER APPROVES.']}),
+E(0,'concert','Concert Lights',{maps:['stage'],w:12,cool:50,time:12,tags:['light'],cost:2,say:['SECTION C, LET ME HEAR YOU CHALK.']}),
+E(0,'pit','Dancing Crowd',{maps:['stage'],w:11,cool:60,time:12,tags:['floor','crowd'],cost:3,people:true,say:['THE FRONT ROW HAS NO IDEA WHAT THE RULES ARE.']}),
+E(0,'shutters','Empty Storefronts',{maps:['mall'],w:10,cool:60,time:8,tags:['side'],say:['EVERYTHING MUST GO. EVERYTHING WENT.']}),
+E(0,'mannequins','Mysterious Shoppers',{maps:['mall'],w:10,cool:60,time:13,tags:['guest'],people:true,horror:true,say:['THEY ONLY MOVE WHEN YOU AIM.']}),
+E(0,'cartrace','Shopping Cart Race',{maps:['mall'],w:11,cool:50,time:9,tags:['ring'],say:['LAP THREE. NO SURVIVORS IN THE CEREAL AISLE.']}),
+E(0,'lowg','Low Gravity',{kind:'shot',maps:['moonbase','lunar'],w:14,cool:30,time:9,tags:['force'],say:['ONE SMALL STEP FOR THE 4-BALL.']}),
+E(0,'floaters','Floating Balls',{maps:['moonbase','lunar'],w:12,cool:45,time:10,tags:['swarm'],say:['HOUSTON, WE HAVE A RACK.']}),
+E(0,'couch','Furniture Collision',{maps:['apartment'],w:12,cool:45,time:8,tags:['side','floor'],cost:2,say:['PIVOT. PIVOT. PIVOT.']}),
+E(0,'hallway','Crowded Hallway',{maps:['apartment'],w:11,cool:55,time:12,tags:['floor','crowd'],cost:3,people:true,say:['THE LANDLORD SAID MAX FOUR GUESTS.']}),
+E(0,'merge','Merged Worlds',{maps:['broken'],w:12,cool:45,time:11,tags:['side'],cost:2,say:['TWO ROOMS ENTER. ONE ROOM LEAVES.']}),
+E(0,'furniture','Endless Furniture',{maps:['broken'],w:12,cool:45,time:9,tags:['floor'],cost:2,say:['CTRL C. CTRL V. CTRL V. CTRL V.']}),
+E(0,'noclip','Table Noclip',{kind:'hold',maps:['BACK'],w:12,cool:80,time:5.6,tags:['table'],say:['THE TABLE HAS NOCLIPPED.']}),
+E(0,'lost','Lost In The Hallways',{maps:['BACK'],w:11,cool:70,time:14,tags:['floor','crowd'],cost:3,people:true,say:['THEY CAME IN FOR ONE GAME IN 1994.']}),
+E(0,'kanye0','Kanye In Level 0',{maps:['level0'],w:1.2,cool:400,time:14,tags:['star','side'],cost:3,say:['HE SAYS THE CARPET IS GENIUS.']}),
+E(0,'wallmouth','The Mouth In The Wall',{maps:['level0','hub','level2'],w:8,cool:90,time:12,tags:['mouth'],horror:true,cost:2,say:['THE WALLPAPER WOULD LIKE A WORD.']}),
+E(0,'carrooms','Through Several Rooms',{maps:['BACK'],w:9,cool:80,time:7,tags:['side','floor'],cost:2,say:['HE HAS BEEN LOOKING FOR THE EXIT SINCE 2019.']}),
+E(0,'toPool','Into The Poolrooms',{maps:['BACK'],w:9,cool:90,time:11,tags:['light'],say:['FINALLY. POOL.']}),
+E(0,'entity','The Entity Plays Pool',{maps:['BACK'],w:9,cool:100,time:12,tags:['guest'],horror:true,say:['IT WANTS STRIPES.','PLEASE LET IT WIN.']}),
+E(0,'copies','Infinite Rooms',{maps:['BACK'],w:9,cool:80,time:7,tags:['room'],cost:3,say:['ROOM. ROOM. ROOM. ROOM. ROOM.']}),
+E(0,'dark','Lights Out',{maps:['BACK'],w:9,cool:80,time:7,tags:['light'],horror:true,say:['WHO FORGOT THE ELECTRICITY BILL?']}),
+E(0,'chase','Runaway 8-Ball',{maps:['BACK'],w:11,cool:60,time:9,tags:['ring'],cost:2,say:['RUN. IT IS ON THE 8.']}),
+E(0,'gamerkanye','Kanye In The Gaming Chair',{maps:['kristoff'],w:1.2,cool:400,time:14,tags:['star','side'],cost:3,say:['HE IS LIVE. HE HAS ONE VIEWER.']}),
+E(0,'concorde','The Concorde Grows',{maps:['kristoff'],w:11,cool:90,time:11,tags:['sky'],not:['towers'],cost:2,say:['SOME ASSEMBLY REQUIRED. 2,083 PIECES.']}),
+E(0,'squeeze','Everybody In The Bedroom',{maps:['kristoff'],w:11,cool:80,time:13,tags:['floor','crowd'],cost:3,people:true,say:['MOM SAID TWO FRIENDS.']}),
+E(0,'pcerror','The Computer Gives Up',{maps:['kristoff'],w:12,cool:60,time:8,tags:['swarm'],say:['HAVE YOU TRIED UNPLUGGING THE 8-BALL?']}),
+E(0,'monitormouth','Mouths On Every Monitor',{maps:['kristoff'],w:9,cool:90,time:11,tags:['mouth'],horror:true,cost:2,say:['FOUR MONITORS. ONE OPINION.']}),
+E(0,'bednoclip','Bedroom Noclip',{maps:['kristoff'],w:9,cool:90,time:10,tags:['light','room'],cost:2,say:['YOUR BEDROOM IS NOW LEVEL 0.']}),
+E(0,'tinycar','Tiny Car On The Desk',{maps:['kristoff'],w:12,cool:50,time:9,tags:['guest'],say:['HE IS LATE FOR WORK. HIS WORK IS SMALL.']})
+];
+const event=id=>EVENTS.find(e=>e.id===id);
+const MAIN=EVENTS.filter(e=>e.n);
+const MEMES=['BRO THINKS HE IS HIM','SKILL ISSUE','NOT THE 7-BALL','+10 AURA','-400 AURA','EMOTIONAL DAMAGE (TO THE CUSHION)','WHO LET HIM COOK','ANGLES?','THIS IS FINE','CERTIFIED POOL MOMENT','BONK','LORE ACCURATE 9-BALL','MY HONEST REACTION','GAME DEV HAS NOT SLEPT','TOUCH CHALK','SIDE QUEST ACCEPTED','WHAT THE GEOMETRY','OUTPLAYED BY FURNITURE','SPONSORED BY NOBODY','404: POCKET NOT FOUND'];
+const COMBOS=['','','DOUBLE KNOCK','TRIPLE RACK','ABSOLUTE QUAD','FIVE? FIVE!','ILLEGAL AMOUNT OF BALLS'];
+const GOOD=['ABSOLUTELY CALCULATED.','THAT WAS ON PURPOSE. SOMEHOW.','GEOMETRY TEACHERS ARE CRYING.','ABSOLUTE CINEMA.'];
+const BAD=['THE CUE BALL HAS LEFT THE MEETING.','WE DO NOT TALK ABOUT THAT SHOT.','THE CUSHION SAYS OW.','IT WAS THE WIND.'];
+const ERRORS=[['pool24z.exe','The 8-ball has stopped responding.','Wait for it'],['Physics Error','Gravity could not be found. Searching the sofa.','Retry'],['Update required','Your cue needs 47 updates. Now is a bad time.','Later'],['Low storage','Not enough space for this much chaos.','Delete System Pocket'],['Warning','A tiger would like to use your table.','Allow once'],['Are you still there?','The balls are getting worried.','Yes'],['Runtime error','Expected: pool. Received: this.','OK'],['Battery low','The 4-ball is at 2%.','Ignore']];
+const SPEECH={
+kanye:['THE TABLE HAS SIX POCKETS. I ASKED FOR SEVEN.','I DO NOT MISS. THE HOLE MOVES.','THIS FELT IS THE GREATEST FELT OF ALL FELT.','I AM THE CUE. I AM ALSO THE BALL.','EVERYBODY CALM DOWN. I AM ABOUT TO BANK THIS.','POOL IS JUST GOLF THAT BELIEVES IN ITSELF.'],
+kanyeMiss:['WHO DESIGNED THIS TABLE? A RECTANGLE? IN THIS YEAR?','THE SHOT WAS PERFECT. THE TABLE WAS NOT READY.'],kanyeHit:['THAT IS ART. FRAME THE POCKET.'],kanyeBye:['I AM LEAVING. THE TABLE KNOWS WHY.'],
+mouth:['OOOH. IS THAT THE 6-BALL? DELICIOUS ANGLE.','HIT IT SOFTLY. OR DO NOT. I AM A MOUTH.','I CAN TASTE YOUR BACKSPIN.','BLUE CHALK. EXCELLENT YEAR.','THAT CUE BALL LOOKS LIKE A MINT.'],
+mouthMiss:['AAAAAH! MY TEETH SAW THAT!','NOOOOO! I BIT MY OWN LIP!'],mouthHit:['MMMMM. CRUNCHY.'],
+court:['OBJECTION! THE 3-BALL IS A MINOR.','OVERRULED. IT TOUCHED THE CUSHION.','THE DEFENSE RESTS. ON THE RAIL.','LET THE RECORD SHOW: HE CLOSED HIS EYES.'],
+verdict:['VERDICT: GUILTY OF EXCESSIVE ENGLISH.','VERDICT: THE SHOT IS LEGAL. THE HAIRCUT IS NOT.','VERDICT: EVERYBODY PAYS FOR PARKING.'],
+entity:['...','IS THIS... BILLIARDS?','I HAVE WAITED 600 MILLION SQUARE MILES FOR THIS.','(it missed)','GOOD GAME.'],
+dq:['ORDER NUMBER 8! ORDER NUMBER 8!','THE MACHINE WORKS. WE ARE AS SURPRISED AS YOU.','UPSIDE DOWN OR IT IS FREE!','THE MACHINE NO LONGER WORKS.']
+};
+return {BACK,BAD,COMBOS,ERRORS,EVENTS,GOOD,LEVELS,MAIN,MEMES,RATE,SPEECH,STAGES,event}});
 def('ui.js',()=>{
 const {h,put,icon,logo,wordmark,preview}=$('dom.js');
 const {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES,START,PAY}=$('data.js');
 const {palette}=$('view.js');
 const {clamp}=$('math.js');
 const {Loader}=$('loading.js');
+const {EVENTS,LEVELS,BACK}=$('chaos/config.js');
 const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
 const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},typeof n==='string'?n:fmt(n)));
 const button=(text,act,o={})=>h('button',{type:'button',...o,class:'btn '+(o.class||''),onclick:act},o.icon?icon(o.icon):null,h('span',{},text));
@@ -2517,8 +2629,16 @@ if(m.locked)return h('div',{class:'tile locked',role:'group','aria-label':`${m.n
 return h('button',{type:'button',class:'tile',data:{id:m.id},onclick:()=>{this.sound.play('click');o.pick(m.id)}},h('div',{class:'pic',html:preview(m.id)}),h('div',{class:'txt'},h('h3',{},m.name),h('p',{},m.line)),best?h('em',{},best):null)}))],{back:o.back});
 }
 setup(o){                                                              // who, and one rack or best of three
-let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head('Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`A win pays $${o.bonus}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
-h('p',{class:'small'},'House rules: ball in hand after a foul. Call only the pocket for the 8.'),h('div',{class:'row end'},button('Rack them up',()=>o.start(rival,best),{class:'main',icon:'play'})))],{back:o.back,focus:false});const m=this.screen.querySelector('.main');if(this.byKeys&&!this.screen.contains(document.activeElement))m.focus()};draw();
+let rival=o.rival,best=o.best;const draw=()=>{this.show('setup',[this.head(o.name||'Normal',o.back),h('div',{class:'panel'},h('h3',{},'Against the computer'),h('div',{class:'pick'},RIVALS.map(r=>h('button',{type:'button',class:'card'+(r.id===rival?' on':''),'aria-pressed':String(r.id===rival),onclick:()=>{rival=r.id;this.sound.play('move');draw();this.screen.querySelector('.card.on').focus()}},h('b',{},r.name),h('span',{},r.line),h('em',{},`A win pays $${o.bonus}`)))),h('h3',{},'How long'),h('div',{class:'seg'},[[1,'One rack'],[3,'Best of three']].map(([n,t])=>h('button',{type:'button',class:n===best?'on':'','aria-pressed':String(n===best),onclick:e=>{best=n;this.sound.play('move');draw();this.screen.querySelector('.seg .on').focus()}},t))),
+o.chaos?[h('h3',{},'Chaos intensity'),this.intensity(o.chaos)]:null,h('p',{class:'small'},o.chaos?'A real match with real rules. The events never take a ball that decides it, and every match can be finished.':'House rules: ball in hand after a foul. Call only the pocket for the 8.'),h('div',{class:'row end'},o.breaks?button('The Break Show: three breaks',o.breaks,{icon:'replay'}):null,button('Rack them up',()=>o.start(rival,best),{class:'main',icon:'play'})))],{back:o.back,focus:false});const m=this.screen.querySelector('.main');if(this.byKeys&&!this.screen.contains(document.activeElement))m.focus()};draw();
+}
+intensity(set){
+const at=()=>LEVELS.reduce((b,l)=>Math.abs(l[0]-set.level)<Math.abs(b[0]-set.level)?l:b),line=h('p',{class:'small lvl','aria-live':'polite'},at()[1]+'.'),seg=h('div',{class:'seg chaosseg',role:'group','aria-label':'Chaos intensity'},LEVELS.map(l=>h('button',{type:'button',class:l===at()?'on':'','aria-pressed':String(l===at()),'aria-label':`${l[0]*100} percent: ${l[1]}`,onclick:e=>{set.level=l[0];this.app.save.write();this.sound.play('move');line.textContent=l[1]+'.';for(const b of seg.children){const on=b===e.currentTarget;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}}},l[0]*100+'%')));return h('div',{class:'intensity'},seg,line);
+}
+remote(o){
+const tile=e=>{const no=o.can(e),off=no==='people'||no==='horror'||no==='map',n=o.seen[e.id]||0;return h('button',{type:'button',class:'ev'+(n?' seen':''),disabled:off,data:{id:e.id},onclick:()=>{this.sound.play('click');o.start(e.id)}},h('i',{},e.n?String(e.n):'+'),h('b',{},e.name),h('span',{},off?(no==='people'?'Background people are off':'Horror effects are off'):e.kind==='shot'?'With the next shot':e.kind==='hold'?'Before the next shot':n?`Seen ${n}×`:'Now'))};
+const back=BACK.includes(o.room),here=EVENTS.filter(e=>e.maps&&(e.maps.includes(o.room)||back&&e.maps.includes('BACK')));
+this.show('remote',[this.head('Chaos Remote',o.back,h('span',{})),h('div',{class:'panel scroll'},h('p',{class:'small'},'Press one and watch. What you start here does not count for achievements.'),this.intensity(o.set),here.length?[h('h3',{},'Only on this map'),h('div',{class:'evs'},here.map(tile))]:null,h('h3',{},'The 33 main events'),h('div',{class:'evs'},EVENTS.filter(e=>e.n).map(tile)),h('h3',{},'All together'),h('div',{class:'evs'},EVENTS.filter(e=>e.id==='dqbrainrot').map(tile)))],{back:o.back});
 }
 head(title,back,extra=null){return h('header',{},back?h('button',{type:'button',class:'round','aria-label':'Back',onclick:()=>{this.sound.play('back');back()}},icon('back')):null,h('h2',{},title),h('div',{class:'gap'}),extra||coins(this.app.save.data.coins))}
 challenges(o){
@@ -2547,7 +2667,7 @@ const area=h('textarea',{rows:5,placeholder:'POOL24Z-1-…','aria-label':'Paste 
 const ok=await this.ask({title:'Load a save',text:'The save in this browser will be replaced. Copy it first if you want to keep it.',body:h('div',{class:'copy'},area,note),buttons:[['Replace my save',true,'main'],['Cancel',false]]});if(!ok)return;
 if(this.app.save.import(area.value)){this.sound.play('coin');this.app.changed('all');this.say('Save loaded.','good')}else{this.sound.play('no');this.ask({title:'That did not work',text:'The text is not a complete save. Nothing was changed.'})}
 }
-pause(o){this.show('pause',h('div',{class:'box'},h('h2',{},'Paused'),h('p',{},o.text||''),h('div',{class:'stack'},button('Resume',o.resume,{class:'main',icon:'play',autofocus:true}),o.settings?button('Settings',o.settings,{icon:'gear'}):null,button('Controls',()=>this.controls(),{icon:'info'}),o.restart?button(o.restartText||'Restart',o.restart,{icon:'replay'}):null,button('Exit',o.exit,{icon:'back'}))),{back:o.resume,cls:'over'})}
+pause(o){this.show('pause',h('div',{class:'box'},h('h2',{},'Paused'),h('p',{},o.text||''),h('div',{class:'stack'},button('Resume',o.resume,{class:'main',icon:'play',autofocus:true}),o.settings?button('Settings',o.settings,{icon:'gear'}):null,(o.extra||[]).map(([t,f,c])=>button(t,f,{icon:c})),button('Controls',()=>this.controls(),{icon:'info'}),o.restart?button(o.restartText||'Restart',o.restart,{icon:'replay'}):null,button('Exit',o.exit,{icon:'back'}))),{back:o.resume,cls:'over'})}
 results(o){
 const rows=o.lines||[];this.show('results',h('div',{class:'box '+(o.tone||'')},o.over?h('p',{class:'over'},o.over):null,h('h2',{},o.title),o.text?h('p',{},o.text):null,o.score?h('div',{class:'score'},o.score):null,
 rows.length?h('table',{class:'pay'},rows.map(l=>h('tr',{},h('th',{},l.text),h('td',{},l.points!==undefined?fmt(l.points):'+'+fmt(l.coins)))),o.total!==undefined?h('tr',{class:'sum'},h('th',{},o.paid===false?'Already paid':'Coins'),h('td',{},coins(o.total))):null):null,
@@ -2571,7 +2691,7 @@ put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)
 set(part,key,fn){const k=JSON.stringify(key);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
 play(s){
 if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
-const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.facts?h('dl',{class:'facts'},c.facts.map(([k,v,b])=>h('div',{},h('dt',{},k),h('dd',{class:b?'hit':''},b?chip(b):null,b&&!v?`Ball ${b}`:v)))):null,c.dots?h('div',{class:'dots'},c.dots.map(d=>h('u',{class:d}))):null])});
+const card=(n,c)=>this.set('c'+n,c,()=>{const e=this.cards[n];e.hidden=!c;if(!c)return;e.className=(n===1?'mid':'card '+(n?'r':'l'))+(c.on?' on':'')+(c.cls?' '+c.cls:'');e.replaceChildren();put(e,[c.name?h('div',{class:'who'},h('b',{},c.name),c.note?h('span',{},c.note):null):null,c.balls?h('div',{class:'chips'},c.balls.map(b=>chip(b[0],{off:b[1]}))):null,c.big!==undefined?h('div',{class:'big'},c.big):null,c.text?h('p',{},c.text):null,c.facts?h('dl',{class:'facts'},c.facts.map(([k,v,b])=>h('div',{},h('dt',{},k),h('dd',{class:b?'hit':''},b?chip(b):null,b&&!v?`Ball ${b}`:v)))):null,c.dots?h('div',{class:'dots',...(c.title?{title:c.title,role:'img','aria-label':c.title}:{})},c.dots.map(d=>h('u',{class:d}))):null])});
 card(0,s.left);card(1,this.flash||s.mid);card(2,s.right);
 this.set('view',[s.view,s.replay,s.pin,s.hide],()=>{for(const k in this.views){this.views[k].classList.toggle('on',s.view===k);this.views[k].setAttribute('aria-pressed',String(s.view===k))}this.replayB.hidden=!s.replay;this.pinB.classList.toggle('on',!!s.pin);this.pinB.setAttribute('aria-pressed',String(!!s.pin));const no=s.hide||[];this.hud.querySelector('.spinbox').hidden=no.includes('spin');this.hud.querySelector('.rcol').hidden=no.includes('power');this.hud.querySelector('.lcol').hidden=no.includes('views')});
 const p=Math.round((s.live??s.power)*100);if(p!==this.shown||this.pulling!==s.pulling){this.shown=p;this.pulling=s.pulling;const t=p/100;this.fill.style.strokeDasharray=`${p} 200`;this.knob.setAttribute('cx',(1-t)**2*56+2*t*(1-t)*6+t*t*56);this.knob.setAttribute('cy',250-240*t);this.pct.textContent=p+'%';this.power.setAttribute('aria-valuenow',p);this.power.classList.toggle('hot',!!s.pulling)}this.lastPower=s.power;
@@ -3150,14 +3270,16 @@ const {payNormal}=$('save.js');
 const {Session}=$('session.js');
 const CUES={rookie:'maple',regular:'rosewood',expert:'carbon'},NAMES={solid:'Solids',stripe:'Stripes'};
 class Normal extends Session{
-constructor(app,{rival='regular',best=1,resume=null}={}){
-super(app,'normal');const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
-const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
+constructor(app,{rival='regular',best=1,resume=null}={},id='normal'){
+super(app,id);const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
+const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:id,rival:r.id,best:this.match.best};
 if(resume&&!next){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
 this.store();this.later(.2,()=>this.turn());
 }
 rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}
-store(){const s=this.app.save;s.data.resume={mode:'normal',match:this.match.save(),balls:this.play.balls()};s.write()}
+payFor(o){return payNormal(o)}
+booked(){}
+store(){const s=this.app.save;s.data.resume={mode:this.id,match:this.match.save(),balls:this.play.balls()};s.write()}
 turn(){
 const m=this.match,y=this.play;this.locked=false;this.rested=null;this.still=null;this.set1=false;
 if(m.offer){if(m.turn===0)this.offer();else{m.choose(false);this.later(.6,()=>{this.say(`${m.names[1]} takes the table as it is, ball in hand.`);this.turn()})}return}
@@ -3177,7 +3299,7 @@ if(p.place){y.put(0,...p.place);this.app.sound.play('tap')}else if(!y.sim.on(0))
 settled(log,shot){
 const m=this.match,y=this.play,who=m.turn,wasBreak=m.breaking,r=m.judge(log,shot.pocket),app=this.app,s=app.save;this.mine=false;for(const b of r.respot)y.put(b,...respot(y.sim,b));if(r.cue&&!y.sim.on(0))y.sim.take(0);
 if(who===0){
-const f=facts(log);app.shotDone&&app.shotDone({log,shot,facts:f,mode:'normal',film:y.films[y.films.length-1],sim:y.sim,down:m.down});
+const f=facts(log);app.shotDone&&app.shotDone({log,shot,facts:f,mode:this.id,film:y.films[y.films.length-1],sim:y.sim,down:m.down});
 if(!r.foul||wasBreak){const mine=f.pots.filter(q=>q.ball!==8&&(m.group[0]===null||(m.group[0]==='solid')===(q.ball<8)));if(mine.length&&!f.scratch){s.data.stats.pots+=mine.length;app.track('pot',mine.length)}const b=f.pots.filter(q=>q.rails.length).length;if(b&&!r.foul)app.track('bank',b)}
 if(m.streak>1)app.track('streak',m.streak);if(m.streak>s.data.best.run)s.data.best.run=m.streak;
 }
@@ -3185,11 +3307,11 @@ app.sound.play(r.win===0?'win':r.win===1?'lose':r.foul?'foul':r.keep&&who===0?'g
 if(r.win>=0){this.later(1.5,()=>this.finish(r));return}this.store();this.later(r.foul?1.15:.55,()=>this.turn());
 }
 finish(r){
-const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,payNormal({balls,won,shots:m.took[0],perfect:m.perfect}));
+const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,this.payFor({balls,won,shots:m.took[0],perfect:m.perfect}));
 if(pay.paid){s.data.stats.racks++;if(won){s.data.stats.wins++;s.data.stats.won[m.rival]++;if(!m.scratches[0])app.track('cleanWin',1);if(m.rival!=='rookie')app.track('winHard',1)}}
-s.data.resume=m.over?null:{mode:'normal',match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
+this.booked(pay);s.data.resume=m.over?null:{mode:this.id,match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
 const names=m.names,score=m.best>1?`${m.wins[0]} : ${m.wins[1]}`:null,B=[];
-if(!m.over)B.push(['Next rack',()=>{app.ui.close();this.nextRack()},'main','play']);else B.push(['Play again',()=>app.start('normal',{rival:m.rival,best:m.best}),'main','replay']);B.push(['Shop',()=>app.leaveTo('shop')],['Home',()=>app.leaveTo('home')]);
+if(!m.over)B.push(['Next rack',()=>{app.ui.close();this.nextRack()},'main','play']);else B.push(['Play again',()=>app.start(this.id,{rival:m.rival,best:m.best}),'main','replay']);B.push(['Shop',()=>app.leaveTo('shop')],['Home',()=>app.leaveTo('home')]);
 app.ui.results({over:m.over&&m.best>1?(m.wins[0]>m.wins[1]?'You win the match':`${names[1]} wins the match`):null,title:won?'You win the rack':`${names[1]} wins the rack`,text:r.line,score,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),tone:won?'won':'',buttons:B});this.done=true;
 }
 nextRack(){this.done=false;this.match.next();this.rack();this.store();this.say(this.match.turn===0?'Your break.':`${this.match.names[1]} breaks.`);this.later(.3,()=>this.turn())}
@@ -3200,7 +3322,7 @@ return {left:card(0),mid:m.best>1?{big:`${m.wins[0]} : ${m.wins[1]}`,text:'Best 
 placed(){this.say('')}
 foot(){return this.brain&&!this.set.fast?[['Play faster',()=>{this.app.save.set('fast',true)},'','next']]:[]}
 pauseInfo(){return {text:'Your match is saved after every shot. You can leave and come back later.',confirm:null,restart:'New match'}}
-restart(){this.app.start('normal',{rival:this.match.rival,best:this.match.best})}
+restart(){this.app.start(this.id,{rival:this.match.rival,best:this.match.best})}
 leave(){this.gone=true;this.brain=null;super.leave()}
 }
 const respotCue=sim=>{sim.put(0,HEAD,0);return [HEAD,0]};
@@ -3705,7 +3827,7 @@ step(){
 const t=performance.now(),dt=Math.min(.5,(t-this.last)/1000);this.last=t;if(this.hidden)return;
 for(const d of this.decks)if(d.id){const was=d.level;d.level=d.level<d.to?Math.min(d.to,d.level+dt*d.speed):Math.max(d.to,d.level-dt*d.speed);if(!d.g||was!==d.level)d.apply();if(!d.to&&!d.level)d.stop()}
 const d=this.deck,e=d.el;if(!this.paused&&d.id&&d.to&&e&&e.duration&&!e.paused&&e.duration-e.currentTime<FADE+.1)this.ended(d);
-const want=this.ducked&&!this.loading?.62:1;this.duck+=clamp(want-this.duck,-dt*1.2,dt*1.2);if(this.duckG)this.duckG.gain.setTargetAtTime(this.duck*(this.reversed?0:1),this.s.ctx.currentTime,.05);
+const want=(this.ducked&&!this.loading?.62:1)*(this.softT>t&&!this.loading?this.softK:1);this.duck+=clamp(want-this.duck,-dt*1.2,dt*1.2);if(this.duckG)this.duckG.gain.setTargetAtTime(this.duck*(this.reversed?0:1),this.s.ctx.currentTime,.05);
 this.idle+=dt;this.sleepy(dt);if(this.hold>0&&(this.hold-=dt)<=0){this.hold=0;this.s.quiet(false,.5)}
 if(this.target==='idk'&&d.ready&&!this.paused){this.idkT=(this.idkT||0)+dt;if(!this.heard){this.app.more.heard.idk=true;this.app.save.write();this.onchange()}if(this.idkT>7&&!this.told){this.told=true;this.app.achieve&&this.app.achieve('shopmusic')}}
 }
@@ -3713,6 +3835,7 @@ ended(d){
 if(this.loading||this.o.mode==='auto'||this.o.repeat==='one'){this.pick(d.id,{again:true});return}if(this.o.repeat==='off'&&!this.o.shuffle){const l=this.list;if(l[l.length-1].id===d.id){d.to=0;this.target=null;this.place&&(this.over=true);this.onchange();return}}const id=this.step1(1);this.o.track=id;this.at[id]=0;this.pick(id);
 }
 aiming(on){this.ducked=on}
+soft(k,sec=.5){this.softK=k;this.softT=performance.now()+sec*1000}
 sleep(on){this.hidden=on;if(on)for(const d of this.decks)d.el&&d.el.pause();else{this.last=performance.now();if(!this.paused)for(const d of this.decks)if(d.id&&d.to)this.resume(d)}}
 levels(){for(const d of this.decks)if(d.id&&!d.g)d.apply()}
 get clean(){return this.app.more.audio.clean}
@@ -4828,31 +4951,31 @@ enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clea
 welcome(){this.radio.go('menu');this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
 home(){
 this.sound.quiet(false);this.radio.go('menu');if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
-if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
+if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.match?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=l.mode==='breaks'?{name:'The Break Show'}:MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
 this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
 }
 point(id){this.stage&&this.stage.point&&this.stage.point(id)}
-modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'?this.setup():this.start(id)})}
-setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
+modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'||id==='china'?this.setup(id):this.start(id)})}
+setup(id='normal'){const l=this.data.last&&this.data.last.rival?this.data.last:{},c=id==='china';this.ui.setup({name:c?'China Mode':'Normal',rival:l.rival||'regular',best:l.best||1,bonus:PAY[id].win,back:()=>this.modes(),start:(rival,best)=>this.start(id,{rival,best}),chaos:c?this.more.chaos:null,breaks:c?()=>this.start('breaks'):null})}
 async leaveTo(where){
 if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
 if(where==='maps'){const {Maps}=await Promise.resolve($('mapmenu.js'));this.radio.go('shop');this.enter(()=>new Maps(this));this.stage.open()}else if(where==='shop'||where==='locker'){const {Shop}=await Promise.resolve($('shop.js'));this.radio.go('shop');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await Promise.resolve($('book.js'));new Book(this).open()}
 }
 async start(mode,o={}){
-const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
-if(!o.resume){this.data.resume=null}const name=(MODES.find(x=>x.id===mode)||{}).name;let m=null;
+const r=this.data.resume,nameOf=id=>id==='breaks'?'The Break Show':(MODES.find(m=>m.id===id)||{}).name;if(r&&!o.resume&&!o.force){const n=nameOf(r.mode);const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
+if(!o.resume){this.data.resume=null}const name=nameOf(mode);let m=null;
 this.ui.cineHold=true;try{this.ui.cinema(name);this.ui.loading('The room: '+(ITEMS.rooms.find(r=>r.id===this.gear.room)||{}).name,.1);await this.dress(this.gear);this.ui.close();this.bits.clear();this.ui.loading(name,.55);m=await this.modeOf(mode);if(m&&m.prepare)await m.prepare(this);this.ui.loading(name,.95)}finally{this.ui.cineHold=false}
 if(!m){this.ui.loaded();this.home();return}
 try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
 catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
 this.ui.hud.inert=false;this.layout();this.radio.go(mode);this.ui.loaded();
 }
-async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await Promise.resolve($('crazy.js'))).Crazy;if(mode==='practice')return (await Promise.resolve($('practice.js'))).Practice;if(mode==='tutorial')return (await Promise.resolve($('lessons.js'))).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
+async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await Promise.resolve($('crazy.js'))).Crazy;if(mode==='practice')return (await Promise.resolve($('practice.js'))).Practice;if(mode==='tutorial')return (await Promise.resolve($('lessons.js'))).Lessons;if(mode==='china'){const m=await this.fetchPart('chaos/mayhem','Inviting everybody');return m&&m.Mayhem}if(mode==='breaks'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
 resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
 pause(then=''){
 const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
 const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
-const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
+const show=()=>this.ui.pause({text:i.text,resume,extra:(i.extra||[]).map(([t,f,c])=>[t,()=>f({resume,back:show}),c]),settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
 }
 act(name,v){const s=this.stage;s&&s.act&&s.act(name,v)}
 say(text,tone,t){this.ui.say(text,tone,t)}

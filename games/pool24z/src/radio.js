@@ -103,7 +103,7 @@ export class Radio{
     const t=performance.now(),dt=Math.min(.5,(t-this.last)/1000);this.last=t;if(this.hidden)return;
     for(const d of this.decks)if(d.id){const was=d.level;d.level=d.level<d.to?Math.min(d.to,d.level+dt*d.speed):Math.max(d.to,d.level-dt*d.speed);if(!d.g||was!==d.level)d.apply();if(!d.to&&!d.level)d.stop()}
     const d=this.deck,e=d.el;if(!this.paused&&d.id&&d.to&&e&&e.duration&&!e.paused&&e.duration-e.currentTime<FADE+.1)this.ended(d);
-    const want=this.ducked&&!this.loading?.62:1;this.duck+=clamp(want-this.duck,-dt*1.2,dt*1.2);if(this.duckG)this.duckG.gain.setTargetAtTime(this.duck*(this.reversed?0:1),this.s.ctx.currentTime,.05);
+    const want=(this.ducked&&!this.loading?.62:1)*(this.softT>t&&!this.loading?this.softK:1);this.duck+=clamp(want-this.duck,-dt*1.2,dt*1.2);if(this.duckG)this.duckG.gain.setTargetAtTime(this.duck*(this.reversed?0:1),this.s.ctx.currentTime,.05);
     this.idle+=dt;this.sleepy(dt);if(this.hold>0&&(this.hold-=dt)<=0){this.hold=0;this.s.quiet(false,.5)}
     if(this.target==='idk'&&d.ready&&!this.paused){this.idkT=(this.idkT||0)+dt;if(!this.heard){this.app.more.heard.idk=true;this.app.save.write();this.onchange()}if(this.idkT>7&&!this.told){this.told=true;this.app.achieve&&this.app.achieve('shopmusic')}}
   }
@@ -112,6 +112,8 @@ export class Radio{
     if(this.loading||this.o.mode==='auto'||this.o.repeat==='one'){this.pick(d.id,{again:true});return}if(this.o.repeat==='off'&&!this.o.shuffle){const l=this.list;if(l[l.length-1].id===d.id){d.to=0;this.target=null;this.place&&(this.over=true);this.onchange();return}}const id=this.step1(1);this.o.track=id;this.at[id]=0;this.pick(id);
   }
   aiming(on){this.ducked=on}
+  // Something else makes music for a moment: softer until so many seconds from now
+  soft(k,sec=.5){this.softK=k;this.softT=performance.now()+sec*1000}
   sleep(on){this.hidden=on;if(on)for(const d of this.decks)d.el&&d.el.pause();else{this.last=performance.now();if(!this.paused)for(const d of this.decks)if(d.id&&d.to)this.resume(d)}}
   levels(){for(const d of this.decks)if(d.id&&!d.g)d.apply()}
 

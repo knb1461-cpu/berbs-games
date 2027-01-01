@@ -10,7 +10,7 @@ export const back=(yaw,pitch)=>[Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Ma
 const top=(yaw,pitch)=>[-Math.sin(pitch)*Math.sin(yaw),Math.cos(pitch),-Math.sin(pitch)*Math.cos(yaw)];
 
 export class Camera{
-  constructor(){this.now=null;this.goal={t:[0,0,0],yaw:.3,pitch:.6,dist:3,fov:deg(38)};this.speed=5;this.w=1280;this.h=720;this.area=[0,0,0,0];this.kick=0;this.time=0;this.motion=true;this.shakes=true;this.sx=this.sy=0;this.o={eye:[0,0,0],at:[0,0,0],up:[0,1,0],fov:1,shift:[0,0]}}
+  constructor(){this.now=null;this.goal={t:[0,0,0],yaw:.3,pitch:.6,dist:3,fov:deg(38)};this.speed=5;this.w=1280;this.h=720;this.area=[0,0,0,0];this.kick=0;this.rumble=0;this.time=0;this.motion=true;this.shakes=true;this.sx=this.sy=0;this.o={eye:[0,0,0],at:[0,0,0],up:[0,1,0],fov:1,shift:[0,0]}}
   // area: how much of the window the buttons need: left, top, right, bottom
   size(w,h,area=this.area){this.w=w;this.h=h;this.area=area}
   get aspect(){return this.w/this.h}
@@ -21,7 +21,7 @@ export class Camera{
   step(dt){
     this.time+=dt;const n=this.now,g=this.goal,k=this.motion?1-Math.exp(-this.speed*dt):1;if(!n)return;
     for(let i=0;i<3;i++)n.t[i]=mix(n.t[i],g.t[i],k);n.yaw+=wrap(g.yaw-n.yaw)*k;n.pitch=mix(n.pitch,g.pitch,k);n.dist=mix(n.dist,g.dist,k);n.fov=mix(n.fov,g.fov,k);n.whole=mix(n.whole||0,g.whole||0,k);n.cap=mix(n.cap||0,g.cap||0,k);
-    const [l,t,r,b]=g.area||this.area;this.sx=mix(this.sx,-(l-r)/this.w-(g.sx||0),k);this.sy=mix(this.sy,(t-b)/this.h-(g.sy||0),k);this.kick*=Math.exp(-7*dt);
+    const [l,t,r,b]=g.area||this.area;this.sx=mix(this.sx,-(l-r)/this.w-(g.sx||0),k);this.sy=mix(this.sy,(t-b)/this.h-(g.sy||0),k);this.kick*=Math.exp(-7*dt);this.rumble*=Math.exp(-2.6*dt);
   }
   // What the painter needs. walls: two corners of the box in which the camera stays, and [from x, from z, to x, to z] for a low camera,
   // which has to stay in front of the furniture. The higher it stands, the more room it gets, so the distance never jumps. A camera that
@@ -29,7 +29,7 @@ export class Camera{
   // Closer than planned it sees wider instead. A table that should be seen as a whole (whole: 0 to 1) then keeps its frame in the picture,
   // although its near side has grown. cap: 1 divided by how far away it may be, 0 for as far as it likes.
   out(walls=null){
-    const n=this.now,o=this.o,b=back(n.yaw,n.pitch),u=top(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012:0;let d=n.cap?Math.min(n.dist,1/n.cap):n.dist,r=Math.tan(n.fov/2),sx=this.sx,sy=this.sy;
+    const n=this.now,o=this.o,b=back(n.yaw,n.pitch),u=top(n.yaw,n.pitch),q=this.shakes&&this.motion?this.kick*.012+this.rumble*.034:0;let d=n.cap?Math.min(n.dist,1/n.cap):n.dist,r=Math.tan(n.fov/2),sx=this.sx,sy=this.sy;
     if(walls){
       const low=walls[2],s=smooth(.3,.5,n.pitch);
       for(let i=0;i<3;i++)if(b[i]){

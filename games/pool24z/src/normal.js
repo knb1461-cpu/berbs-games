@@ -10,14 +10,17 @@ import {Session} from './session.js';
 
 const CUES={rookie:'maple',regular:'rosewood',expert:'carbon'},NAMES={solid:'Solids',stripe:'Stripes'};
 export class Normal extends Session{
-  constructor(app,{rival='regular',best=1,resume=null}={}){
-    super(app,'normal');const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
-    const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:'normal',rival:r.id,best:this.match.best};
+  // id: 'normal', or the mode that plays by the same rules (chaos/mayhem.js)
+  constructor(app,{rival='regular',best=1,resume=null}={},id='normal'){
+    super(app,id);const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
+    const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:id,rival:r.id,best:this.match.best};
     if(resume&&!next){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
     this.store();this.later(.2,()=>this.turn());
   }
   rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}
-  store(){const s=this.app.save;s.data.resume={mode:'normal',match:this.match.save(),balls:this.play.balls()};s.write()}
+  payFor(o){return payNormal(o)}
+  booked(){}
+  store(){const s=this.app.save;s.data.resume={mode:this.id,match:this.match.save(),balls:this.play.balls()};s.write()}
   turn(){
     const m=this.match,y=this.play;this.locked=false;this.rested=null;this.still=null;this.set1=false;
     if(m.offer){if(m.turn===0)this.offer();else{m.choose(false);this.later(.6,()=>{this.say(`${m.names[1]} takes the table as it is, ball in hand.`);this.turn()})}return}
@@ -37,7 +40,7 @@ export class Normal extends Session{
   settled(log,shot){
     const m=this.match,y=this.play,who=m.turn,wasBreak=m.breaking,r=m.judge(log,shot.pocket),app=this.app,s=app.save;this.mine=false;for(const b of r.respot)y.put(b,...respot(y.sim,b));if(r.cue&&!y.sim.on(0))y.sim.take(0);
     if(who===0){
-      const f=facts(log);app.shotDone&&app.shotDone({log,shot,facts:f,mode:'normal',film:y.films[y.films.length-1],sim:y.sim,down:m.down});
+      const f=facts(log);app.shotDone&&app.shotDone({log,shot,facts:f,mode:this.id,film:y.films[y.films.length-1],sim:y.sim,down:m.down});
       if(!r.foul||wasBreak){const mine=f.pots.filter(q=>q.ball!==8&&(m.group[0]===null||(m.group[0]==='solid')===(q.ball<8)));if(mine.length&&!f.scratch){s.data.stats.pots+=mine.length;app.track('pot',mine.length)}const b=f.pots.filter(q=>q.rails.length).length;if(b&&!r.foul)app.track('bank',b)}
       if(m.streak>1)app.track('streak',m.streak);if(m.streak>s.data.best.run)s.data.best.run=m.streak;
     }
@@ -45,11 +48,11 @@ export class Normal extends Session{
     if(r.win>=0){this.later(1.5,()=>this.finish(r));return}this.store();this.later(r.foul?1.15:.55,()=>this.turn());
   }
   finish(r){
-    const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,payNormal({balls,won,shots:m.took[0],perfect:m.perfect}));
+    const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,this.payFor({balls,won,shots:m.took[0],perfect:m.perfect}));
     if(pay.paid){s.data.stats.racks++;if(won){s.data.stats.wins++;s.data.stats.won[m.rival]++;if(!m.scratches[0])app.track('cleanWin',1);if(m.rival!=='rookie')app.track('winHard',1)}}
-    s.data.resume=m.over?null:{mode:'normal',match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
+    this.booked(pay);s.data.resume=m.over?null:{mode:this.id,match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
     const names=m.names,score=m.best>1?`${m.wins[0]} : ${m.wins[1]}`:null,B=[];
-    if(!m.over)B.push(['Next rack',()=>{app.ui.close();this.nextRack()},'main','play']);else B.push(['Play again',()=>app.start('normal',{rival:m.rival,best:m.best}),'main','replay']);B.push(['Shop',()=>app.leaveTo('shop')],['Home',()=>app.leaveTo('home')]);
+    if(!m.over)B.push(['Next rack',()=>{app.ui.close();this.nextRack()},'main','play']);else B.push(['Play again',()=>app.start(this.id,{rival:m.rival,best:m.best}),'main','replay']);B.push(['Shop',()=>app.leaveTo('shop')],['Home',()=>app.leaveTo('home')]);
     app.ui.results({over:m.over&&m.best>1?(m.wins[0]>m.wins[1]?'You win the match':`${names[1]} wins the match`):null,title:won?'You win the rack':`${names[1]} wins the rack`,text:r.line,score,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),tone:won?'won':'',buttons:B});this.done=true;
   }
   nextRack(){this.done=false;this.match.next();this.rack();this.store();this.say(this.match.turn===0?'Your break.':`${this.match.names[1]} breaks.`);this.later(.3,()=>this.turn())}
@@ -60,7 +63,7 @@ export class Normal extends Session{
   placed(){this.say('')}
   foot(){return this.brain&&!this.set.fast?[['Play faster',()=>{this.app.save.set('fast',true)},'','next']]:[]}
   pauseInfo(){return {text:'Your match is saved after every shot. You can leave and come back later.',confirm:null,restart:'New match'}}
-  restart(){this.app.start('normal',{rival:this.match.rival,best:this.match.best})}
+  restart(){this.app.start(this.id,{rival:this.match.rival,best:this.match.best})}
   leave(){this.gone=true;this.brain=null;super.leave()}
 }
 const respotCue=sim=>{sim.put(0,HEAD,0);return [HEAD,0]};

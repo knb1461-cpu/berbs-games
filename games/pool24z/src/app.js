@@ -106,26 +106,26 @@ export class App{
   welcome(){this.radio.go('menu');this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
   home(){
     this.sound.quiet(false);this.radio.go('menu');if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
-    if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.mode==='normal'?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
+    if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.match?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=l.mode==='breaks'?{name:'The Break Show'}:MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
     this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
   }
   point(id){this.stage&&this.stage.point&&this.stage.point(id)}
-  modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'?this.setup():this.start(id)})}
-  setup(){const l=this.data.last&&this.data.last.rival?this.data.last:{};this.ui.setup({rival:l.rival||'regular',best:l.best||1,bonus:PAY.normal.win,back:()=>this.modes(),start:(rival,best)=>this.start('normal',{rival,best})})}
+  modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'||id==='china'?this.setup(id):this.start(id)})}
+  setup(id='normal'){const l=this.data.last&&this.data.last.rival?this.data.last:{},c=id==='china';this.ui.setup({name:c?'China Mode':'Normal',rival:l.rival||'regular',best:l.best||1,bonus:PAY[id].win,back:()=>this.modes(),start:(rival,best)=>this.start(id,{rival,best}),chaos:c?this.more.chaos:null,breaks:c?()=>this.start('breaks'):null})}
   async leaveTo(where){
     if(where==='home'){this.home();return}if(!(this.stage instanceof Title)&&this.stage)this.home();
     if(where==='maps'){const {Maps}=await import('./mapmenu.js');this.radio.go('shop');this.enter(()=>new Maps(this));this.stage.open()}else if(where==='shop'||where==='locker'){const {Shop}=await import('./shop.js');this.radio.go('shop');this.enter(()=>new Shop(this,where));this.stage.open()}else if(where==='secrets'){const {Book}=await import('./book.js');new Book(this).open()}
   }
   async start(mode,o={}){
-    const r=this.data.resume;if(r&&!o.resume&&!o.force){const n=MODES.find(m=>m.id===r.mode)?.name;const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
-    if(!o.resume){this.data.resume=null}const name=(MODES.find(x=>x.id===mode)||{}).name;let m=null;
+    const r=this.data.resume,nameOf=id=>id==='breaks'?'The Break Show':(MODES.find(m=>m.id===id)||{}).name;if(r&&!o.resume&&!o.force){const n=nameOf(r.mode);const ok=await this.ui.ask({title:'You have a game waiting',text:`A game of ${n} is still open. If you start something new, it is gone.`,buttons:[['Start new',true,'main'],['Continue the old one',null],['Cancel',false]],escape:false});if(ok===null){this.resume();return}if(!ok)return}
+    if(!o.resume){this.data.resume=null}const name=nameOf(mode);let m=null;
     this.ui.cineHold=true;try{this.ui.cinema(name);this.ui.loading('The room: '+(ITEMS.rooms.find(r=>r.id===this.gear.room)||{}).name,.1);await this.dress(this.gear);this.ui.close();this.bits.clear();this.ui.loading(name,.55);m=await this.modeOf(mode);if(m&&m.prepare)await m.prepare(this);this.ui.loading(name,.95)}finally{this.ui.cineHold=false}
     if(!m){this.ui.loaded();this.home();return}
     try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
     catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
     this.ui.hud.inert=false;this.layout();this.radio.go(mode);this.ui.loaded();
   }
-  async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
+  async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('chaos/mayhem','Inviting everybody');return m&&m.Mayhem}if(mode==='breaks'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
   resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
 
   // ── pause ──
@@ -133,7 +133,7 @@ export class App{
   pause(then=''){
     const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
     const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
-    const show=()=>this.ui.pause({text:i.text,resume,settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
+    const show=()=>this.ui.pause({text:i.text,resume,extra:(i.extra||[]).map(([t,f,c])=>[t,()=>f({resume,back:show}),c]),settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
   }
 
   // Buttons at the edge of the screen: the running stage decides
