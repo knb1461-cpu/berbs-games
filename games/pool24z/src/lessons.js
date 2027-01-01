@@ -54,7 +54,7 @@ export class Lessons extends Session{
   reward(){
     const app=this.app,s=app.save,pay=s.pay('tutorial',[{text:'All lessons',coins:PAY.tutorial}]);s.data.lessonsPaid=true;s.give('cues','chalkblue');s.write();this.done=true;this.say('');this.ui.play(this.hud());app.sound.play('coin');
     let worn=false;const wear=h('button',{type:'button',class:'btn',onclick:e=>{if(worn)return;worn=s.equip('cues','chalkblue');app.sound.play('buy');e.currentTarget.lastChild.textContent='In your hand';e.currentTarget.disabled=true}},icon('locker'),h('span',{},'Use the new cue'));
-    app.ui.results({over:'All eight lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Locker.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
+    app.ui.results({over:'All eight lessons',title:'You can play',text:'The Chalk Blue cue is yours. It waits in the Inventory.',lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),extra:h('div',{class:'row'},wear),buttons:[['Play my first match',()=>this.match(),'main','play'],['Home',()=>app.leaveTo('home')]]});
   }
 
   // ── somebody shows it ──
@@ -89,7 +89,7 @@ export class Lessons extends Session{
         h('b',{},L.name),h('p',{role:'status'},this.over?'Done. Go on, or play it once more.':typeof q.text==='function'?q.text(id=>this.app.keys.label(id)):q.text),can?h('button',{type:'button',class:'btn',data:{k:'show'},disabled:!!this.ghosts,title:'See how it is done (Shift + H)',onclick:e=>{b(e);this.showMe()}},icon('eye'),h('span',{},'Show me')):null]);
       if(was){const e=this.bar.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}this.resize();
     });
-    const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;return o;
+    const o=super.hud(),g=this.ghosts;if(g){o.side=g.cmd.side;o.up=g.cmd.up;o.power=g.cmd.power;o.shoot=false;o.foot=[]}o.hint=this.over?null:q.spinHint??null;if(q.watch)o.replay=false;o.hide=[...(o.hide||[]),'strip'];o.hints=null;return o;
   }
   cards(){return {left:null,mid:null,right:null}}
   foot(){if(!this.over||this.done)return [];const k=this.later1();return [k>=0?['Next lesson',()=>this.go(),'main','next']:['Play a match',()=>this.match(),'main','play'],['Once more',()=>this.open(this.n),'','replay']]}

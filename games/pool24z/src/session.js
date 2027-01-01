@@ -57,7 +57,7 @@ export class Session{
     const y=this.play;if(this.reel){this.reel.hover&&this.reel.hover(p);return}if(this.paused||!this.mine)return;if(this.over&&this.over(p))return;
     if(y.phase==='place'&&!this.set1){const q=this.spotAt(p);if(q)y.move(q[0],q[1]);return}
     if(y.phase!=='aim'||this.locked||this.onlyKeys)return;if(this.still){if(Math.hypot(p.x-this.still[0],p.y-this.still[1])<9)return;this.still=null}
-    this.steer(p,p.shift?.2:1);clearTimeout(this.restT);this.restT=setTimeout(()=>{if(this.play.phase==='aim')this.rested=this.play.angle},170);
+    this.app.pointed++;this.steer(p,p.shift?.2:1);clearTimeout(this.restT);this.restT=setTimeout(()=>{if(this.play.phase==='aim')this.rested=this.play.angle},170);
   }
   // Somebody who plays with the keyboard alone: the pointer never moves the aim
   get onlyKeys(){return this.app.more.controls.preset==='keyboard'}
@@ -141,7 +141,7 @@ export class Session{
     const y=this.play;if(this.reel&&name!=='pause'){this.reel.act&&this.reel.act(name,v);return}
     if(name==='view'){this.app.save.set('camera',v);this.yaw=this.pitch=0}else if(name==='zoom')this.zoom=clamp(this.zoom*v,.75,2.6);
     else if(name==='pause')this.app.pause();else if(name==='replay')this.openReel();else if(name==='pin'){y.pin=!y.pin;this.say(y.pin?'The spin stays after the shot.':'The spin goes back to the middle after the shot.','',2)}
-    else if(name==='spin'){if(this.mine)y.spin(v[0],v[1])}else if(name==='power')y.power=v;else if(name==='shoot'){if(this.mine)y.shoot()}
+    else if(name==='spin'){if(this.mine)y.spin(v[0],v[1])}else if(name==='lean'){if(this.mine&&y.phase==='aim')y.lean(y.tilt+v)}else if(name==='power')y.power=v;else if(name==='shoot'){if(this.mine)y.shoot()}
     else if(name==='confirm'){if(y.confirm()){this.set1=false;this.app.sound.play('tap');this.placed&&this.placed()}else this.say('The cue ball does not fit there.','foul',2)}
     else if(name==='rest'){if(this.rested!==null&&y.phase==='aim'&&!this.locked){y.angle=this.rested;this.hold()}}
   }
@@ -153,6 +153,7 @@ export class Session{
     const y=this.play,c=this.app.cam,s=y.sim,k=this.camera,o={x:s.on(0)||s.state[0]===3?s.x[0]:y.spot[0],z:s.on(0)||s.state[0]===3?s.z[0]:y.spot[1],angle:y.angle,zoom:this.zoom,yaw:this.yaw,pitch:this.pitch};
     if(y.phase==='place')return viewGoal(c,k==='wide'?'wide':'top',{...o,zoom:1});
     if(k==='cue'&&(!this.mine||y.phase==='roll'||y.phase==='off')){if(!this.mine)return viewGoal(c,'wide',{...o,zoom:Math.min(1.1,this.zoom)});return watchGoal(c,y.angle,{yaw:this.yaw})}
+    if(k==='cue')o.pitch+=y.tilt*.92;                                    // a raised cue: the camera stays above it
     if(k==='wide'&&(y.phase==='roll'||y.phase==='off'))o.x=o.z=0;if(k==='top'&&y.phase==='roll'){o.x=o.z=0}return viewGoal(c,k,o);
   }
   speed(){const y=this.play;return y.phase==='roll'?1.7:this.held&&this.held.kind==='orbit'?14:this.camera==='cue'&&y.aiming?11:4.2}
@@ -163,9 +164,16 @@ export class Session{
   }
   // The little numbers beside the balls
   labels(sim,at){const all=this.set.numbers||this.app.more.access.marks,one=this.sel>0?this.sel:0;if(!all&&!one){if(this.hadTags){this.ui.numbers([]);this.hadTags=false}return}this.hadTags=true;const v=this.app.view,l=[],p=[0,0,0];for(let i=1;i<16;i++)if(sim.on(i)&&(all||i===one)){at(i,p);const s=v.spot(p[0],p[1]+sim.r[i]*1.1,p[2]);if(s[2]>0)l.push({id:i,x:s[0]+13,y:s[1]-11,on:i===one})}this.ui.numbers(l)}
+  // What the keys do right now, for the line at the lower edge: [[actions], word]
+  hints(){
+    const y=this.play,p=y.phase;if(!this.mine)return p==='roll'||p==='off'||p==='show'?[[['view'],'camera'],[['overhead'],'from above'],[['camLeft','camRight'],'turn'],[['pause'],'pause']]:null;
+    if(p==='place')return [[['aimLeft','aimRight','powerUp','powerDown'],'move the cue ball'],[['shootBar'],'put it down'],[['fine'],'small steps']];if(p==='pull')return [[['pause'],'cancel']];
+    if(p==='aim')return [[['aimLeft','aimRight'],'aim'],[['powerUp','powerDown'],'power'],[['shoot'],'hold and let go'],[['next'],y.call?'pocket':'next ball'],[['tiltUp','tiltDown'],'raise the cue'],[['inspect'],'balls'],[['help'],'all keys']];return p==='roll'?[[['view'],'camera'],[['overhead'],'from above']]:null;
+  }
+  get modeName(){return {normal:'Normal',crazy:'Crazy',china:'China Mode',breaks:'The Break Show',practice:'Practice',tutorial:'Tutorial'}[this.id]||''}
   hud(){
     const y=this.play,f=[...(this.foot?this.foot():[])];if(this.mine&&y.phase==='place')f.unshift(['Place the cue ball here',()=>this.act('confirm'),'main','check']);else if(this.mine&&y.phase==='aim'&&y.hand&&!this.noMove)f.push(['Move the cue ball',()=>{this.set1=false;y.pick()},'','hand']);
-    return {...this.cards(),view:this.camera,power:y.power,live:y.phase==='pull'||y.phase==='show'?y.pulled:undefined,pulling:y.phase==='pull',side:y.side,up:y.up,tilt:y.tilt,pin:y.pin,time:this.began,sel:this.sel,balls:this.looking?[...Array(15).keys()].map(i=>[i+1,!y.sim.on(i+1),this.mayHit(i+1)]):null,left:[...Array(15).keys()].filter(i=>y.sim.on(i+1)).length,shoot:this.mine&&y.phase==='aim',replay:y.films.length>0&&(y.phase==='aim'||y.phase==='place'||y.phase==='off'),foot:f};
+    return {...this.cards(),view:this.camera,power:y.power,live:y.phase==='pull'||y.phase==='show'?y.pulled:undefined,pulling:y.phase==='pull',side:y.side,up:y.up,tilt:y.tilt,pin:y.pin,time:this.began,mode:this.modeName,sel:this.sel,ok:this.sel>0&&this.mayHit(this.sel),hints:this.app.more.controls.hints?this.hints():null,balls:this.looking?[...Array(15).keys()].map(i=>[i+1,!y.sim.on(i+1),this.mayHit(i+1)]):null,rest:[...Array(15).keys()].filter(i=>y.sim.on(i+1)).length,shoot:this.mine&&y.phase==='aim',replay:y.films.length>0&&(y.phase==='aim'||y.phase==='place'||y.phase==='off'),foot:f};
   }
 
   // ── replay ──

@@ -18,11 +18,13 @@ import {Keys} from './keys.js';
 import {Decor,frameOf} from './gear.js';
 import {Radio} from './radio.js';
 import {RadioView} from './radioui.js';
+import {Progress} from './progress.js';
+import {Menus} from './menus.js';
 import * as bay from './rooms/bay.js';
 
 export class App{
   constructor(canvas,root,o={}){
-    this.canvas=canvas;this.o=o;let store=null;try{store=window.localStorage}catch{}
+    this.canvas=canvas;this.o=o;this.pointed=0;let store=null;try{store=window.localStorage}catch{}
     this.save=new Save(store);this.sound=new Sound(this.save.data.settings,()=>this.more.audio);this.ui=new UI(this,root);this.sound.oncaption=t=>this.ui.caption(t);this.save.onblocked=()=>this.ui.say('This browser stopped saving. Your progress lasts until you close the page. Settings can copy it.','foul',8);
     this.cam=new Camera();this.bits=new Bits();this.stage=null;this.hearer=null;this.paused=false;this.slow=[];this.watchers=[];
     this.keys=new Keys(()=>this.more.controls,()=>this.save.write());
@@ -37,12 +39,12 @@ export class App{
     this.ui.loading('The graphics',.18);await new Promise(r=>setTimeout(r,0));try{this.view=new View(this.canvas)}catch(e){this.noPicture(e);return false}
     this.decor=this.view.decor=new Decor(this);if(this.save.from==='new'&&matchMedia('(prefers-reduced-motion:reduce)').matches)this.data.settings.motion=false;
     this.view.gpu.onlost=()=>{this.ui.loading('The graphics card needs a moment',.5);this.lostT=setTimeout(()=>this.noPicture(new Error('context-lost')),9000)};const back=this.view.gpu.onback;this.view.gpu.onback=()=>{clearTimeout(this.lostT);back&&back();this.ui.loaded()};
-    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.pickQuality();this.settings();this.ui.loading('Your save and your things',.42);
+    this.play=new Play(this);this.hands=new Hands(this,this.canvas);this.secrets=new Secrets(this);this.progress=new Progress(this);this.menus=new Menus(this);const shot=this.shotDone;this.shotDone=q=>{shot(q);this.progress.shot(q)};this.progress.check(true);this.pickQuality();this.settings();this.ui.loading('Your save and your things',.42);
     addEventListener('resize',()=>this.layout());document.addEventListener('fullscreenchange',()=>this.layout());document.addEventListener('visibilitychange',()=>this.hidden(document.hidden));
     addEventListener('storage',e=>{if(e.key&&e.key.startsWith('pool24z.save'))this.save.refresh()});addEventListener('pointerdown',()=>this.sound.unlock(),true);
     this.ui.loading('The room: '+(ITEMS.rooms.find(r=>r.id===this.gear.room)||{}).name,.55);await new Promise(r=>setTimeout(r,0));await this.dress(this.gear);this.layout();this.ui.loading('Ready',1);
     this.last=performance.now();this.loop=t=>{this.frame(t);if(!this.stop)requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop);
-    if(!this.data.welcomed)this.welcome();else this.home();this.ui.loaded();setTimeout(()=>this.view.gpu.lost||this.view.early(),1500);return true;
+    if(!this.data.welcomed)this.welcome();else{this.home();this.daily()}this.ui.loaded();setTimeout(()=>this.view.gpu.lost||this.view.early(),1500);return true;
   }
   noPicture(e){
     this.stop=true;this.ui.loaded();const lost=e&&e.message==='context-lost';this.ui.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(72)}),h('h2',{},'No 3D picture'),h('p',{},lost?'The graphics card stopped answering. Your save is safe.':'pool24z needs WebGL 2, and this browser does not offer it right now.'),h('ul',{class:'small'},['Update the browser, then try again.','In the browser settings, switch on “graphics acceleration” and restart the browser.','Close other tabs with games or videos.'].map(t=>h('li',{},t))),h('div',{class:'row end'},button('Try again',()=>location.reload(),{class:'main'}))));
@@ -103,11 +105,11 @@ export class App{
   // ── where to ──
   // make: a stage, or a function that makes one. The old stage tidies up first. Otherwise it would switch off what the new one has just set.
   enter(make){if(this.stage&&this.stage.leave)this.stage.leave();this.secrets.clear();this.stage=null;this.stage=typeof make==='function'?make():make;this.paused=false;this.layout()}
-  welcome(){this.radio.go('menu');this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
+  welcome(){this.radio.go('menu');this.enter(()=>new Title(this));this.ui.hideHud();const go=()=>{this.data.welcomed=true;this.more.login.day=this.save.day();this.more.login.n=1;if(!this.more.welcome){this.more.welcome=true;this.save.gift('welcome',START.gift)}this.save.write()};this.ui.welcome({learn:()=>{go();this.start('tutorial')},play:()=>{go();this.start('normal',{rival:'rookie',best:1})}})}
   home(){
     this.sound.quiet(false);this.radio.go('menu');if(!(this.stage instanceof Title))this.enter(()=>new Title(this));this.ui.hideHud();this.dress(this.gear);const d=this.data,r=d.resume,l=d.last;let again=null;
     if(r){const n=MODES.find(m=>m.id===r.mode)?.name;again={text:'Continue',note:r.match?`${n} vs ${(RIVALS.find(x=>x.id===r.match.rival)||{}).name}`:n,act:()=>this.resume()}}else if(l){const m=l.mode==='breaks'?{name:'The Break Show'}:MODES.find(x=>x.id===l.mode);if(m)again={text:'Again',note:m.name+(l.rival?` vs ${RIVALS.find(x=>x.id===l.rival)?.name}`:''),act:()=>this.start(l.mode,l)}}
-    this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
+    this.ui.home({again,lobby:this.stage.lobby(),logo:e=>this.stage.moon(e),play:()=>this.modes(),maps:()=>this.leaveTo('maps'),cups:()=>this.menus.cups({back:()=>this.home()}),credits:()=>this.menus.credits({back:()=>this.home()}),fm:()=>this.ui.fm.open(),dj8:e=>this.dj8(e),locker:()=>this.leaveTo('locker'),shop:()=>this.leaveTo('shop'),challenges:()=>this.ui.challenges({back:()=>this.home(),shop:()=>this.leaveTo('shop')}),secrets:()=>this.leaveTo('secrets'),settings:()=>this.ui.settings({back:()=>this.home()})});this.stage.point('play');
   }
   point(id){this.stage&&this.stage.point&&this.stage.point(id)}
   modes(){this.ui.modes({back:()=>this.home(),lock:e=>this.stage.lock&&this.stage.lock(e),pick:id=>id==='normal'||id==='china'?this.setup(id):this.start(id)})}
@@ -123,7 +125,7 @@ export class App{
     if(!m){this.ui.loaded();this.home();return}
     try{this.enter(()=>new m(this,o));if(this.stage.ready)this.stage.ready()}
     catch(e){if(!o.resume)throw e;console.warn('pool24z: the stored game could not be opened',e);this.data.resume=null;this.save.write();this.stage=null;this.home();this.say('That game could not be opened again. Everything else is safe.','foul',7);return}
-    this.ui.hud.inert=false;this.layout();this.radio.go(mode);this.ui.loaded();
+    this.ui.hud.inert=false;this.layout();this.radio.go(mode);this.ui.loaded();this.progress.played(mode);
   }
   async modeOf(mode){if(mode==='normal')return Normal;if(mode==='crazy')return (await import('./crazy.js')).Crazy;if(mode==='practice')return (await import('./practice.js')).Practice;if(mode==='tutorial')return (await import('./lessons.js')).Lessons;if(mode==='china'){const m=await this.fetchPart('chaos/mayhem','Inviting everybody');return m&&m.Mayhem}if(mode==='breaks'){const m=await this.fetchPart('show/china','Waking up the tiger');return m&&m.China}return null}
   resume(){const r=this.data.resume;if(!r){this.home();return}this.start(r.mode,{...r,resume:r})}
@@ -133,11 +135,21 @@ export class App{
   pause(then=''){
     const s=this.stage;if(!s||!s.pauseInfo||this.paused||s.done)return;if(s.reel)s.closeReel();s.drop&&s.drop();const i=s.pauseInfo();this.paused=true;this.sound.play('back');
     const resume=()=>{this.paused=false;this.ui.close();this.last=performance.now();s.resumed&&s.resumed()},sure=async(text)=>!i.confirm||await this.ui.ask({title:'Start again?',text:i.confirm,buttons:[[text,true,'main'],['Keep playing',false]]});
-    const show=()=>this.ui.pause({text:i.text,resume,extra:(i.extra||[]).map(([t,f,c])=>[t,()=>f({resume,back:show}),c]),settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
+    const show=this.pauseShow=()=>this.ui.pause({text:i.text,resume,extra:(i.extra||[]).map(([t,f,c])=>[t,()=>f({resume,back:show}),c]),settings:()=>this.ui.settings({back:show}),restartText:i.restart,restart:i.restart?async()=>{if(await sure('Restart')){this.paused=false;this.ui.close();s.restart()}}:null,exit:async()=>{if(!i.leave||await this.ui.ask({title:'Leave this run?',text:i.leave,buttons:[['Leave',true,'main'],['Keep playing',false]]})){this.paused=false;s.quit&&s.quit();this.home()}}});show();if(then==='settings')this.ui.settings({back:show});else if(then==='keys')this.ui.controls();
   }
 
   // Buttons at the edge of the screen: the running stage decides
   act(name,v){const s=this.stage;s&&s.act&&s.act(name,v)}
+
+  // ── achievements ──
+  achieve(id){return this.progress?this.progress.achieve(id):false}
+  count(key,n=1){if(this.progress)this.progress.count(key,n)}
+  // The loading screen showed something rare. It may come before everything else is ready.
+  rareLoad(kind){const go=()=>{if(!this.progress){setTimeout(go,400);return}this.count('rareload');if(kind==='exe')this.achieve('exe')};go()}
+  // The first visit of a day
+  daily(){const n=this.save.login();if(!n)return;this.secrets.count();this.say(`Good to see you. $${n} for coming by today.`,'good',6);this.sound.play('coin')}
+  // The small 8-ball on the home screen: eight hits open the radio
+  dj8(e){const b=e.currentTarget;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');this.sound.play('tap');const t=performance.now();this.djs=t-(this.djT||0)>4000?1:this.djs+1;this.djT=t;if(this.djs>=8){this.djs=0;this.ui.fm.open();this.ui.fm.note('You are on the air.','DJ 8-Ball');this.achieve('dj8')}}
 
   // ── what modes report ──
   say(text,tone,t){this.ui.say(text,tone,t)}
@@ -147,7 +159,7 @@ export class App{
   mayShoot(){const s=this.stage;return !(s&&s.mayShoot&&s.mayShoot()===false)}
   struck(c){this.sound.play('none');this.cam.hit(c.power>.8?.35:0);const s=this.play.sim;this.bits.chalk(s.x[0]-Math.cos(c.angle)*.03,.03,s.z[0]-Math.sin(c.angle)*.03,Math.round(3+c.power*7),.3+c.power*.6)}
   heard(e,s){this.sound.hear(e);this.decor.event(e,s);if(e.type==='hit'&&e.v>4.2)this.cam.hit(.5);this.hearer&&this.hearer.event&&this.hearer.event(e,s)}
-  track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect ${q.coins} coins on the Challenges page.`,'good',5)}}
+  track(on,n,key){for(const q of this.save.track(on,n,key)){this.sound.play('coin');this.ui.say(`Challenge done: ${q.text}. Collect $${q.coins} on the Challenges page.`,'good',5)}}
   pinText(){const p=this.data.pin;if(!p)return '';const [k,id]=p.split(':'),i=ITEMS[k].find(x=>x.id===id);if(!i)return '';const fmt=n=>'$'+money(n);return this.data.coins>=i.price?`Enough for ${i.name}.`:`${fmt(i.price-this.data.coins)} more for ${i.name}.`}
 
   // Leaves a table that is being played, after a question if something would be lost

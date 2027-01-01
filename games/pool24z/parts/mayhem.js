@@ -1084,7 +1084,7 @@ const {stars}=$('chaos/stars.js');
 const {dropMouth,parkour}=$('chaos/mouth.js');
 const {Cat}=$('chaos/cat.js');
 const MAKERS={...street,...people,...things,...stars};
-const BADGE={car:'traffic',crowd:'people',hallway:'people',squeeze:'people',pit:'people',tiger:'tiger',skeletons:'skeletons',noclip:'noclip',kanye:'poolout',kanye0:'poolout',gamerkanye:'poolout',dqbrainrot:'dq',zerog:'zerog',brainrot:'brainrot',glitch:'reality',merge:'reality',concorde:'concorde',mouth:'mouth',mouths:'mouth',wallmouth:'mouth',monitormouth:'mouth'};
+const BADGE={car:'traffic',crowd:'people',hallway:'people',squeeze:'people',pit:'people',tiger:'tiger',skeletons:'skeletons',noclip:'noclip',kanye:'poolout',kanye0:'poolout',gamerkanye:'poolout',dqbrainrot:'dq',zerog:'zerog',brainrot:'brainrot',glitch:'reality',merge:'reality',concorde:'concorde',mouth:'mouth',mouths:'mouth',silence:'silence',wallmouth:'mouth',monitormouth:'mouth'};
 class Mayhem extends Normal{
 constructor(app,o={}){
 super(app,o,'china');const self=this,m=this.match;this.g=new Ground(this);
@@ -1119,10 +1119,10 @@ calmDown(){this.force=null;this.play.sim.fx=null}
 settled(log,shot,film){
 const m=this.match,y=this.play,c=this.chaos,g=this.g,forced=!!this.force,who=m.turn;this.calmDown();let back=false;
 if(forced&&log.some(e=>e.type==='pot'&&e.a===8)&&!m.breaking){const t=new Match(JSON.parse(JSON.stringify(m.save()))).judge(log,shot.pocket);if(t.win>=0&&t.win!==who){log=log.filter(e=>!(e.a===8&&e.type==='pot'));y.put(8,...respot(y.sim,8));back=true}}
-const f=facts(log),before=m.onEight(who);super.settled(log,shot,film);this.progress();if(back)this.say('The 8 does not count in an event like this. It goes back.','',4);
+const f=facts(log);super.settled(log,shot,film);if(who===0&&m.winner===0&&f.pots.some(p=>p.ball===8))this.found('final8');this.progress();if(back)this.say('The 8 does not count in an event like this. It goes back.','',4);
 if(c.level<=0||!this.chaosSet.events)return;const own=f.pots.filter(p=>p.ball!==8).length,good=m.turn===who&&own>0;
 for(const p of f.pots){const h=POCKETS[p.pocket];if(h)g.party(h.x,.1,h.z,26+24*c.level)}if(own>1)g.shout(COMBOS[Math.min(own,COMBOS.length-1)],{tone:'combo',time:1.8});
-for(const r of c.active)if(r.it.react)r.it.react(good?'hit':'miss');if(Math.random()<.22*c.level&&own<2)g.shout(g.pick(good?GOOD:f.scratch||!f.first?BAD:['']),{time:2});if(before&&good)this.found('final8');
+for(const r of c.active)if(r.it.react)r.it.react(good?'hit':'miss');if(Math.random()<.22*c.level&&own<2)g.shout(g.pick(good?GOOD:f.scratch||!f.first?BAD:['']),{time:2});
 }
 progress(quietly=false){
 const m=this.match,c=this.chaos;if(!c)return;const s=c.progress({down:m.down.length,shots:m.shots,eight:m.onEight(0)||m.onEight(1)});
@@ -1142,7 +1142,7 @@ ended(r){
 if(this.holding===r){this.holding=null;if(!this.gone&&!this.done)this.later(.12,()=>{this.progress();super.turn()})}
 }
 remote(id){
-const e=event(id),y=this.play;if(!e)return false;if(e.kind==='shot'){this.wantShot=id;this.say(`${e.name} comes with the next shot.`,'good',3);return true}
+const e=event(id),y=this.play;if(!e)return false;if(id==='dqbrainrot'){this.dqb=false;for(const k of ['kanye','dq','mouth'])if(!this.chaos.has(k))this.remote(k);return true}   // the three guests, and the rest followsif(e.kind==='shot'){this.wantShot=id;this.say(`${e.name} comes with the next shot.`,'good',3);return true}
 if(e.kind==='hold'){if(this.holding)return false;if(this.mine&&(y.phase==='aim'||y.phase==='place')){if(y.phase==='place')y.put(0,...y.spot);this.heldAt=this.match.shots;return this.hold(e,{remote:true})}this.wantHold=id;this.heldAt=-1;this.say(`${e.name} comes before the next shot.`,'good',3);return true}
 const why=this.chaos.refuse(e,{forced:true});if(why.startsWith('tag')||why.startsWith('not'))this.chaos.stop(why.split(' ').pop());return !!this.chaos.start(e,{remote:true});
 }
@@ -1180,6 +1180,7 @@ const g=this.g,b=g.box,st=g.stuff;this.tvT=Math.min(1,this.tvT+.02);const k=smoo
 for(const [i,x] of [[0,-X],[1,X]]){const q=yawQ(Math.atan2(-x,2.6)*.6);st.one('tv',x,y,z,q);const live=(this.frameN+i*3)%6===0||!st.boards.has('tv'+i);st.board('tv'+i,(c,w,h)=>parkour(c,w,h,v.time+i*40,i),x+Math.sin(Math.atan2(-x,2.6)*.6)*.006,y,z+.006,q,1.04,.58,{px:224,glow:1.25*this.chaosSet.animations,live})}
 }
 cards(){const c=super.cards(),s=this.chaos;if(s&&this.chaosSet.events&&s.level>0){c.mid={...c.mid,cls:'chaos',dots:[1,2,3,4,5].map(i=>i<=s.stage?'on':''),title:`Stage ${s.stage} of 5: ${STAGES[s.stage]}`};if(this.holding)c.mid.text=this.holding.def.name}return c}
+hints(){return this.holding?[[['shoot'],'skip'],[['pause'],'pause']]:super.hints()}
 hud(){const o=super.hud();o.chaos=this.chaosSet.events?Math.round(this.chaos.level*100):0;return o}
 foot(){return this.holding?[['Skip',()=>this.skip(),'main','next']]:super.foot()}
 ownKey(e,k){if(this.holding&&(k===' '||k==='Enter')){if(!e.repeat)this.skip();return true}return false}

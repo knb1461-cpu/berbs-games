@@ -1,11 +1,12 @@
 // Everything on top of the picture: menus, the edge of the screen while playing, questions, messages, captions.
 // It shows what the game tells it and passes on what people press. It decides nothing itself.
 import {h,put,icon,logo,wordmark,preview} from './dom.js';
-import {GAME,MODES,RIVALS,CHALLENGES,QUALITY,ITEMS,CHANGES,START,PAY} from './data.js';
+import {GAME,MODES,RIVALS,CHALLENGES,ITEMS,CHANGES,START,PAY} from './data.js';
 import {palette} from './view.js';
 import {clamp} from './math.js';
 import {Loader} from './loading.js';
 import {EVENTS,LEVELS,BACK} from './chaos/config.js';
+import {label} from './keys.js';
 
 const fmt=n=>Math.round(n).toLocaleString('en-US'),SVG='http://www.w3.org/2000/svg';
 export const coins=(n,cls='')=>h('span',{class:'coins '+cls},icon('coin'),h('b',{},typeof n==='string'?n:fmt(n)));
@@ -16,8 +17,8 @@ export class UI{
   constructor(app,root){
     this.app=app;this.root=root;this.hudKey={};this.back=null;this.onkey=null;this.flash=null;
     root.append(this.hud=h('div',{id:'hud',hidden:true}),this.screen=h('div',{id:'screen',hidden:true}),this.film=h('div',{id:'film',hidden:true}),this.modal=h('div',{id:'modal',hidden:true}),this.extra=h('div',{id:'extra'}),
-      h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}),this.words=h('div',{id:'words','aria-hidden':'true'}));
-    this.buildHud();addEventListener('pointerdown',()=>{this.byKeys=false;root.classList.remove('keys')},true);addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')){this.byKeys=true;root.classList.add('keys')}},true);
+      h('div',{id:'deck'},this.line=h('div',{id:'line',role:'status','aria-live':'polite'}),this.foot=h('div',{class:'foot'}),this.tips=h('div',{class:'hints','aria-hidden':'true'})),this.caps=h('div',{id:'caps','aria-live':'off'}),this.tags=h('div',{id:'tags','aria-hidden':'true'}),this.words=h('div',{id:'words','aria-hidden':'true'}));
+    this.buildHud();addEventListener('pointerdown',()=>{app.pointed++;this.byKeys=false;root.classList.remove('keys')},true);addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')){this.byKeys=true;root.classList.add('keys')}},true);
   }
   get sound(){return this.app.sound}
   get open(){return !this.modal.hidden||!this.screen.hidden}
@@ -56,21 +57,22 @@ export class UI{
 
   // ── home ──
   home(o){
-    const s=this.app.save.data,item=(id,text,ic,act,note)=>h('button',{type:'button',class:'item',data:{id},onclick:()=>{this.sound.play('click');act()},onpointerenter:()=>this.app.point&&this.app.point(id),onfocus:()=>this.app.point&&this.app.point(id)},icon(ic),h('span',{},text),note?h('em',{},note):null);
+    const s=this.app.save.data,point=id=>this.app.point&&this.app.point(id),item=(id,text,ic,act,note,cls='')=>h('button',{type:'button',class:'item '+cls,data:{id},onclick:e=>{this.sound.play('click');act(e)},onpointerenter:()=>point(id),onfocus:()=>point(id)},icon(ic),h('span',{},text),note?h('em',{},note):null);
     const waiting=s.daily.list.filter(c=>!c.got&&c.have>=CHALLENGES.find(q=>q.id===c.id).goal).length;
     this.show('home',[
       h('div',{class:'left'},h('h1',{class:'title'},h('button',{type:'button',class:'logo',tabindex:'-1','aria-hidden':'true',html:logo(92),onclick:e=>o.logo(e)}),h('span',{html:wordmark(GAME.title)})),h('p',{class:'tag'},'Eight-ball after midnight.'),
         h('nav',{'aria-label':'Main menu'},
-          h('button',{type:'button',class:'item big',data:{id:'play'},autofocus:true,onclick:()=>{this.sound.play('click');o.play()},onpointerenter:()=>this.app.point&&this.app.point('play'),onfocus:()=>this.app.point&&this.app.point('play')},icon('play'),h('span',{},'Play')),
-          o.again?item('again',o.again.text,'replay',o.again.act,o.again.note):null,item('locker','Locker','locker',o.locker),item('shop','Shop','shop',o.shop),item('challenges','Challenges','star',o.challenges,waiting?waiting+' ready':null),item('secrets','Secrets','book',o.secrets,this.app.save.found+'/30'),item('settings','Settings','gear',o.settings))),
-      h('div',{class:'corner'},coins(s.coins),this.badge()),o.lobby||null,
-      h('footer',{},h('b',{class:'beta'},'Beta'),h('button',{type:'button',class:'plain',onclick:()=>this.news()},`${GAME.version} · Build ${GAME.build}`),this.app.save.works?null:h('span',{class:'warn'},this.app.save.newer?'This browser holds a save from a newer version. Nothing will be changed in it.':'This browser does not let games save. Your progress lasts until you close the page.'))
+          h('button',{type:'button',class:'item big',data:{id:'play'},autofocus:true,onclick:()=>{this.sound.play('click');o.play()},onpointerenter:()=>point('play'),onfocus:()=>point('play')},icon('play'),h('span',{},'Play')),
+          o.again?item('again',o.again.text,'replay',o.again.act,o.again.note):null,
+          h('div',{class:'pair'},item('maps','Maps','map',o.maps),item('shop','Shop','shop',o.shop),item('locker','Inventory','locker',o.locker),item('cups','Achievements','cup',o.cups),item('challenges','Challenges','star',o.challenges,waiting?waiting+' ready':null),item('secrets','Secrets','book',o.secrets,this.app.save.found+'/30'),item('fm','24Z FM','radio',o.fm),item('settings','Settings','gear',o.settings),item('online','Multiplayer','people',()=>this.say('Multiplayer is coming soon. Not in this version.','',3),'Coming soon','soon'),item('credits','Credits','info',o.credits)))),
+      h('div',{class:'corner'},coins(s.coins),this.badge()),h('button',{type:'button',class:'dj8','aria-label':'A small 8-ball',html:logo(50),onclick:e=>o.dj8(e)}),o.lobby||null,
+      h('footer',{},h('b',{class:'beta'},'Beta'),h('button',{type:'button',class:'plain',onclick:()=>this.news()},`${GAME.version} · ${GAME.update}`),this.app.save.works?null:h('span',{class:'warn'},this.app.save.newer?'This browser holds a save from a newer version. Nothing will be changed in it.':'This browser does not let games save. Your progress lasts until you close the page.'))
     ],{cls:o.cls||'',focus:this.byKeys});
   }
   // The brass badge for ten secrets
   badge(){return this.app.save.found>=10?h('span',{class:'badge',role:'img',title:'10 secrets found','aria-label':'Brass badge: ten secrets found'},icon('star')):null}
   news(){this.ask({title:'What is new',cls:'wide',body:h('div',{class:'news'},CHANGES.map(c=>[h('h3',{},`${c.version} · ${c.date}`),h('ul',{},c.list.map(t=>h('li',{},t)))]))})}
-  welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in eight short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},`You start with $${START.coins+START.gift}. The tutorial pays $${PAY.tutorial} and a cue. You can start it any time.`)),{back:o.play})}
+  welcome(o){this.show('welcome',h('div',{class:'box'},h('div',{class:'hero',html:logo(76)}),h('h2',{},'Good evening.'),h('p',{},'The table is free. New here, or do you know how to hold a cue?'),h('div',{class:'stack'},button('Learn in eight short lessons',o.learn,{class:'main',icon:'next',autofocus:true}),button('Play right away',o.play,{icon:'play'})),h('p',{class:'small'},`You start with $${START.coins+START.gift} of play money. The tutorial pays $${PAY.tutorial} and a cue. You can start it any time.`)),{back:o.play})}
   // ── the modes ──
   modes(o){
     const s=this.app.save.data;this.show('modes',[this.head('Choose your table',o.back),h('div',{class:'tiles'},MODES.map(m=>{
@@ -97,30 +99,24 @@ export class UI{
   // ── challenges ──
   challenges(o){
     const s=this.app.save,p=s.data.pin,[k,id]=p?p.split(':'):[],pin=p?ITEMS[k].find(i=>i.id===id):null;
-    this.show('challenges',[this.head('Challenges',o.back),h('div',{class:'panel'},h('p',{class:'small'},'Three new ones every day. No streaks, nothing to lose.'),h('div',{class:'list'},s.today().map(c=>{const q=CHALLENGES.find(x=>x.id===c.id),done=c.have>=q.goal;return h('div',{class:'job'+(done?' done':'')},h('div',{},h('b',{},q.text),h('div',{class:'bar',role:'img','aria-label':`${c.have} of ${q.goal}`},h('i',{css:`width:${clamp(c.have/q.goal,0,1)*100}%`})),h('span',{},`${fmt(c.have)} of ${fmt(q.goal)}`)),c.got?h('span',{class:'ok'},icon('check'),'Collected'):done?button('Collect '+q.coins,()=>{const n=s.collect(c.id);if(n){this.sound.play('coin');this.challenges(o)}},{class:'main'}):coins(q.coins))})),
-      pin?h('div',{class:'pinned'},icon('pin'),h('div',{},h('b',{},pin.name),h('div',{class:'bar'},h('i',{css:`width:${clamp(s.data.coins/pin.price,0,1)*100}%`})),h('span',{},s.data.coins>=pin.price?'You can buy it now.':`${fmt(pin.price-s.data.coins)} coins to go`)),button('Shop',o.shop)):h('p',{class:'small'},'Pin something in the Shop to see here how much you still need.'))],{back:o.back});
+    this.show('challenges',[this.head('Challenges',o.back),h('div',{class:'panel'},h('p',{class:'small'},'Three new ones every day. No streaks, nothing to lose.'),h('div',{class:'list'},s.today().map(c=>{const q=CHALLENGES.find(x=>x.id===c.id),done=c.have>=q.goal;return h('div',{class:'job'+(done?' done':'')},h('div',{},h('b',{},q.text),h('div',{class:'bar',role:'img','aria-label':`${c.have} of ${q.goal}`},h('i',{css:`width:${clamp(c.have/q.goal,0,1)*100}%`})),h('span',{},`${fmt(c.have)} of ${fmt(q.goal)}`)),c.got?h('span',{class:'ok'},icon('check'),'Collected'):done?button('Collect $'+q.coins,()=>{const n=s.collect(c.id);if(n){this.sound.play('coin');this.challenges(o)}},{class:'main'}):coins(q.coins))})),
+      pin?h('div',{class:'pinned'},icon('pin'),h('div',{},h('b',{},pin.name),h('div',{class:'bar'},h('i',{css:`width:${clamp(s.data.coins/pin.price,0,1)*100}%`})),h('span',{},s.data.coins>=pin.price?'You can buy it now.':`$${fmt(pin.price-s.data.coins)} to go`)),button('Shop',o.shop)):h('p',{class:'small'},'Pin something in the Shop to see here how much you still need.'))],{back:o.back});
   }
 
-  // ── settings ──
-  settings(o){
-    const s=this.app.save,d=s.data.settings,set=(k,v)=>{s.set(k,v);this.app.changed(k,v)};
-    const slider=(k,text)=>{const b=h('b',{},Math.round(d[k]*100)+'%');return h('label',{class:'opt'},h('span',{},text),h('input',{type:'range',min:0,max:100,step:5,value:Math.round(d[k]*100),oninput:e=>{set(k,+e.target.value/100);b.textContent=e.target.value+'%'},onchange:()=>this.sound.play('click')}),b)};
-    const flip=(k,text,note)=>h('label',{class:'opt flip'},h('span',{},text,note?h('small',{},note):null),h('input',{type:'checkbox',role:'switch',checked:d[k],onchange:e=>{set(k,e.target.checked);this.sound.play('click')}}));
-    const choice=(k,text,list,note)=>h('div',{class:'opt',role:'group','aria-label':text},h('span',{},text,note?h('small',{},note):null),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button',class:d[k]===v?'on':'','aria-pressed':String(d[k]===v),onclick:e=>{set(k,v);this.sound.play('move');for(const b of e.currentTarget.parentNode.children){const on=b===e.currentTarget;b.className=on?'on':'';b.setAttribute('aria-pressed',String(on))}}},t))));
-    this.show('settings',[this.head('Settings',o.back,h('span',{})),h('div',{class:'cols'},
-      h('section',{class:'panel'},h('h3',{},'Playing'),choice('guide','Aiming line',[['full','Full'],['short','Short'],['off','Off']]),choice('aim','Aiming',[['drag','Drag back'],['click','Click to aim']],'Click to aim: one click holds the line. Then hold Space, or use the bar and Shoot.'),flip('fast','Computer plays faster'),flip('numbers','Always show ball numbers'),button('Controls',()=>this.controls(),{icon:'info'})),
-      h('section',{class:'panel'},h('h3',{},'Sound'),slider('music','Music'),slider('effects','Effects'),slider('ambience','Room sounds'),flip('muted','Mute everything'),flip('captions','Captions for sounds')),
-      h('section',{class:'panel'},h('h3',{},'Picture'),choice('quality','Quality',[['auto','Auto'],...Object.entries(QUALITY).map(([k,q])=>[k,q.name])],d.quality==='auto'?`Right now: ${QUALITY[this.app.view.level].name}`:'All settings have the same balls, rules and secrets.'),flip('motion','Moving cameras','Off: reduced motion everywhere.'),flip('shake','Camera shake'),flip('flashes','Flashes'),document.fullscreenEnabled?button('Full screen',()=>this.app.fullscreen(),{icon:'full'}):null),
-      h('section',{class:'panel'},h('h3',{},'Your save'),h('p',{class:'small'},s.works?'Your coins and things are stored in this browser. Copy the save to move it to another computer.':'This browser does not store anything. Copy your save before you close the page.'),h('div',{class:'row'},button('Copy save',()=>this.copySave()),button('Load a save',()=>this.loadSave())),this.app.save.found>=20?choice('board','Scoreboard',[['classic','Classic'],['midnight','Midnight']]):null))],{back:o.back});
-  }
+  // ── settings: menus.js ──
+  settings(o){return this.app.menus.settings(o)}
+  // Every key there is right now. Keys that were changed are shown the way they are.
   controls(){
-    const rows=[['Move the pointer','Aim'],['Press, pull back, let go','Shoot. A click without pulling does nothing.'],['A / D','Turn the aim a little. With Shift: a tiny bit'],['W / S','Power for the Shoot button'],['Hold Space, let go','Charge and shoot'],['Enter','Shoot with the power on the bar'],['Arrow keys','Move the tip on the cue ball (spin)'],['X','Tip back to the middle'],['P','Keep the spin after the shot'],['C','Next camera'],['Q / E','Turn the camera'],['+ / −','Zoom'],['Tab','Next pocket for the 8'],['R','Practice and Tutorial: back to before the shot'],['B','Practice: move balls, or shoot again'],['T','Practice: a circle for the cue ball'],['Ctrl + Z / Y','Practice: undo and redo'],['Delete','Practice: take the chosen ball away'],['H','Tutorial: show me'],['Escape','Cancel a drawn shot, or pause'],['F','Full screen'],['M','Sound on or off']];
-    this.ask({title:'Controls',cls:'wider',body:h('div',{class:'keys2'},[rows.slice(0,11),rows.slice(11)].map(l=>h('table',{class:'keys'},l.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b))))))});
+    const K=this.app.keys,k=(...ids)=>ids.map(i=>K.label(i)).join(' / '),all=i=>K.of(i).map(label).join(' or ')||'no key',rows=[['Mouse','Aim. Press, pull back, let go: shoot'],['Right of the screen','Power bar and Shoot button'],
+      [k('aimLeft','aimRight'),'Turn the aim'],[k('fine')+', hold','Precision aiming, and small steps'],[k('powerUp','powerDown'),'Power'],[all('shoot'),'Hold to charge, let go to shoot'],[all('shootBar'),'Shoot with the power on the bar, or confirm'],[k('spinUp','spinDown','spinLeft','spinRight'),'Spin'],[k('spinReset'),'Spin back to the middle'],[k('tiltUp','tiltDown'),'Raise or lower the back of the cue'],[all('next'),'Next ball, or next pocket for the 8'],[k('ball1')+' to '+k('ball9'),'Choose ball 1 to 9'],[k('ball10')+' to '+k('ball15'),'Choose ball 10 to 15'],[all('ball0'),'Choose the cue ball'],[all('inspect'),'Look at the remaining balls'],[all('reset'),'Reset the shot'],[all('guide'),'Aiming line'],[all('touch'),'Touch something in the room'],
+      [k('view')+' / '+k('overhead'),'Next camera, camera from above'],[k('camLeft','camRight','camUp','camDown'),'Turn and raise the camera'],[k('zoomIn','zoomOut','camReset'),'Zoom, and camera back to normal'],[k('chaos','cinema','memes','npcs'),'China Mode: events, cinema, memes, people'],[all('edit'),'Practice: move balls'],[all('spawn'),'Practice: new ball'],[all('remove'),'Practice: take the chosen ball away'],[k('undo','redo'),'Practice: undo and redo'],[all('tableReset'),'Practice: rack again'],[all('circle'),'Practice: circle for the cue ball'],[all('showMe'),'Tutorial: show me'],[k('mute','track','music'),'Music off, next track, pause the music'],[all('help'),'This list'],[all('settings'),'Settings'],[all('shop'),'Shop'],[all('maps'),'Maps'],[all('full'),'Full screen'],[all('pause'),'Cancel a drawn shot, or pause']],half=Math.ceil(rows.length/2);
+    return this.ask({title:'All keys',cls:'wider',body:h('div',{class:'keys2'},[rows.slice(0,half),rows.slice(half)].map(l=>h('table',{class:'keys'},l.map(([a,b])=>h('tr',{},h('th',{},a),h('td',{},b)))))),buttons:[['OK',true,'main'],['Change the keys','set']],escape:true}).then(v=>{if(v==='set'){const a=this.app,was=this.back,home=this.name==='home'||!this.name;a.menus.settings({back:home?()=>a.home():a.paused&&a.pauseShow?a.pauseShow:was||(()=>a.home()),tab:'keys'})}});
   }
-  copySave(){const t=this.app.save.export(),area=h('textarea',{readonly:true,rows:5,'aria-label':'Your save'});area.value=t;const p=this.ask({title:'Copy save',text:'This text is your whole save. Keep it somewhere, or paste it on another computer.',body:h('div',{class:'copy'},area,button('Copy',async e=>{const b=e.currentTarget.lastChild;area.select();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent=document.execCommand&&document.execCommand('copy')?'Copied':'Press Ctrl+C'}})),buttons:[['Done',true,'main']]});area.select();return p}
-  async loadSave(){
-    const area=h('textarea',{rows:5,placeholder:'POOL24Z-1-…','aria-label':'Paste a save here'}),note=h('p',{class:'small',role:'status'},'Paste the text of a copied save.');area.addEventListener('input',()=>{const d=this.app.save.inspect(area.value);note.textContent=!area.value.trim()?'Paste the text of a copied save.':d?`Found: ${fmt(d.coins)} coins, ${Object.values(d.owned).reduce((a,l)=>a+l.length,0)} things, ${Object.keys(d.secrets).length} secrets.`:'This is not a complete save.'});
-    const ok=await this.ask({title:'Load a save',text:'The save in this browser will be replaced. Copy it first if you want to keep it.',body:h('div',{class:'copy'},area,note),buttons:[['Replace my save',true,'main'],['Cancel',false]]});if(!ok)return;
+  copySave(text=''){const t=text||this.app.save.export(),area=h('textarea',{readonly:true,rows:5,'aria-label':'Your save'});area.value=t;const p=this.ask({title:'Copy save',text:'This text is your whole save. Keep it somewhere, or paste it on another computer.',body:h('div',{class:'copy'},area,button('Copy',async e=>{const b=e.currentTarget.lastChild;area.select();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent=document.execCommand&&document.execCommand('copy')?'Copied':'Press Ctrl+C'}})),buttons:[['Done',true,'main']]});area.select();return p}
+  async loadSave(text=''){
+    const area=h('textarea',{rows:5,placeholder:'POOL24Z-1-…','aria-label':'Paste a save here'}),note=h('p',{class:'small',role:'status'},'Paste the text of a copied save.');area.addEventListener('input',()=>{const d=this.app.save.inspect(area.value);note.textContent=!area.value.trim()?'Paste the text of a copied save.':d?`Found: $${fmt(d.coins)}, ${Object.values(d.owned).reduce((a,l)=>a+l.length,0)} things, ${Object.keys(d.secrets).length} secrets.`:'This is not a complete save.'});
+    if(text){area.value=text;area.dispatchEvent(new Event('input'))}
+    const ok=await this.ask({title:'Load a save',text:'The save in this browser will be replaced. Copy it first if you want to keep it.',body:h('div',{class:'copy'},area,note),buttons:[['Replace my save',true,'main'],['Cancel',false]],escape:false});if(!ok)return;
     if(this.app.save.import(area.value)){this.sound.play('coin');this.app.changed('all');this.say('Save loaded.','good')}else{this.sound.play('no');this.ask({title:'That did not work',text:'The text is not a complete save. Nothing was changed.'})}
   }
 
@@ -129,8 +125,8 @@ export class UI{
   // lines: [{text, coins}], total, extra rows, buttons
   results(o){
     const rows=o.lines||[];this.show('results',h('div',{class:'box '+(o.tone||'')},o.over?h('p',{class:'over'},o.over):null,h('h2',{},o.title),o.text?h('p',{},o.text):null,o.score?h('div',{class:'score'},o.score):null,
-      rows.length?h('table',{class:'pay'},rows.map(l=>h('tr',{},h('th',{},l.text),h('td',{},l.points!==undefined?fmt(l.points):'+'+fmt(l.coins)))),o.total!==undefined?h('tr',{class:'sum'},h('th',{},o.paid===false?'Already paid':'Coins'),h('td',{},coins(o.total))):null):null,
-      o.balance!==undefined?h('p',{class:'small'},`You have ${fmt(o.balance)} coins.`+(o.pin?' '+o.pin:'')):null,o.extra||null,h('div',{class:'row'},o.buttons.map(([t,act,c,ic],i)=>button(t,()=>{this.sound.play('click');act()},{class:c||'',icon:ic,autofocus:i===0})))),{cls:'over',back:o.back||null});
+      rows.length?h('table',{class:'pay'},rows.map(l=>h('tr',{},h('th',{},l.text),h('td',{},l.points!==undefined?fmt(l.points):'+$'+fmt(l.coins)))),o.total!==undefined?h('tr',{class:'sum'},h('th',{},o.paid===false?'Already paid':'Together'),h('td',{},coins(o.total))):null):null,
+      o.balance!==undefined?h('p',{class:'small'},`You have $${fmt(o.balance)}.`+(o.pin?' '+o.pin:'')):null,o.extra||null,h('div',{class:'row'},o.buttons.map(([t,act,c,ic],i)=>button(t,()=>{this.sound.play('click');act()},{class:c||'',icon:ic,autofocus:i===0})))),{cls:'over',back:o.back||null});
   }
 
   // ── while playing ──
@@ -147,9 +143,10 @@ export class UI{
     const powerAt=e=>{const r=power.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*260;A.act('power',clamp((250-y)/240,.01,1))};power.addEventListener('pointerdown',e=>{power.setPointerCapture(e.pointerId);this.powering=true;powerAt(e);e.preventDefault()});power.addEventListener('pointermove',e=>{if(this.powering)powerAt(e)});power.addEventListener('pointerup',()=>{this.powering=false});power.addEventListener('pointercancel',()=>{this.powering=false});
     power.addEventListener('keydown',e=>{const d={ArrowUp:.01,ArrowRight:.01,ArrowDown:-.01,ArrowLeft:-.01,PageUp:.1,PageDown:-.1}[e.key];if(d){A.act('power',clamp((this.lastPower||0)+d,.01,1));e.preventDefault();e.stopPropagation()}});
     this.pct=h('b',{class:'pct'},'0%');this.shootB=h('button',{type:'button',class:'btn main shoot',onclick:e=>{A.act('shoot');if(!this.byKeys)e.currentTarget.blur()}},h('span',{},'Shoot'));this.sideBox=h('div',{class:'sidebox'});
-    put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)',()=>A.act('pause'))),h('div',{class:'lcol'},this.views.cue,this.views.wide,this.views.top,h('hr'),b('small','plus','Zoom in (+)',()=>A.act('zoom',1.18)),b('small','minus','Zoom out (−)',()=>A.act('zoom',1/1.18)),this.replayB),h('div',{class:'spinbox'},spin,this.pinB),h('div',{class:'rcol'},power,this.pct,this.shootB),this.sideBox]);
+    const lean=d=>()=>A.act('lean',d*Math.PI/36);this.tiltT=h('b',{},'0°');this.tiltBox=h('div',{class:'tiltbox',role:'group','aria-label':'How high the back of the cue is'},b('small','plus','Raise the back of the cue (Q)',lean(1)),this.tiltT,b('small','minus','Lower the back of the cue (E)',lean(-1)));this.strip=h('div',{class:'strip'},this.stripA=h('p',{}),this.stripB=h('p',{}),this.stripC=h('p',{class:'pick1'}));this.ballBox=h('div',{class:'ballbox',hidden:true,role:'group','aria-label':'Balls on the table'});
+    put(this.hud,[h('div',{class:'top'},this.cards,b('pause','pause','Pause (Escape)',()=>A.act('pause'))),h('div',{class:'lcol'},this.views.cue,this.views.wide,this.views.top,h('hr'),b('small','plus','Zoom in (+)',()=>A.act('zoom',1.18)),b('small','minus','Zoom out (−)',()=>A.act('zoom',1/1.18)),this.replayB),h('div',{class:'spinbox'},spin,this.pinB),h('div',{class:'rcol'},power,this.pct,this.shootB),this.tiltBox,this.strip,this.ballBox,this.sideBox]);
   }
-  set(part,key,fn){const k=JSON.stringify(key);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
+  set(part,key,fn){const k=JSON.stringify(key??null);if(this.hudKey[part]===k)return;this.hudKey[part]=k;fn()}
   // s: {left, mid, right: nodes as data, view, power, live, side, up, pin, shoot, replay, foot: [[text, act, look]], hide: ['spin','power']}
   play(s){
     if(this.hud.hidden){this.hud.hidden=false;this.app.layout()}
@@ -159,12 +156,21 @@ export class UI{
     const p=Math.round((s.live??s.power)*100);if(p!==this.shown||this.pulling!==s.pulling){this.shown=p;this.pulling=s.pulling;const t=p/100;this.fill.style.strokeDasharray=`${p} 200`;this.knob.setAttribute('cx',(1-t)**2*56+2*t*(1-t)*6+t*t*56);this.knob.setAttribute('cy',250-240*t);this.pct.textContent=p+'%';this.power.setAttribute('aria-valuenow',p);this.power.classList.toggle('hot',!!s.pulling)}this.lastPower=s.power;
     this.dot.setAttribute('cx',(s.side*52).toFixed(1));this.dot.setAttribute('cy',(-s.up*52).toFixed(1));this.set('tip',[Math.round(s.side*20),Math.round(s.up*20)],()=>this.spin.setAttribute('aria-valuetext',s.side||s.up?`${s.up>0?'top':'bottom'} ${Math.abs(Math.round(s.up*200))}%, ${s.side>0?'right':'left'} ${Math.abs(Math.round(s.side*200))}%`:'middle'));
     this.set('hint',[s.hint??null],()=>{const on=s.hint!=null;this.tipHint.toggleAttribute('hidden',!on);if(on)this.tipHint.setAttribute('cy',(-s.hint*52).toFixed(1))});
-    this.set('shoot',[s.shoot],()=>{this.shootB.disabled=!s.shoot});
+    this.lower(s);this.set('shoot',[s.shoot],()=>{this.shootB.disabled=!s.shoot});
     // A message that fades out keeps its place, or the buttons beside it would jump away from under somebody's hand. It gives the
     // place free when the buttons change anyway.
     this.set('foot',[(s.foot||[]).map(f=>[f[0],f[2],f[3]])],()=>{if(!this.line.classList.contains('on'))this.line.classList.add('gone');this.foot.replaceChildren();put(this.foot,(s.foot||[]).map(([t,act,c,ic])=>button(t,e=>{this.sound.play('click');act();if(!this.byKeys&&e.currentTarget)e.currentTarget.blur()},{class:c||'',icon:ic})))});
   }
-  hideHud(){this.hud.hidden=true;this.sideBox.replaceChildren();this.foot.replaceChildren();this.hudKey={};this.say('')}
+  // Numbers along the lower edge: mode, chaos, time, balls left, the chosen ball, how high the cue is, and the keys that work right now
+  lower(s){
+    const no=s.hide||[],off=no.includes('strip'),spin=no.includes('spin');this.set('low',[off,spin],()=>{this.strip.hidden=off;this.tiltBox.hidden=spin});
+    const deg=Math.round((s.tilt||0)*180/Math.PI);this.set('deg',[deg],()=>{this.tiltT.textContent=deg+'°';this.tiltBox.classList.toggle('up',deg>0)});
+    if(!off){const t=Math.floor(s.time||0),c=s.chaos;this.set('sa',[s.mode,c],()=>{this.stripA.textContent=s.mode+(c===undefined?'':c?` · chaos ${c}%`:' · chaos off')});this.set('sb',[t,s.rest],()=>{this.stripB.textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} · ${s.rest} ball${s.rest===1?'':'s'} left`});
+      this.set('sc',[s.sel,s.ok],()=>{this.stripC.replaceChildren();if(s.sel>0)put(this.stripC,[chip(s.sel),h('span',{class:s.ok?'':'bad'},s.ok?'legal target':'not legal now')]);else if(s.sel===0)put(this.stripC,[chip(0),h('span',{},'cue ball')])})}
+    this.set('balls',[s.balls,s.sel],()=>{const l=s.balls;this.ballBox.hidden=!l;if(!l)return;this.ballBox.replaceChildren();put(this.ballBox,[h('p',{},'Balls on the table. ',h('small',{},'A bright ring: may be hit first.')),h('div',{},l.map(([id,gone,ok])=>h('button',{type:'button',class:(ok&&!gone?'ok ':'')+(s.sel===id?'on':''),disabled:gone,'aria-label':`Ball ${id}, ${gone?'potted':ok?'may be hit first':'not first'}`,onclick:e=>{this.app.stage.chooseBall&&this.app.stage.chooseBall(id);if(!this.byKeys)e.currentTarget.blur()}},chip(id,{off:gone}))))])});
+    const K=this.app.keys,l=s.hints;this.set('hints',[l&&l.map(([ids,t])=>[ids.map(i=>K.label(i)),t])],()=>{this.tips.replaceChildren();if(l)put(this.tips,l.map(([ids,t])=>h('span',{},[...new Set(ids.map(i=>K.label(i)))].map(x=>h('kbd',{},x)),t)))});
+  }
+  hideHud(){this.hud.hidden=true;this.tips.replaceChildren();this.sideBox.replaceChildren();this.foot.replaceChildren();this.hudKey={};this.say('')}
   // How much of the window the buttons need: left, top, right, bottom
   area(){
     if(this.hud.hidden)return [0,0,0,0];const w=innerWidth,b=s=>{const e=this.hud.querySelector(s);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width?r:null},t=b('.top'),l=b('.lcol'),r=b('.rcol'),sp=b('.spinbox'),side=this.sideBox.childElementCount?this.sideBox.getBoundingClientRect():null;

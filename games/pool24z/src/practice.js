@@ -147,6 +147,7 @@ export class Practice extends Session{
       const y=this.ui.sideBox.firstChild?this.ui.sideBox.firstChild.scrollTop:0;this.ui.sideBox.replaceChildren(box);box.scrollTop=y;if(was){const e=box.querySelector(`[data-k="${was}"]`);e&&e.focus({preventScroll:true})}if(!this.fitted){this.fitted=true;this.app.layout()}
     });
   }
+  hints(){return this.edit?[[['aimLeft','aimRight','powerUp','powerDown'],'move the ball'],[['next'],'next ball'],[['remove'],'take away'],[['spawn'],'new ball'],[['undo'],'undo'],[['shootBar'],'done']]:this.mine&&this.play.phase==='aim'?[...super.hints().filter(h=>!['inspect','tiltUp'].includes(h[0][0])),[['edit'],'move balls'],[['reset'],'again']]:super.hints()}
   hud(){this.tools();const o=super.hud();if(this.edit)o.hide=['spin','power'];return o}
   cards(){
     const p=PRESETS.find(q=>q.id===this.preset),l=this.last,i=this.sel,s=this.play.sim,out={left:{name:'Practice',note:p?p.name:'Your own table',cls:'lit slim'},mid:this.target?{big:String(this.hits),text:'in the circle'}:null};

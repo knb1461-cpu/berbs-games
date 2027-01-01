@@ -15,7 +15,7 @@ export class Normal extends Session{
     super(app,id);const r=RIVALS.find(x=>x.id===(resume?resume.match.rival:rival))||RIVALS[1];
     const {next=false,...old}=resume?resume.match:{};this.match=new Match(resume?old:{rival:r.id,best,seed:newSeed(),names:['You',r.name]});if(next)this.match.next();app.save.data.last={mode:id,rival:r.id,best:this.match.best};
     if(resume&&!next){this.play.lay(resume.balls,this.match.seed);this.play.fillTray(this.match.down);this.say('Welcome back. The table is just as you left it.','good')}else{this.rack();this.say(this.match.turn===0?'Your break. Put the cue ball behind the line and hit the rack hard.':`${r.name} breaks.`)}
-    this.store();this.later(.2,()=>this.turn());
+    this.by0=resume?-1:app.pointed;this.store();this.later(.2,()=>this.turn());
   }
   rack(){const m=this.match,s=(m.seed+m.rack*7919+m.shots)>>>0;this.play.lay([{id:0,x:HEAD,z:0},...rack(s)],s);const r=this.app.room;if(r&&r.racked)r.racked(this.app)}
   payFor(o){return payNormal(o)}
@@ -44,13 +44,13 @@ export class Normal extends Session{
       if(!r.foul||wasBreak){const mine=f.pots.filter(q=>q.ball!==8&&(m.group[0]===null||(m.group[0]==='solid')===(q.ball<8)));if(mine.length&&!f.scratch){s.data.stats.pots+=mine.length;app.track('pot',mine.length)}const b=f.pots.filter(q=>q.rails.length).length;if(b&&!r.foul)app.track('bank',b)}
       if(m.streak>1)app.track('streak',m.streak);if(m.streak>s.data.best.run)s.data.best.run=m.streak;
     }
-    app.sound.play(r.win===0?'win':r.win===1?'lose':r.foul?'foul':r.keep&&who===0?'good':'move');this.say(r.line,r.foul?'foul':r.keep&&who===0?'good':'',5.5);
+    if(r.perfect&&who===0)app.progress.perfect();app.sound.play(r.win===0?'win':r.win===1?'lose':r.foul?'foul':r.keep&&who===0?'good':'move');this.say(r.line,r.foul?'foul':r.keep&&who===0?'good':'',5.5);
     if(r.win>=0){this.later(1.5,()=>this.finish(r));return}this.store();this.later(r.foul?1.15:.55,()=>this.turn());
   }
   finish(r){
     const m=this.match,app=this.app,s=app.save,won=r.win===0,balls=m.legalPots(0),pay=s.pay(m.rackId,this.payFor({balls,won,shots:m.took[0],perfect:m.perfect}));
     if(pay.paid){s.data.stats.racks++;if(won){s.data.stats.wins++;s.data.stats.won[m.rival]++;if(!m.scratches[0])app.track('cleanWin',1);if(m.rival!=='rookie')app.track('winHard',1)}}
-    this.booked(pay);s.data.resume=m.over?null:{mode:this.id,match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
+    this.booked(pay);const all=m.over&&m.wins[0]>m.wins[1];app.progress.match({mode:this.id,won:all,over:m.over,keys:this.by0===app.pointed});s.data.resume=m.over?null:{mode:this.id,match:{...m.save(),next:true},balls:[]};s.write();if(pay.total)app.sound.play('coin');
     const names=m.names,score=m.best>1?`${m.wins[0]} : ${m.wins[1]}`:null,B=[];
     if(!m.over)B.push(['Next rack',()=>{app.ui.close();this.nextRack()},'main','play']);else B.push(['Play again',()=>app.start(this.id,{rival:m.rival,best:m.best}),'main','replay']);B.push(['Shop',()=>app.leaveTo('shop')],['Home',()=>app.leaveTo('home')]);
     app.ui.results({over:m.over&&m.best>1?(m.wins[0]>m.wins[1]?'You win the match':`${names[1]} wins the match`):null,title:won?'You win the rack':`${names[1]} wins the rack`,text:r.line,score,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),tone:won?'won':'',buttons:B});this.done=true;

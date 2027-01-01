@@ -18,8 +18,8 @@ async function table({size=[1366,768],args=[]}={}){
     async drawn(n=3){await p.eval(`globalThis.DRAWN=0;(function f(){if(DRAWN++<${n})requestAnimationFrame(f)})();1`);await p.until(`globalThis.DRAWN>${n}`,8000)},
     ready:()=>g.until('S&&A.loop&&A.ui.cine&&!A.ui.cine.open&&(!A.ui.loadBox||A.ui.loadBox.hidden)',60000),
     async size(w,h,...more){await p.size(w,h,...more);await g.until(`!A.view||A.view.w===${w}&&A.view.h===${h}`,8000);await sleep(60)},
-    // From an empty browser, or with a save
-    async start(data=null){await p.go(url);await p.eval(`localStorage.clear();${data?`localStorage.setItem('${KEY}',${J(J({v:1,...data}))})`:''};1`);await g.reload()},
+    // From an empty browser, or with a save. The money for the first visit of a day is already paid, unless raw is set.
+    async start(data=null,{raw=false}={}){const d=new Date();if(data&&!raw&&!data.more)data={...data,more:{login:{day:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,n:1}}};await p.go(url);await p.eval(`localStorage.clear();${data?`localStorage.setItem('${KEY}',${J(J({v:1,...data}))})`:''};1`);await g.reload()},
     async reload(){await p.go(url);await g.ready()},
     save:()=>p.eval(`JSON.parse(localStorage.getItem('${KEY}'))`),
     async mouse(x,y,{hold=25,buttons=true}={}){await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});if(!buttons)return;await p.send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});await sleep(hold);await p.send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1})},

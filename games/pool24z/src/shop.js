@@ -97,7 +97,7 @@ export class Shop{
   unequip(){const a=this.app,k=this.tab,g=SPOT[k],was=item(k,a.gear[g]);if(a.save.take(k,a.gear[g])){this.try[g]=a.gear[g];a.sound.play('back');a.say(`${was.name}: put away. It is still yours.`,'',2.5);this.show()}}
   async buy(){
     const a=this.app,s=a.save,k=this.tab,i=item(k,this.try[SPOT[k]]);if(this.busy)return;this.busy=true;
-    const ok=await a.ui.ask({title:`Buy ${i.name}?`,text:`It costs ${money(i.price)}. You have ${money(s.data.coins)}, so ${money(s.data.coins-i.price)} are left.`,buttons:[['Buy',true,'main'],['Not now',false]]});this.busy=false;if(!ok)return;const r=s.buy(k,i.id);
+    const ok=await a.ui.ask({title:`Buy ${i.name}?`,text:`It costs ${money(i.price)}. You have ${money(s.data.coins)}, so ${money(s.data.coins-i.price)} are left.`,buttons:[['Buy',true,'main'],['Not now',false]]});this.busy=false;if(!ok)return;const r=s.buy(k,i.id);if(r==='ok')a.progress.check();
     if(r==='ok'){a.sound.play('cash');a.say(`${i.name} is yours.`,'good')}else{a.sound.play('no');a.say(r==='owned'?'You already have it.':r==='poor'?'Not enough money.':'That is not for sale.','foul')}this.draw();const e=a.ui.screen.querySelector('[data-k="b-Equip"]');if(e&&a.ui.byKeys)e.focus();
   }
   // Three sets with names

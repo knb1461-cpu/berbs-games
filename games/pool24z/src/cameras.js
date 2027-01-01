@@ -67,7 +67,7 @@ export function viewGoal(cam,kind,o){
   if(kind==='top'){const g=cam.fit(tall?Math.PI/2:0,Math.PI/2,deg(27)),k=1-1/zoom;g.dist/=zoom;g.t=[mix(g.t[0],clamp(o.x,-HX*k,HX*k),k),0,mix(g.t[2],clamp(o.z,-HZ*k,HZ*k),k)];return g}
   if(kind==='wide'){const yaw=(tall?Math.PI/2-.12:.3)+(o.yaw||0),pitch=clamp(deg(tall?42:34)+(o.pitch||0),deg(9),deg(82)),g=cam.fit(yaw,pitch,deg(34));g.dist/=zoom;const k=(1-1/zoom)*.7;g.t=[mix(g.t[0],o.x,k),g.t[1],mix(g.t[2],o.z,k)];return g}
   const dx=Math.cos(o.angle),dz=Math.sin(o.angle),far=tall?1.5:1.18,pitch=clamp(deg(15.5)+(o.pitch||0),deg(5),deg(80));
-  return {t:[o.x+dx*.44,.0,o.z+dz*.44],yaw:Math.atan2(-dx,-dz)+(o.yaw||0),pitch,dist:far/zoom,fov:deg(tall?52:43)};
+  const lead=.44*(1-smooth(deg(20),deg(70),pitch)*.8);return {t:[o.x+dx*lead,.0,o.z+dz*lead],yaw:Math.atan2(-dx,-dz)+(o.yaw||0),pitch,dist:far/zoom,fov:deg(tall?52:43)};
 }
 // Is something of the room, in the box from lo to hi, in the way? That is: between the camera and the table, between the camera and what it
 // looks at, or right in front of the camera. more: what has already faded comes back a little later, so nothing flickers. tour: somebody

@@ -75,7 +75,9 @@ export class Save{
     if(changed)this.write();return done;
   }
   collect(id){const c=this.today().find(x=>x.id===id),q=CHALLENGES.find(x=>x.id===id);if(!c||c.got||c.have<q.goal)return 0;c.got=true;this.data.coins+=q.coins;this.data.earned+=q.coins;this.write();return q.coins}
-  export(){const t=btoa(unescape(encodeURIComponent(JSON.stringify(this.data))));return 'POOL24Z-1-'+hash(t).toString(36)+'-'+t}
+  export(data=this.data){const t=btoa(unescape(encodeURIComponent(JSON.stringify(data))));return 'POOL24Z-1-'+hash(t).toString(36)+'-'+t}
+  // The save as it was before the Massive Chaos Update, as text. '' if there never was one
+  before(){const d=this.works?this.read(BEFORE):null;return is(d)?this.export(d):''}
   // Looks at a copied save without using it yet
   inspect(text){const m=/^POOL24Z-1-([0-9a-z]+)-([A-Za-z0-9+/=]+)$/.exec(String(text).replace(/\s+/g,''));if(!m||hash(m[2]).toString(36)!==m[1])return null;try{return repair(JSON.parse(decodeURIComponent(escape(atob(m[2])))))}catch{return null}}
   import(text){const d=this.inspect(text);if(!d)return false;d.n=Math.max(d.n,this.data.n);this.data=d;this.today();this.write();return true}

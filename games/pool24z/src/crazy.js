@@ -64,7 +64,7 @@ export class Crazy extends Session{
   }
   finish(){
     const r=this.run,app=this.app,s=app.save,best=s.data.best.crazy,record=r.score>best;clearTwist(this.play.sim);this.done=true;const pay=s.pay(r.id,payCrazy({points:r.score,cleared:r.cleared}));
-    if(pay.paid){s.data.stats.crazy++;if(record)s.data.best.crazy=r.score;if(r.cleared)app.track('crazyClear',1);app.track('crazyScore',r.score)}s.data.resume=null;s.write();app.sound.play(r.cleared||record?'win':'coin');
+    if(pay.paid){s.data.stats.crazy++;if(record)s.data.best.crazy=r.score;if(r.cleared)app.track('crazyClear',1);app.track('crazyScore',r.score)}s.data.resume=null;s.write();app.progress.match({mode:'crazy',won:r.cleared||r.score>=PAY.crazy.goal});app.sound.play(r.cleared||record?'win':'coin');
     app.ui.results({over:record?'New personal best':null,title:r.cleared?'Table cleared':r.score>=PAY.crazy.goal?'You win':'Out of shots',score:num(r.score),text:r.cleared?`Fifteen balls, ${r.shot===1?'one shot':r.shot+' shots'}.`:`${r.down.length} of 15 balls. Personal best: ${num(Math.max(best,r.score))}.`,lines:pay.lines,total:pay.total,paid:pay.paid,balance:s.data.coins,pin:app.pinText(),
       buttons:[['Retry same layout',()=>app.start('crazy',{seed:r.seed}),'main','replay'],['New mix',()=>app.start('crazy',{}),'','play'],['Home',()=>app.leaveTo('home')]]});
   }
